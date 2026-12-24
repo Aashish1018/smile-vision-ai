@@ -61,7 +61,7 @@ function measure() {
   });
   for (const [id, el] of roomElements) {
     const box = el.getBoundingClientRect();
-    if (box.height > 0) rooms.set(id, { top: box.top - el.closest(".l-pin, .l-hero")!.getBoundingClientRect().top, height: box.height });
+    if (box.height > 0) rooms.set(id, { top: box.top - el.closest(".l-pin, .l-hero, .l-go")!.getBoundingClientRect().top, height: box.height });
     else rooms.delete(id);
   }
   slides = Array.from(document.querySelectorAll<HTMLElement>("[data-slide]"), (pin) => {
@@ -163,7 +163,7 @@ export function useScrollEngine() {
     const target = window.location.hash.slice(1) as ChapterId;
     if (CHAPTERS.includes(target)) requestAnimationFrame(() => goTo(target));
 
-    // Tab can reach something its section hasn't scrolled into view yet, like the footer behind the open mouth.
+    // Tab can reach something its section hasn't scrolled into view yet, like the footer below the last screen.
     const onFocus = (e: FocusEvent) => {
       const el = e.target as HTMLElement;
       const id = el.closest<HTMLElement>(".l-hero, .l-chapter")?.id as ChapterId | undefined;

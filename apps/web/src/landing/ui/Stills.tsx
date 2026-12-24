@@ -5,6 +5,7 @@ import jawTall from "../assets/stills/jaw-tall.webp";
 import jawWide from "../assets/stills/jaw-wide.webp";
 import mapTall from "../assets/stills/map-tall.webp";
 import mapWide from "../assets/stills/map-wide.webp";
+import { progressOf } from "../scroll";
 import { live, useLanding } from "../store";
 import { useStep, useTick } from "./hooks";
 
@@ -15,13 +16,19 @@ export function Stills() {
   const chapter = useLanding((s) => s.chapter);
   const view = useLanding((s) => s.view);
   const inside = useStep("visit", [0.3, 0.8]) === 1;
+  const box = useRef<HTMLDivElement>(null);
+  // At the end the picture goes up into the space the footer leaves.
+  useTick(() => {
+    const p = progressOf("end");
+    if (box.current) box.current.style.transform = p > 0 ? `translateY(${(p * -25).toFixed(2)}%) scale(${(1 - p * 0.5).toFixed(4)})` : "";
+  });
   const showing =
     chapter === "scan" ? "map"
     : chapter === "visit" ? (inside ? "inside" : "jaw")
     : chapter === "top" || chapter === "end" || (chapter === "views" && view === "patient") ? "jaw"
     : null;
   return (
-    <div className="l-stills" aria-hidden="true">
+    <div ref={box} className="l-stills" aria-hidden="true">
       {Object.entries(PICTURES).map(([name, [wide, tall]]) => (
         <picture key={name} data-on={showing === name || undefined}>
           <source media="(max-aspect-ratio: 9/10)" srcSet={tall} />

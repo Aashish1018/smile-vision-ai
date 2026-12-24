@@ -27,6 +27,8 @@
     --input: 12 40% 74%;
     --ring: 233 66% 43%;
     --radius: 1.25rem;
+    /* The landing page's text size. It also follows the height, so a short laptop window gets smaller text instead of cut-off text. */
+    --text: clamp(0.85rem, min(0.94rem + 0.28vw, 2.42vh), 1.25rem);
     --spring: linear(0, 0.36 8%, 0.86 18%, 1.09 27%, 1.13 33%, 1.06 45%, 0.99 58%, 0.985 68%, 1);
     --ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
 
@@ -93,6 +95,19 @@
 }
 
 @layer components {
+  /* The name: the same letters at the same size on every page. */
+  .brand {
+    color: inherit;
+    font-size: calc(1.65 * var(--text));
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    text-decoration: none;
+    transition: font-variation-settings 0.4s;
+  }
+  .brand:hover {
+    font-variation-settings: "ROND" 100;
+  }
+
   /* Buttons give a little, like gum. The same press as on the landing page. */
   .gum-button {
     transition:

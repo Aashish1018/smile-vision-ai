@@ -3,15 +3,17 @@ import { create } from "zustand";
 export const CHAPTERS = ["top", "scan", "treatments", "compare", "visit", "safety", "views", "end"] as const;
 export type ChapterId = (typeof CHAPTERS)[number];
 
-/** The chapters worth a place in the menu and the footer. */
+/** The chapters with a name. The footer has them all. */
 export const SECTIONS: { id: ChapterId; label: string }[] = [
   { id: "scan", label: "Smile scan" },
   { id: "treatments", label: "Treatments" },
   { id: "compare", label: "Why SmileOS" },
-  { id: "visit", label: "Your visit" },
+  { id: "visit", label: "Look inside" },
   { id: "safety", label: "Safety" },
-  { id: "views", label: "For clinics" },
+  { id: "views", label: "Uses" },
 ];
+/** Four of them are enough for the menu. */
+export const MENU = SECTIONS.filter(({ id }) => ["scan", "treatments", "visit", "views"].includes(id));
 
 export const VIEWS = ["patient", "clinic", "engineer"] as const;
 export type ViewId = (typeof VIEWS)[number];
@@ -26,8 +28,8 @@ interface LandingState {
   ready: boolean;
   /** FDI number of the tooth under the pointer. */
   tooth: number | null;
-  /** The page is biting itself shut, so the menu steps aside. */
-  biting: boolean;
+  /** The footer is up. It has the same links as the menu, which steps aside. */
+  away: boolean;
   set: (patch: Partial<Omit<LandingState, "set">>) => void;
 }
 
@@ -36,7 +38,7 @@ export const useLanding = create<LandingState>((set) => ({
   view: "patient",
   ready: false,
   tooth: null,
-  biting: false,
+  away: false,
   set: (patch) => set(patch),
 }));
 

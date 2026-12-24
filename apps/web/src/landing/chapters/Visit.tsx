@@ -9,7 +9,7 @@ export function Visit() {
   // 0 not here yet, 1 outside, 2 flying in, 3 inside, 4 flying out
   const step = useStep("visit", [0, 0.157, 0.412, 0.726]);
   return (
-    <section ref={ref} id="visit" className="l-chapter" style={{ height: "480vh" }} aria-label="Your visit">
+    <section ref={ref} id="visit" className="l-chapter" style={{ height: "480vh" }} aria-label="Look inside">
       <div data-fade="pin" className="l-pin l-visit">
         <div className="l-split" data-show={step <= 1 || undefined}>
           <Room id="visit" />

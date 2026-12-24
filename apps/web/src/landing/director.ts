@@ -83,7 +83,10 @@ const KEYS: Key[] = [
   { chapter: "views", at: 1, pose: {} },
   { chapter: "end", at: -0.5, pose: { x: 0.24, y: 0.05, ry: -0.5, open: 0.5 }, tall: { room: "end" } },
   // The one place the letters belong: "Open wide", and the jaw says it.
-  { chapter: "end", at: 0, rest: -0.35, pose: { words: 1, x: 0.23, y: 0, s: 1.1, ry: -0.4, open: 1, follow: 1 }, tall: { room: "end", fill: 0.84 } },
+  { chapter: "end", at: 0, rest: -0.35, pose: { words: 1, x: 0.23, y: 0, s: 1.1, ry: -0.4, open: 1, follow: 1 }, tall: { room: "end", fill: 0.78, open: 0.75 } },
+  { chapter: "end", at: 0.2, pose: {} },
+  // The footer comes up with its own lower teeth, and the jaw shuts its mouth above them.
+  { chapter: "end", at: 1, rest: 0.6, pose: { words: 0, y: 0.225, s: 0.66, rx: 0.02, open: 0.04 }, tall: { y: 1.1 } },
 ];
 
 /** The jaw's rough size at s = 1, in the units `fit` is worked out in. */

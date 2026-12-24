@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Volume2, VolumeX } from "lucide-react";
 import { goTo } from "../scroll";
 import { play, useSound } from "@/jaw/sound";
-import { SECTIONS, useLanding, viewAt, type ChapterId } from "../store";
+import { MENU, useLanding, type ChapterId } from "../store";
 import { MouthMenu } from "./MouthMenu";
 
 /** A real link to a chapter: shareable, works with the keyboard, scrolls smoothly when clicked. */
@@ -26,7 +26,7 @@ export function ChapterLink({
 export function Nav() {
   const chapter = useLanding((s) => s.chapter);
   const sound = useSound((s) => s.on);
-  const biting = useLanding((s) => s.biting);
+  const away = useLanding((s) => s.away);
   const list = useRef<HTMLUListElement>(null);
   const pill = useRef<HTMLLIElement>(null);
 
@@ -39,9 +39,6 @@ export function Nav() {
     if (!active) return;
     p.style.width = `${active.offsetWidth}px`;
     p.style.transform = `translateX(${active.offsetLeft}px)`;
-    const box = list.current!;
-    const left = active.offsetLeft - (box.clientWidth - active.offsetWidth) / 2;
-    if (box.scrollWidth > box.clientWidth) box.scrollTo({ left, behavior: "smooth" });
   };
   useLayoutEffect(place, [chapter]);
   useEffect(() => {
@@ -58,45 +55,43 @@ export function Nav() {
   }, []);
 
   return (
-    <header className="l-nav" data-away={biting || undefined}>
-      <ChapterLink id="top" className="l-brand" aria-label="SmileOS, back to the top">
-        SmileOS
-      </ChapterLink>
+    <header className="l-nav" data-away={away || undefined}>
+      <div className="l-nav-row">
+        <ChapterLink id="top" className="brand" aria-label="SmileOS, back to the top">
+          SmileOS
+        </ChapterLink>
+        <div className="l-nav-side">
+          <button
+            type="button"
+            className="l-round l-nav-sound"
+            aria-pressed={sound}
+            aria-label={sound ? "Turn sound off" : "Turn sound on"}
+            title={sound ? "Sound on" : "Sound off"}
+            onClick={() => {
+              useSound.setState({ on: !sound });
+              if (!sound) play.shine();
+            }}
+          >
+            {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
+          </button>
+          <Link to="/app/scan" className="l-btn l-btn-small">
+            Try a screening
+          </Link>
+          <MouthMenu />
+        </div>
+      </div>
       <nav aria-label="Sections">
         <ul className="l-pills" ref={list}>
           <li className="l-pill-active" ref={pill} aria-hidden="true" />
-          {SECTIONS.map((item) => (
+          {MENU.map((item) => (
             <li key={item.id}>
-              <ChapterLink
-                id={item.id}
-                at={item.id === "views" ? viewAt("clinic") : undefined}
-                aria-current={chapter === item.id ? "true" : undefined}
-              >
+              <ChapterLink id={item.id} aria-current={chapter === item.id ? "true" : undefined}>
                 {item.label}
               </ChapterLink>
             </li>
           ))}
         </ul>
       </nav>
-      <div className="l-nav-side">
-        <button
-          type="button"
-          className="l-round l-nav-sound"
-          aria-pressed={sound}
-          aria-label={sound ? "Turn sound off" : "Turn sound on"}
-          title={sound ? "Sound on" : "Sound off"}
-          onClick={() => {
-            useSound.setState({ on: !sound });
-            if (!sound) play.shine();
-          }}
-        >
-          {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
-        </button>
-        <Link to="/app/scan" className="l-btn l-btn-small">
-          Try a screening
-        </Link>
-        <MouthMenu />
-      </div>
     </header>
   );
 }

@@ -1,0 +1,66 @@
+.teeth {
+  position: relative;
+  display: flex;
+  gap: clamp(1px, 0.16vw, 3px);
+  height: var(--row);
+  padding: 0 1px;
+}
+.teeth[data-jaw="lower"] {
+  align-items: flex-end;
+}
+.teeth span {
+  position: relative;
+  flex: var(--w) 1 0;
+  height: calc(var(--h) * 100%);
+  border-radius: 0.2em 0.2em 28% 28% / 0.2em 0.2em 34% 34%;
+  background: linear-gradient(#efd3b6, #fdf2df 34%, #fffdf8);
+  box-shadow:
+    inset 0 -0.4em 0.7em rgb(224 160 130 / 0.28),
+    inset 0.24em 0 0.5em rgb(255 255 255 / 0.75);
+  cursor: pointer;
+}
+.teeth[data-jaw="lower"] span {
+  border-radius: 28% 28% 0.2em 0.2em / 34% 34% 0.2em 0.2em;
+  background: linear-gradient(#fffdf8, #fdf2df 66%, #efd3b6);
+}
+.teeth[data-jaw="upper"] {
+  z-index: 1;
+  filter: drop-shadow(0 4px 5px rgb(60 10 22 / 0.4));
+}
+.teeth span::before {
+  content: "";
+  position: absolute;
+  left: 20%;
+  top: 22%;
+  width: 11%;
+  height: 40%;
+  border-radius: 99px;
+  background: #fff;
+}
+.teeth span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #c79a3e;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.teeth [data-state="todo"]::after {
+  opacity: 0.5;
+}
+.teeth [data-state="now"]::after {
+  opacity: 0.24;
+}
+.teeth [data-state="now"] {
+  animation: teeth-scrub 0.32s ease-in-out infinite alternate;
+}
+@keyframes teeth-scrub {
+  from {
+    transform: translateX(-3%);
+  }
+  to {
+    transform: translateX(3%) scale(1.03);
+  }
+}

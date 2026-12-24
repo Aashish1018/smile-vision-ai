@@ -2,10 +2,10 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, Volume2, VolumeX, X } from "lucide-react";
 import { holdPage } from "../scroll";
+import { TeethRow } from "@/components/TeethRow";
 import { play, useSound } from "@/jaw/sound";
-import { SECTIONS, useLanding, viewAt } from "../store";
+import { MENU, useLanding } from "../store";
 import { ChapterLink } from "./Nav";
-import { TeethRow } from "./TeethRow";
 
 /** The menu on small screens: a mouth bites the page, then opens with the sections inside. */
 export function MouthMenu() {
@@ -41,14 +41,8 @@ export function MouthMenu() {
           <TeethRow jaw="upper" />
         </div>
         <nav aria-label="Sections">
-          {SECTIONS.map((item) => (
-            <ChapterLink
-              key={item.id}
-              id={item.id}
-              at={item.id === "views" ? viewAt("clinic") : undefined}
-              aria-current={chapter === item.id ? "true" : undefined}
-              onGo={close}
-            >
+          {MENU.map((item) => (
+            <ChapterLink key={item.id} id={item.id} aria-current={chapter === item.id ? "true" : undefined} onGo={close}>
               {item.label}
             </ChapterLink>
           ))}

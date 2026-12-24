@@ -1,12 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const SECTIONS = [
+const MENU = [
   ["Smile scan", "Your mouth, as a map."],
   ["Treatments", "Spotted in a photo. Fixed in a chair."],
+  ["Look inside", "In the chair, minus the nerves."],
+  ["Uses", "Nothing starts without a dentist."],
+] as const;
+const FOOTER_ONLY = [
   ["Why SmileOS", "Ask everyone the same five things."],
-  ["Your visit", "In the chair, minus the nerves."],
   ["Safety", "When it's serious, we stop."],
-  ["For clinics", "Do your own sums."],
 ] as const;
 
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
@@ -14,7 +16,7 @@ const heading = (page: Page, name: string) => page.getByRole("heading", { name, 
 // Still pictures and no smooth scrolling: these tests are about where things lead, on any machine.
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-test("the menu reaches every section, and nothing is fetched from other sites", async ({ page, baseURL }) => {
+test("menu and footer reach every section, and nothing is fetched from other sites", async ({ page, baseURL }) => {
   const elsewhere: string[] = [];
   page.on("request", (r) => {
     if (r.url().startsWith("http") && !r.url().startsWith(baseURL!)) elsewhere.push(r.url());
@@ -22,13 +24,18 @@ test("the menu reaches every section, and nothing is fetched from other sites", 
   await page.goto("/?3d=off");
   await expect(heading(page, "Open wide. No surprises.")).toBeInViewport();
   const menu = page.getByRole("navigation", { name: "Sections" });
-  for (const [label, title] of SECTIONS) {
+  await expect(menu.getByRole("link")).toHaveCount(MENU.length);
+  for (const [label, title] of MENU) {
     await menu.getByRole("link", { name: label }).click();
     await expect(heading(page, title)).toBeInViewport();
     await expect(menu.getByRole("link", { name: label })).toHaveAttribute("aria-current", "true");
   }
+  for (const [label, title] of FOOTER_ONLY) {
+    await page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: label }).click();
+    await expect(heading(page, title)).toBeInViewport();
+  }
   await page.goBack();
-  await expect(heading(page, "When it's serious, we stop.")).toBeInViewport();
+  await expect(heading(page, "Ask everyone the same five things.")).toBeInViewport();
   expect(elsewhere).toEqual([]);
 });
 
@@ -54,7 +61,7 @@ test("every link on the page leads somewhere", async ({ page }) => {
   }
 });
 
-test("a footer link reached with the keyboard is on screen, not behind the open mouth", async ({ page }) => {
+test("a footer link reached with the keyboard is on screen", async ({ page }) => {
   await page.goto("/?3d=off");
   await expect(heading(page, "Open wide. No surprises.")).toBeVisible();
   await page.keyboard.press("Shift+Tab");
@@ -65,13 +72,15 @@ test("a footer link reached with the keyboard is on screen, not behind the open 
 
 test("a clinic can put in its own numbers, and a dentist can stamp a plan", async ({ page }) => {
   await page.goto("/?3d=off");
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "For clinics" }).click();
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Uses" }).click();
+  const views = page.getByRole("group", { name: "Who's looking?" });
+  await views.getByRole("button", { name: "Clinic" }).click();
   // 60 people a month, 25% book now, 35% might: 6 more a month at ₹9,000 each.
   await expect(page.getByText(/more a year, from 6 extra patients a month/)).toContainText("₹6,48,000");
   await page.getByLabel("People who ask each month").fill("120");
   await expect(page.getByText(/more a year, from 12 extra patients a month/)).toContainText("₹12,96,000");
 
-  await page.getByRole("group", { name: "Who's looking?" }).getByRole("button", { name: "Patient" }).click();
+  await views.getByRole("button", { name: "Patient" }).click();
   await page.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByRole("button", { name: "Approved. Undo" })).toBeVisible();
 });
@@ -83,9 +92,9 @@ test.describe("on a phone", () => {
     await page.goto("/?3d=off");
     await page.getByRole("button", { name: "Menu" }).click();
     const menu = page.getByRole("dialog", { name: "Menu" });
-    await menu.getByRole("link", { name: "Safety" }).click();
+    await menu.getByRole("link", { name: "Look inside" }).click();
     await expect(menu).toBeHidden();
-    await expect(heading(page, "When it's serious, we stop.")).toBeInViewport();
+    await expect(heading(page, "In the chair, minus the nerves.")).toBeInViewport();
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sideways).toBeLessThanOrEqual(0);
   });
