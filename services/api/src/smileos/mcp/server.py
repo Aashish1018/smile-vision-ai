@@ -47,7 +47,7 @@ def _container(ctx: Context) -> Container:
 
 
 def _dentist() -> Principal:
-    clinic = os.environ.get("SMILEOS_MCP_CLINIC", "smile-studio-pune")
+    clinic = os.environ.get("SMILEOS_MCP_CLINIC", "demo-andheri")
     return Principal(sub=f"mcp:{clinic}", role="dentist", clinic=clinic)
 
 

@@ -90,13 +90,13 @@ async def _login(client, email, role="patient", clinic=None) -> dict:
 async def test_full_patient_and_dentist_journey(client):
     patient = await _login(client, "pat@example.com")
     other = await _login(client, "other@example.com")
-    dentist = await _login(client, "doc@example.com", "dentist", "brightside-dental-austin")
+    dentist = await _login(client, "doc@example.com", "dentist", "demo-andheri")
 
     # Upload streams stages, then the scan.
     r = await client.post(
         "/api/scans",
         headers=patient,
-        data={"clinic": "brightside-dental-austin"},
+        data={"clinic": "demo-andheri"},
         files={"image": ("smile.jpg", _jpeg(), "image/jpeg")},
     )
     events = _sse(r.text)
@@ -120,7 +120,7 @@ async def test_full_patient_and_dentist_journey(client):
     plan = (await client.post(f"/api/scans/{sid}/plan", headers=patient)).json()
     assert plan["status"] == "pending_review"
     assert [s["code"] for s in plan["draft"]["steps"]] == ["EXAM", "WHITEN_OFFICE"]
-    assert plan["estimate"]["currency"] == "USD"
+    assert plan["estimate"]["currency"] == "INR"
     assert plan["evidence"]
 
     # Patients can't review; the dentist sees it in the queue and approves.
@@ -178,7 +178,7 @@ async def test_rejects_non_images_and_unknown_clinics(client):
     r = await client.post(
         "/api/scans",
         headers=patient,
-        data={"clinic": "brightside-dental-austin"},
+        data={"clinic": "demo-andheri"},
         files={"image": ("x.txt", b"hello", "text/plain")},
     )
     assert next(d for e, d in _sse(r.text) if e == "error")["code"] == "bad_request"
@@ -186,6 +186,29 @@ async def test_rejects_non_images_and_unknown_clinics(client):
         "/api/scans", headers=patient, data={"clinic": "nope"}, files={"image": ("s.jpg", _jpeg(), "image/jpeg")}
     )
     assert next(d for e, d in _sse(r.text) if e == "error")["message"] == "Unknown clinic."
+
+
+async def test_scans_outlive_their_clinic(client):
+    patient = await _login(client, "pat3@example.com")
+    r = await client.post(
+        "/api/scans",
+        headers=patient,
+        data={"clinic": "demo-bandra"},
+        files={"image": ("smile.jpg", _jpeg(), "image/jpeg")},
+    )
+    sid = next(d for e, d in _sse(r.text) if e == "scan")["id"]
+    r = await client.put(f"/api/scans/{sid}/share", headers=patient, json={"enabled": True, "consent": True})
+    token = r.json()["share_token"]
+
+    engine = create_async_engine(DB_URL)
+    async with engine.begin() as conn:
+        await conn.execute(text("UPDATE scans SET clinic_slug = 'closed-down' WHERE id = :id"), {"id": sid})
+    await engine.dispose()
+
+    assert (await client.get(f"/api/scans/{sid}", headers=patient)).status_code == 200
+    assert (await client.get(f"/api/public/share/{token}")).json()["clinic_name"] == "A former clinic"
+    r = await client.post(f"/api/scans/{sid}/plan", headers=patient)
+    assert r.status_code == 400 and "no longer on SmileOS" in r.json()["error"]["message"]
 
 
 async def test_dentist_login_requires_known_clinic(client):

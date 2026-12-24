@@ -48,8 +48,9 @@ async def treatments(c: ContainerDep, response: Response) -> list[TreatmentOut]:
 @router.get("/api/public/share/{token}", response_model=SharedScanOut, tags=["public"])
 async def shared(token: str, c: ContainerDep) -> SharedScanOut:
     scan = await scans.get_shared(c, token)
+    clinic = c.catalog.clinics.get(scan.clinic_slug)
     return SharedScanOut(
-        clinic_name=c.catalog.clinics[scan.clinic_slug].name,
+        clinic_name=clinic.name if clinic else "A former clinic",
         created_at=scan.created_at,
         scores=Scores.model_validate(scan.scores) if scan.scores else None,
     )

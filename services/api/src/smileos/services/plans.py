@@ -24,10 +24,16 @@ def _config(thread_id: str) -> dict[str, Any]:
     return {"configurable": {"thread_id": thread_id}}
 
 
+def _require_prices(c: Container, scan: Scan) -> None:
+    if scan.clinic_slug not in c.catalog.clinics:
+        raise BadRequest("This clinic is no longer on SmileOS, so its prices can't be looked up.")
+
+
 async def generate_plan(c: Container, principal: Principal, scan_id: uuid.UUID) -> CarePlan:
     scan = await get_scan(c, principal, scan_id)
     if scan.plan is not None:
         return scan.plan
+    _require_prices(c, scan)
 
     thread_id = f"care-plan:{scan.id}"
     state = await c.care_plan_graph.ainvoke(
@@ -76,6 +82,7 @@ async def review_plan(
         raise NotFound()
     if plan.status not in ("pending_review", "escalated"):
         raise Conflict("This plan has already been reviewed.")
+    _require_prices(c, plan.scan)
     if edited_draft is not None:
         draft = PlanDraft.model_validate(edited_draft)
         unknown = {s.code for s in [*draft.steps, *draft.alternatives]} - c.catalog.treatments.keys()
