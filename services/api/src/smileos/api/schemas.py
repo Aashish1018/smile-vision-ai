@@ -12,7 +12,7 @@ from smileos.agents.care_plan import PlanDraft
 from smileos.agents.catalog import CostEstimate
 from smileos.db.models import CarePlan, Scan
 from smileos.vision.schemas import Findings
-from smileos.vision.scoring import Scores
+from smileos.vision.scoring import Deduction, Scores, deductions
 from smileos.vision.triage import Triage
 
 
@@ -57,6 +57,7 @@ class ScanOut(BaseModel):
     clinic: str
     findings: Findings
     scores: Scores | None
+    deductions: list[Deduction] = Field(description="Which observation cost which points. Empty without scores.")
     triage: Triage
     preview_available: bool
     share_token: str | None
@@ -65,12 +66,14 @@ class ScanOut(BaseModel):
 
     @classmethod
     def of(cls, s: Scan, *, include_plan: bool = True) -> ScanOut:
+        findings = Findings.model_validate(s.findings)
         return cls(
             id=s.id,
             created_at=s.created_at,
             clinic=s.clinic_slug,
-            findings=Findings.model_validate(s.findings),
+            findings=findings,
             scores=Scores.model_validate(s.scores) if s.scores else None,
+            deductions=deductions(findings) if s.scores else [],
             triage=Triage.model_validate(s.triage),
             preview_available=s.preview_applied,
             share_token=s.share_token,

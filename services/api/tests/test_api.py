@@ -105,6 +105,8 @@ async def test_full_patient_and_dentist_journey(client):
     scan = next(d for e, d in events if e == "scan")
     assert scan["triage"]["level"] == "routine"
     assert scan["scores"]["color"] < 100
+    note = scan["deductions"][0]
+    assert note["dimension"] == "color" and scan["findings"]["observations"][note["observation"]]["teeth"]
     assert scan["preview_available"] is True
     sid = scan["id"]
 

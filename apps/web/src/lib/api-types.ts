@@ -398,6 +398,21 @@ export interface components {
             /** High */
             high: number;
         };
+        /**
+         * Deduction
+         * @description Points that one observation took from one dimension.
+         */
+        Deduction: {
+            /** Dimension */
+            dimension: string;
+            /**
+             * Observation
+             * @description Its position in the list of observations, from 0.
+             */
+            observation: number;
+            /** Points */
+            points: number;
+        };
         /** DevLoginIn */
         DevLoginIn: {
             /**
@@ -526,6 +541,11 @@ export interface components {
              * @description What in the image supports this, in plain words.
              */
             evidence: string;
+            /**
+             * Teeth
+             * @description FDI numbers of the teeth `location` means. Empty if it can't be placed.
+             */
+            readonly teeth: number[];
         };
         /** PlanDraft */
         PlanDraft: {
@@ -620,6 +640,11 @@ export interface components {
             clinic: string;
             findings: components["schemas"]["Findings"];
             scores: components["schemas"]["Scores"] | null;
+            /**
+             * Deductions
+             * @description Which observation cost which points. Empty without scores.
+             */
+            deductions: components["schemas"]["Deduction"][];
             triage: components["schemas"]["Triage"];
             /** Preview Available */
             preview_available: boolean;

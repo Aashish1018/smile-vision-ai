@@ -1183,6 +1183,31 @@
     ],
     "title": "CostLine"
    },
+   "Deduction": {
+    "properties": {
+     "dimension": {
+      "type": "string",
+      "title": "Dimension"
+     },
+     "observation": {
+      "type": "integer",
+      "title": "Observation",
+      "description": "Its position in the list of observations, from 0."
+     },
+     "points": {
+      "type": "number",
+      "title": "Points"
+     }
+    },
+    "type": "object",
+    "required": [
+     "dimension",
+     "observation",
+     "points"
+    ],
+    "title": "Deduction",
+    "description": "Points that one observation took from one dimension."
+   },
    "DevLoginIn": {
     "properties": {
      "email": {
@@ -1477,6 +1502,15 @@
       "maxLength": 240,
       "title": "Evidence",
       "description": "What in the image supports this, in plain words."
+     },
+     "teeth": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Teeth",
+      "description": "FDI numbers of the teeth `location` means. Empty if it can't be placed.",
+      "readOnly": true
      }
     },
     "type": "object",
@@ -1485,7 +1519,8 @@
      "location",
      "severity",
      "confidence",
-     "evidence"
+     "evidence",
+     "teeth"
     ],
     "title": "Observation"
    },
@@ -1716,6 +1751,14 @@
        }
       ]
      },
+     "deductions": {
+      "items": {
+       "$ref": "#/components/schemas/Deduction"
+      },
+      "type": "array",
+      "title": "Deductions",
+      "description": "Which observation cost which points. Empty without scores."
+     },
      "triage": {
       "$ref": "#/components/schemas/Triage"
      },
@@ -1757,6 +1800,7 @@
      "clinic",
      "findings",
      "scores",
+     "deductions",
      "triage",
      "preview_available",
      "share_token",
