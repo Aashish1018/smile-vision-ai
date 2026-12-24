@@ -16,11 +16,10 @@ export default {
     extend: {
       colors: {
         "primary": "hsl(var(--primary))",
-        "primary-dark": "#8ca989",
         "primary-foreground": "hsl(var(--primary-foreground))",
+        "mark": "hsl(var(--mark) / <alpha-value>)",
         "background-dark": "var(--bg-dark)",
         "card-dark": "var(--card-bg)",
-        "sidebar-dark": "#1a2319",
         "ivory": "var(--text-ivory)",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -54,7 +53,7 @@ export default {
         },
       },
       fontFamily: {
-        display: ["Plus Jakarta Sans", "sans-serif"],
+        display: ["Google Sans Flex Variable", "system-ui", "sans-serif"],
       },
       borderRadius: {
         lg: "var(--radius)",

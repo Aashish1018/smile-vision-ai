@@ -62,7 +62,7 @@ export function ChatPanel({ scanId }: { scanId?: string }) {
   return (
     <section className="dv-panel rounded-3xl p-6 flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <MessageCircle size={18} className="text-primary" />
+        <MessageCircle size={18} className="text-mark" />
         <h2 className="text-lg font-bold">Ask about your options</h2>
       </div>
       <p className="text-xs dv-muted">
@@ -98,7 +98,7 @@ export function ChatPanel({ scanId }: { scanId?: string }) {
                         <li key={c.n}>
                           [{c.n}]{" "}
                           {c.url ? (
-                            <a href={c.url} target="_blank" rel="noreferrer" className="hover:text-primary underline">
+                            <a href={c.url} target="_blank" rel="noreferrer" className="hover:text-mark underline">
                               {c.title} › {c.heading}
                             </a>
                           ) : (

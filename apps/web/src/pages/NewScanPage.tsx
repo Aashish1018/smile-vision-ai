@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Check, Loader2, Sun, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { PageError } from "@/components/PageError";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -70,6 +71,8 @@ export default function NewScanPage() {
   const busy = stage !== null;
   const activeIndex = STAGES.findIndex((s) => s.key === stage);
 
+  if (clinics.error) return <PageError error={clinics.error} onRetry={clinics.refetch} />;
+
   return (
     <div className="grid lg:grid-cols-[1fr_340px] gap-8">
       <div className="space-y-6">
@@ -85,7 +88,7 @@ export default function NewScanPage() {
             pick(e.dataTransfer.files[0]);
           }}
           className={cn(
-            "rounded-3xl border-2 border-dashed border-primary/30 dv-panel-soft overflow-hidden",
+            "rounded-3xl border-2 border-dashed border-primary/25 dv-panel-soft overflow-hidden",
             !previewUrl && "p-12 flex flex-col items-center gap-4 text-center",
           )}
         >
@@ -93,7 +96,7 @@ export default function NewScanPage() {
             <img src={previewUrl} alt="Selected photo" className="w-full max-h-[460px] object-contain bg-black/20" />
           ) : (
             <>
-              <Upload className="text-primary" size={40} />
+              <Upload className="text-mark" size={40} />
               <p className="font-semibold">Drop a photo here, or</p>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => inputRef.current?.click()}>
@@ -163,7 +166,7 @@ export default function NewScanPage() {
                   <span
                     className={cn(
                       "size-6 rounded-full flex items-center justify-center shrink-0",
-                      i < activeIndex ? "bg-primary text-primary-foreground" : i === activeIndex ? "bg-primary/20" : "bg-muted",
+                      i < activeIndex ? "bg-primary text-primary-foreground" : i === activeIndex ? "bg-mark/20" : "bg-muted",
                     )}
                   >
                     {i < activeIndex ? <Check size={13} /> : i === activeIndex ? <Loader2 size={13} className="animate-spin" /> : null}
@@ -185,7 +188,7 @@ export default function NewScanPage() {
               const I = Icon as typeof Sun;
               return (
                 <p key={i} className="flex gap-3 dv-muted">
-                  <I size={18} className="text-primary shrink-0" /> {text as string}
+                  <I size={18} className="text-mark shrink-0" /> {text as string}
                 </p>
               );
             })}

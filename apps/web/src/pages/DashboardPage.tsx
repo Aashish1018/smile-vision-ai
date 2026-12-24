@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { ApiImage } from "@/components/ApiImage";
+import { PageError } from "@/components/PageError";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, type Scan } from "@/lib/api";
 import { formatDate, PLAN_STATUS } from "@/lib/labels";
@@ -24,14 +25,14 @@ function Trend({ scans }: { scans: Scan[] }) {
         <p className="text-2xl font-black">{points[points.length - 1]}</p>
       </div>
       <svg width={w} height={h} className="overflow-visible" aria-label="Score trend">
-        <path d={d} fill="none" className="stroke-primary" strokeWidth={2} />
+        <path d={d} fill="none" className="stroke-mark" strokeWidth={2} />
       </svg>
     </div>
   );
 }
 
 export default function DashboardPage() {
-  const { data: scans, isLoading } = useQuery({ queryKey: ["scans"], queryFn: api.scans });
+  const { data: scans, isLoading, error, refetch } = useQuery({ queryKey: ["scans"], queryFn: api.scans });
 
   return (
     <div className="space-y-8">
@@ -57,6 +58,8 @@ export default function DashboardPage() {
             <Skeleton key={i} className="h-72 rounded-3xl" />
           ))}
         </div>
+      ) : error ? (
+        <PageError error={error} onRetry={refetch} />
       ) : !scans?.length ? (
         <div className="dv-panel rounded-3xl p-12 text-center">
           <p className="font-semibold">No scans yet</p>

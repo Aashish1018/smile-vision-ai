@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const TONE = {
   neutral: "bg-muted",
   warn: "bg-amber-500/15 text-amber-800 dark:text-amber-200",
-  good: "bg-primary/15 text-primary",
+  good: "bg-mark text-card",
   bad: "bg-red-500/15 text-red-700 dark:text-red-300",
 };
 
@@ -16,7 +16,7 @@ function Step({ step, index, names }: { step: PlanStep; index?: number; names: R
   return (
     <li className="dv-panel-soft rounded-2xl p-4 flex gap-3">
       {index !== undefined && (
-        <span className="size-7 shrink-0 rounded-full bg-primary/15 text-primary text-sm font-bold flex items-center justify-center">
+        <span className="size-7 shrink-0 rounded-full bg-mark text-card text-sm font-bold flex items-center justify-center">
           {index + 1}
         </span>
       )}
@@ -28,7 +28,7 @@ function Step({ step, index, names }: { step: PlanStep; index?: number; names: R
         <p className="dv-muted mt-0.5">
           {step.rationale}{" "}
           {step.citations.map((n) => (
-            <a key={n} href={`#evidence-${n}`} className="text-primary font-medium hover:underline">
+            <a key={n} href={`#evidence-${n}`} className="text-mark font-medium hover:underline">
               [{n}]
             </a>
           ))}
@@ -102,7 +102,7 @@ export function CarePlanCard({ plan, actions }: { plan: Plan; actions?: ReactNod
       )}
 
       {plan.review_notes && (
-        <blockquote className="border-l-2 border-primary pl-3 text-sm">
+        <blockquote className="border-l-2 border-mark pl-3 text-sm">
           <span className="font-semibold">Dentist's note:</span> {plan.review_notes}
         </blockquote>
       )}
@@ -116,7 +116,7 @@ export function CarePlanCard({ plan, actions }: { plan: Plan; actions?: ReactNod
                 <p className="font-medium">
                   [{e.n}] {e.title} › {e.heading}
                   {e.url && (
-                    <a href={e.url} target="_blank" rel="noreferrer" className="inline-flex ml-1.5 text-primary">
+                    <a href={e.url} target="_blank" rel="noreferrer" className="inline-flex ml-1.5 text-mark">
                       <ExternalLink size={13} />
                     </a>
                   )}

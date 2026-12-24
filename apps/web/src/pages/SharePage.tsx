@@ -2,14 +2,15 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ReactCompareSlider, ReactCompareSliderImage } from "react-compare-slider";
 import { Brand } from "@/components/AppShell";
+import { PageError } from "@/components/PageError";
 import { useApiImage } from "@/hooks/useApiImage";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { formatDate } from "@/lib/labels";
 
 export default function SharePage() {
   const { token = "" } = useParams();
-  const { data, isLoading, error } = useQuery({ queryKey: ["shared", token], queryFn: () => api.shared(token), retry: false });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["shared", token], queryFn: () => api.shared(token), retry: false });
   const before = useApiImage(data ? `/api/public/share/${token}/image/original` : null, { auth: false });
   const after = useApiImage(data ? `/api/public/share/${token}/image/preview` : null, { auth: false });
 
@@ -18,6 +19,8 @@ export default function SharePage() {
       <Brand />
       {isLoading ? (
         <Skeleton className="aspect-square rounded-3xl" />
+      ) : error instanceof ApiError && error.code === "unreachable" ? (
+        <PageError error={error} onRetry={refetch} />
       ) : error || !data ? (
         <div className="dv-panel rounded-3xl p-10 text-center">
           <p className="font-semibold">This link is no longer available</p>
@@ -49,7 +52,7 @@ export default function SharePage() {
               Smile aesthetics index: <b>{data.scores.overall}</b>
             </p>
           )}
-          <Link to="/" className="inline-block text-sm text-primary font-semibold">
+          <Link to="/" className="inline-block text-sm text-mark font-semibold">
             Try SmileOS →
           </Link>
         </>

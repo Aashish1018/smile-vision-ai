@@ -25,7 +25,7 @@ export function ShareControl({ scan }: { scan: Scan }) {
   return (
     <section className="dv-panel rounded-3xl p-6 space-y-3">
       <div className="flex items-center gap-2">
-        <Link2 size={18} className="text-primary" />
+        <Link2 size={18} className="text-mark" />
         <h2 className="text-lg font-bold">Share your before/after</h2>
       </div>
       {link ? (

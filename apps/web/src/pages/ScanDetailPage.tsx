@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
+import { PageError } from "@/components/PageError";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChatPanel } from "@/components/scan/ChatPanel";
@@ -15,7 +16,7 @@ export default function ScanDetailPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { data: scan, isLoading, error } = useQuery({ queryKey: ["scan", id], queryFn: () => api.scan(id) });
+  const { data: scan, isLoading, error, refetch } = useQuery({ queryKey: ["scan", id], queryFn: () => api.scan(id) });
 
   const plan = useMutation({
     mutationFn: () => api.createPlan(id),
@@ -32,6 +33,8 @@ export default function ScanDetailPage() {
   });
 
   if (isLoading) return <Skeleton className="h-[520px] rounded-3xl" />;
+  if (error && !(error instanceof ApiError && [403, 404].includes(error.status)))
+    return <PageError error={error} onRetry={refetch} />;
   if (error || !scan) return <p className="dv-muted">This scan doesn't exist or you don't have access to it.</p>;
 
   return (

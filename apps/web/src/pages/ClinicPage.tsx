@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Inbox, X } from "lucide-react";
 import { toast } from "sonner";
 import { ApiImage } from "@/components/ApiImage";
+import { PageError } from "@/components/PageError";
 import { CarePlanCard } from "@/components/scan/CarePlanCard";
 import { FindingsList, TriageBanner } from "@/components/scan/ScreeningPanels";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ function ReviewActions({ scan, onDone }: { scan: Scan; onDone: () => void }) {
 }
 
 export default function ClinicPage() {
-  const { data: queue, isLoading } = useQuery({ queryKey: ["reviews"], queryFn: api.reviewQueue });
+  const { data: queue, isLoading, error, refetch } = useQuery({ queryKey: ["reviews"], queryFn: api.reviewQueue });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = queue?.find((s) => s.id === selectedId) ?? queue?.[0];
 
@@ -60,9 +61,11 @@ export default function ClinicPage() {
       </div>
       {isLoading ? (
         <Skeleton className="h-96 rounded-3xl" />
+      ) : error ? (
+        <PageError error={error} onRetry={refetch} />
       ) : !queue?.length ? (
         <div className="dv-panel rounded-3xl p-12 text-center">
-          <Inbox className="mx-auto text-primary mb-3" />
+          <Inbox className="mx-auto text-mark mb-3" />
           <p className="font-semibold">All caught up</p>
           <p className="text-sm dv-muted">New plans appear here when patients request them.</p>
         </div>

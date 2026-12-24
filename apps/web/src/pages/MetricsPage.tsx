@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { PageError } from "@/components/PageError";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 
@@ -6,14 +7,15 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
   return (
     <div className="dv-panel rounded-2xl p-5">
       <p className="text-xs dv-muted">{label}</p>
-      <p className="text-3xl font-black mt-1 tabular-nums">{value}</p>
+      <p className="text-3xl font-black mt-1">{value}</p>
       {hint && <p className="text-xs dv-muted mt-1">{hint}</p>}
     </div>
   );
 }
 
 export default function MetricsPage() {
-  const { data, isLoading } = useQuery({ queryKey: ["metrics"], queryFn: api.metrics, refetchInterval: 30_000 });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["metrics"], queryFn: api.metrics, refetchInterval: 30_000 });
+  if (error && !data) return <PageError error={error} onRetry={refetch} />;
   if (isLoading || !data) return <Skeleton className="h-96 rounded-3xl" />;
 
   const totalCalls = data.llm.reduce((n, r) => n + r.calls, 0);
@@ -57,7 +59,7 @@ export default function MetricsPage() {
               </tr>
             )}
             {data.llm.map((r) => (
-              <tr key={`${r.operation}-${r.model}`} className="border-t border-border/60 tabular-nums">
+              <tr key={`${r.operation}-${r.model}`} className="border-t border-border/60">
                 <td className="px-4 py-3 font-medium">{r.operation}</td>
                 <td className="px-4 py-3 dv-muted">{r.model}</td>
                 <td className="px-4 py-3">{r.calls}</td>

@@ -11,8 +11,8 @@ export const DISCLAIMER =
 export function TriageBanner({ triage }: { triage: Scan["triage"] }) {
   if (triage.level === "routine") {
     return (
-      <div className="flex items-center gap-3 rounded-2xl px-4 py-3 bg-primary/10 text-sm">
-        <CheckCircle2 size={18} className="text-primary shrink-0" />
+      <div className="flex items-center gap-3 rounded-2xl px-4 py-3 dv-panel text-sm">
+        <CheckCircle2 size={18} className="text-mark shrink-0" />
         No urgent concerns were flagged in this photo. Cosmetic options are shown below.
       </div>
     );
@@ -95,7 +95,7 @@ export function FindingsList({ findings }: { findings: Scan["findings"] }) {
                 <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden">
                   <div className="h-full bg-primary" style={{ width: `${Math.round(o.confidence * 100)}%` }} />
                 </div>
-                <span className="w-9 text-right tabular-nums">{Math.round(o.confidence * 100)}%</span>
+                <span className="w-9 text-right">{Math.round(o.confidence * 100)}%</span>
               </div>
             </li>
           ))}
@@ -119,7 +119,7 @@ export function ScoreCard({ scores }: { scores: NonNullable<Scan["scores"]> }) {
               cy="18"
               r="15.9"
               fill="none"
-              className="stroke-primary"
+              className="stroke-mark"
               strokeWidth="3"
               strokeDasharray={`${scores.overall} 100`}
               pathLength={100}

@@ -1,0 +1,1862 @@
+/* The landing page's own look. Everything is scoped to .landing, so the app screens are untouched. */
+.landing {
+  --ink: #2a0c12;
+  --ink-soft: #64242e;
+  --cream: #fff7ee;
+  --tooth: #fbf1df;
+  --gum: #f4a49f;
+  --glow: #fbc6bd;
+  --blue: #2536b8;
+  --paper: rgb(255 240 232 / 0.72);
+  --line: rgb(42 12 18 / 0.16);
+  --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --spring: linear(0, 0.36 8%, 0.86 18%, 1.09 27%, 1.13 33%, 1.06 45%, 0.99 58%, 0.985 68%, 1);
+  --edge: clamp(1.1rem, 3.4vw, 3.6rem);
+  position: relative;
+  color: var(--ink);
+  /* Close to what the 3D scene paints, so nothing flashes when that arrives. */
+  background: radial-gradient(60vw 70vh at 74% 48%, var(--glow), transparent) fixed var(--gum);
+  font-family: "Google Sans Flex Variable", system-ui, sans-serif;
+  font-optical-sizing: auto;
+  /* Also follows the height, so a short laptop window gets smaller text instead of cut-off text. */
+  font-size: clamp(0.85rem, min(0.94rem + 0.28vw, 2.42vh), 1.25rem);
+  line-height: 1.5;
+  transition: color 0.5s;
+}
+.landing:not([data-tone="light"]) {
+  --ink: #ffece5;
+  --ink-soft: #f0b9b0;
+  --paper: rgb(255 236 229 / 0.13);
+  --line: rgb(255 236 229 / 0.22);
+  --gum: #3a0f19;
+  --glow: #5a1b28;
+}
+.landing[data-tone="xray"] {
+  --gum: #0c1024;
+  --glow: #1a2450;
+}
+html.landing-open,
+html.landing-open body {
+  background: #f4a49f;
+  scroll-behavior: auto;
+  overflow-x: clip;
+}
+html.on-tooth,
+html.on-tooth body {
+  cursor: pointer;
+}
+.landing ::selection {
+  background: var(--ink);
+  color: var(--cream);
+}
+.landing :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+.landing:not([data-tone="light"]) :focus-visible {
+  outline-color: #ffd2c8;
+}
+.landing main {
+  position: relative;
+  z-index: 1;
+}
+.l-canvas {
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+[data-ready] .l-canvas {
+  opacity: 1;
+}
+/* Phones: as tall as the screen gets, so it doesn't jump when the browser's bars slide away. */
+@media (max-aspect-ratio: 9/10) {
+  .landing .l-canvas {
+    height: 100lvh !important;
+  }
+}
+
+/* ---- Pictures for machines without a graphics card ------------------------------------------- */
+[data-flat] :is(.l-notes, .l-numbers, .l-needs-3d) {
+  display: none;
+}
+.l-stills {
+  position: fixed;
+  inset: 0;
+}
+.l-stills picture {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.l-stills picture[data-on] {
+  opacity: 1;
+}
+.l-stills img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.l-flat-bars {
+  position: absolute;
+  right: 6vw;
+  bottom: 14vh;
+  display: flex;
+  align-items: end;
+  gap: 0.6vw;
+  width: 36vw;
+  height: 56vh;
+}
+.l-flat-bars span {
+  flex: 1;
+  border-radius: 0.8vw 0.8vw 0 0;
+  background: linear-gradient(#fff7ee 0 1.6vw, #f0777a 1.6vw);
+}
+@media (max-aspect-ratio: 9/10) {
+  .l-flat-bars {
+    display: none;
+  }
+}
+
+/* ---- Type ------------------------------------------------------------------------------- */
+.l-gummy,
+.l-h2 {
+  text-wrap: balance;
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  margin: 0;
+}
+.l-mega {
+  font-size: clamp(3.5rem, min(8.5vw, 17vh), 11rem);
+  line-height: 0.88;
+}
+.l-h2 {
+  font-size: clamp(2.7rem, min(6.4vw, 12.5vh), 7.4rem);
+}
+.l-line {
+  display: block;
+}
+.l-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.l-rise {
+  display: inline-block;
+  transform: translateY(0.55em) rotate(7deg) scale(0.86);
+  opacity: 0;
+  transition:
+    transform 0.9s var(--spring),
+    opacity 0.25s;
+}
+[data-seen] > .l-line .l-rise {
+  transform: none;
+  opacity: 1;
+}
+.l-char {
+  display: inline-block;
+  will-change: transform;
+}
+.l-lead {
+  font-size: 1.2em;
+  line-height: 1.42;
+  max-width: 46ch;
+  margin: 1.2em 0 0;
+  text-wrap: pretty;
+}
+.l-fine {
+  font-size: 0.86em;
+  color: var(--ink-soft);
+  margin: 1.1em 0 0;
+}
+
+/* ---- Buttons ----------------------------------------------------------------------------- */
+.l-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1.9rem;
+}
+.l-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 3.5rem;
+  padding: 0 1.75rem;
+  border-radius: 999px;
+  border: 0;
+  background: #2a0c12;
+  color: var(--cream);
+  font: inherit;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.5s var(--spring),
+    background 0.25s,
+    font-variation-settings 0.4s;
+}
+.l-btn:hover {
+  transform: scale(1.05, 1.02);
+  font-variation-settings: "ROND" 100;
+  background: #45131d;
+}
+.l-btn:active {
+  transform: scale(0.96, 0.92);
+  transition-duration: 0.1s;
+}
+.l-btn-soft {
+  background: var(--paper);
+  color: var(--ink);
+}
+.l-btn-soft:hover {
+  background: rgb(255 247 238 / 0.9);
+  color: #2a0c12;
+}
+.l-btn-small {
+  min-height: 2.75rem;
+  padding: 0 1.15rem;
+  font-size: 0.92em;
+}
+.landing:not([data-tone="light"]) .l-btn:not(.l-btn-soft) {
+  background: #ffece5;
+  color: #2a0c12;
+}
+.l-round {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.5s var(--spring);
+}
+.l-round:hover {
+  transform: scale(1.1);
+}
+.l-text-link {
+  color: inherit;
+  font-weight: 600;
+  font-size: 0.92em;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 0.25s;
+}
+.l-text-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---- Menu -------------------------------------------------------------------------------- */
+.l-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.4rem 1.5rem;
+  padding: clamp(0.9rem, 2.2vh, 1.6rem) var(--edge) 0;
+  pointer-events: none;
+  transition: translate 0.6s var(--ease);
+}
+.l-nav[data-away]:not(:has(:focus-visible)) {
+  translate: 0 -110%;
+}
+.l-nav :is(a, button) {
+  pointer-events: auto;
+}
+.l-brand {
+  justify-self: start;
+  font-size: 1.65em;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  color: inherit;
+  text-decoration: none;
+  transition: font-variation-settings 0.4s;
+}
+.l-brand:hover {
+  font-variation-settings: "ROND" 100;
+}
+.l-nav-side {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.l-pills {
+  position: relative;
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.l-pills a {
+  position: relative;
+  display: block;
+  padding: 0.62rem 1.05rem;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 0.95em;
+  font-weight: 560;
+  letter-spacing: -0.008em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 0.3s,
+    font-variation-settings 0.4s;
+}
+.l-pills a:hover {
+  font-variation-settings: "ROND" 100;
+}
+.l-pills a[aria-current] {
+  color: var(--cream);
+}
+.landing:not([data-tone="light"]) .l-pills a[aria-current] {
+  color: #2a0c12;
+}
+.l-pill-active {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--ink);
+  opacity: 0;
+  transition:
+    transform 0.65s var(--spring),
+    width 0.65s var(--spring),
+    opacity 0.3s,
+    background 0.5s;
+}
+/* No room for the sections in one line: they move into a mouth. */
+.l-menu-button {
+  display: none;
+}
+@media (max-width: 1080px), (max-aspect-ratio: 9/10) {
+  .l-nav {
+    grid-template-columns: 1fr auto;
+  }
+  .l-nav > nav,
+  .l-nav-sound {
+    display: none;
+  }
+  .l-menu-button {
+    display: grid;
+  }
+}
+.l-menu {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #3f0d19;
+  color: #ffece5;
+  font-family: inherit;
+}
+.l-menu[open] {
+  display: flex;
+  flex-direction: column;
+  animation: l-menu-in 0.22s both;
+}
+.l-menu::backdrop {
+  background: none;
+}
+.l-menu nav {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  padding: 0.8rem var(--edge);
+}
+.l-menu nav > a {
+  padding: 0.12em 0;
+  color: inherit;
+  font-size: clamp(1.7rem, min(9.4vw, 6.6vh), 3.6rem);
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+  text-decoration: none;
+}
+.l-menu nav > a[aria-current] {
+  color: #f9b9ae;
+}
+.l-menu-side {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1.3rem;
+}
+.l-menu-side .l-btn {
+  margin-right: auto;
+}
+.l-menu-side .l-round {
+  width: 3.2rem;
+  height: 3.2rem;
+  background: rgb(255 236 229 / 0.16);
+  color: inherit;
+}
+.l-menu-jaw {
+  --row: clamp(2.4rem, 7vh, 4rem);
+  position: relative;
+  z-index: 1;
+  flex: none;
+  padding: 1.6rem 0 0;
+  background: linear-gradient(#8e2432, #a5323d) 0 0 / 100% calc(100% - var(--row) + 2px) no-repeat;
+  animation: l-bite-down 0.75s 0.05s var(--ease) both;
+}
+.l-menu-jaw[data-jaw="lower"] {
+  padding: 0 0 1.6rem;
+  background: linear-gradient(#a5323d, #8e2432) 0 100% / 100% calc(100% - var(--row) + 2px) no-repeat;
+  animation-name: l-bite-up;
+}
+/* The rest of the gum, off screen until the jaws meet in the middle. */
+.l-menu-jaw::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 calc(100% - 1px);
+  height: 100vh;
+  background: #8e2432;
+}
+.l-menu-jaw[data-jaw="lower"]::before {
+  inset: calc(100% - 1px) 0 auto;
+}
+@keyframes l-menu-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Shut in the middle of the screen, then open to the edges. */
+@keyframes l-bite-down {
+  from {
+    transform: translateY(calc(50vh - 100% + 0.4rem));
+  }
+}
+@keyframes l-bite-up {
+  from {
+    transform: translateY(calc(-50vh + 100% - 0.4rem));
+  }
+}
+
+/* ---- Hero -------------------------------------------------------------------------------- */
+.l-hero {
+  position: relative;
+  height: 100svh;
+  min-height: 34rem;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 var(--edge) clamp(1.6rem, 6vh, 4.4rem);
+  pointer-events: none;
+}
+.l-hero a {
+  pointer-events: auto;
+}
+.l-hint {
+  position: absolute;
+  right: calc(var(--edge) + 4vw);
+  bottom: clamp(0.7rem, 2.4vh, 2rem);
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: 0.95em;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: all 0.9s 2.4s var(--ease);
+}
+.l-hint[data-show] {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- Pinned chapters ---------------------------------------------------------------------- */
+.l-chapter {
+  position: relative;
+}
+.l-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  pointer-events: none;
+}
+.l-pin :is(a, button, input, label, select, [data-ui]) {
+  pointer-events: auto;
+}
+.l-pin[data-slide] {
+  overflow: hidden; /* like clip, but it can be scrolled by code: see slide() in scroll.ts */
+}
+.l-room {
+  display: none;
+}
+.l-split {
+  display: flex;
+  align-items: safe center;
+  padding: 7rem var(--edge) 2rem;
+}
+.l-copy {
+  width: min(47vw, 54rem);
+}
+
+/* ---- Notes on the map --------------------------------------------------------------------- */
+.l-notes {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s 0.5s;
+}
+.l-notes[data-on] {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.l-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  text-align: center;
+  line-height: 1.15;
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    scale 0.7s var(--spring),
+    opacity 0.25s;
+}
+.l-note[data-show] {
+  opacity: 1;
+  scale: 1;
+  transition-delay: 0.35s;
+}
+.l-note strong {
+  display: block;
+  font-size: 1.25em;
+  font-weight: 760;
+  letter-spacing: -0.025em;
+}
+.l-note span {
+  font-size: 0.88em;
+}
+.l-note-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.l-note-line line {
+  stroke: var(--blue);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.6s var(--ease);
+}
+.l-note-line circle {
+  fill: var(--tooth);
+  stroke: var(--blue);
+  stroke-width: 2.5;
+  scale: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: scale 0.5s 0.3s var(--spring);
+}
+.l-note-line[data-show] line {
+  stroke-dashoffset: 0;
+}
+.l-note-line[data-show] circle {
+  scale: 1;
+}
+
+/* ---- Sliders ------------------------------------------------------------------------------- */
+.landing input[type="range"] {
+  appearance: none;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0.2rem 0 0;
+  background: transparent;
+  cursor: grab;
+}
+.landing input[type="range"]::-webkit-slider-runnable-track {
+  height: 0.8rem;
+  border-radius: 99px;
+  background: var(--paper);
+}
+.landing input[type="range"]::-moz-range-track {
+  height: 0.8rem;
+  border-radius: 99px;
+  background: var(--paper);
+}
+.landing input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 2rem;
+  height: 2.3rem;
+  margin-top: -0.75rem;
+  border: 0;
+  border-radius: 46% 46% 40% 40% / 58% 58% 34% 34%;
+  background: linear-gradient(#ffffff, #f7ead6);
+  box-shadow:
+    0 6px 14px rgb(122 37 48 / 0.35),
+    inset 0 -4px 6px rgb(224 128 116 / 0.35);
+  transition: transform 0.4s var(--spring);
+}
+.landing input[type="range"]::-moz-range-thumb {
+  width: 2rem;
+  height: 2.3rem;
+  border: 0;
+  border-radius: 46% 46% 40% 40% / 58% 58% 34% 34%;
+  background: linear-gradient(#ffffff, #f7ead6);
+  box-shadow: 0 6px 14px rgb(122 37 48 / 0.35);
+}
+.landing input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.15, 0.92);
+}
+
+/* ---- Tooth card ----------------------------------------------------------------------------- */
+.l-tooth-card {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 15;
+  width: max-content;
+  max-width: 17rem;
+  padding: 0.85rem 1.1rem 0.95rem;
+  border-radius: 1.4rem 1.4rem 1.4rem 0.35rem;
+  background: var(--cream);
+  color: #2a0c12;
+  box-shadow: 0 18px 40px rgb(122 37 48 / 0.28);
+  display: grid;
+  gap: 0.15rem;
+  line-height: 1.3;
+  font-size: 0.95em;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.7;
+  transform-origin: 0 100%;
+  transition:
+    scale 0.45s var(--spring),
+    opacity 0.15s;
+}
+.l-tooth-card[data-show] {
+  opacity: 1;
+  scale: 1;
+}
+.l-tooth-card strong {
+  font-size: 1.15em;
+  letter-spacing: -0.02em;
+}
+.l-tooth-card small {
+  color: #7a3a40;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing *,
+  .landing *::before,
+  .landing *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+}
+
+/* ---- Notes list ------------------------------------------------------------------------------- */
+.l-finds {
+  margin-top: 1.7rem;
+  max-width: 27rem;
+}
+.l-finds p {
+  margin: 0 0 0.5rem;
+  font-size: 0.92em;
+  color: var(--ink-soft);
+}
+.l-finds ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.l-finds button {
+  display: grid;
+  grid-template-columns: 1fr clamp(3.5rem, 21vw, 5.5rem) auto;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3.1rem;
+  padding: 0 1.2rem;
+  border: 0;
+  border-radius: 99px;
+  background: rgb(255 240 232 / 0.46);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    transform 0.5s var(--spring);
+}
+.l-finds button[aria-pressed="true"] {
+  background: var(--blue);
+  color: #fff;
+  transform: translateX(0.6rem);
+}
+.l-finds strong {
+  font-weight: 640;
+  white-space: nowrap;
+}
+.l-finds button > span:last-child {
+  min-width: 4.9em;
+  font-size: 0.9em;
+  text-align: right;
+}
+.l-sure {
+  height: 0.36rem;
+  border-radius: 99px;
+  background: linear-gradient(currentColor, currentColor) 0 / calc(var(--sure) * 100%) 100% no-repeat rgb(42 12 18 / 0.14);
+}
+.l-finds button[aria-pressed="true"] .l-sure {
+  background-color: rgb(255 255 255 / 0.28);
+}
+
+/* ---- Treatments ------------------------------------------------------------------------------- */
+.l-h3 {
+  font-size: clamp(2.1rem, min(4.6vw, 8.6vh), 5rem);
+  font-weight: 780;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  margin: 0;
+}
+.l-treatments {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(5.6rem, 13vh, 8.5rem) var(--edge) clamp(1rem, 3vh, 2.2rem);
+}
+.l-treatments-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+}
+.l-treatments-head .l-lead {
+  margin: 0;
+}
+.l-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(1rem, 2.4vw, 2.6rem);
+}
+.l-card {
+  position: relative;
+  padding: clamp(0.9rem, 2.2vh, 1.6rem) clamp(1.1rem, 1.7vw, 1.8rem);
+  border-radius: 1.8rem;
+  /* A little see-through, no frosting: the satin behind shows in the paper. */
+  background: linear-gradient(rgb(255 247 238 / 0.62), rgb(255 247 238 / 0.8));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55);
+  color: #2a0c12;
+  translate: 0 130%;
+  transition: translate 0.95s var(--spring);
+}
+.l-card[data-in] {
+  translate: 0 0;
+}
+.l-card h3 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.1vw, 2.2rem);
+  font-weight: 740;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.l-card p {
+  margin: 0.35rem 0 0;
+  line-height: 1.35;
+}
+.l-badge {
+  position: absolute;
+  right: 1.2rem;
+  top: 1.25rem;
+  padding: 0.22rem 0.75rem;
+  border-radius: 99px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 0.8em;
+  font-weight: 600;
+}
+.l-card dl {
+  margin: 0.7rem 0 0;
+  display: grid;
+  font-size: 0.92em;
+}
+.l-card dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.32rem 0;
+  border-top: 1px solid rgb(42 12 18 / 0.13);
+}
+.l-card dt {
+  color: #6d2f37;
+}
+.l-card dd {
+  margin: 0;
+  font-weight: 620;
+  text-align: right;
+}
+.l-card .l-price {
+  margin-top: 0.5rem;
+  font-size: 0.8em;
+  color: #7a3a40;
+}
+
+/* ---- Why SmileOS: a pile of cards ----------------------------------------------------------------- */
+.l-compare {
+  padding: clamp(5.6rem, 13vh, 8.5rem) var(--edge) 2rem;
+}
+.l-compare .l-gummy {
+  font-size: clamp(2.6rem, min(6vw, 11.5vh), 7rem);
+}
+.l-deck {
+  position: absolute;
+  right: calc(var(--edge) + 1.5vw);
+  top: 54%;
+  width: min(47vw, 50rem);
+  height: min(62vh, 34rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  translate: 0 -50%;
+  z-index: 1;
+}
+.l-deck li {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.4rem, 3.6vh, 2.6rem) clamp(1.5rem, 2.4vw, 2.8rem);
+  border-radius: 2.2rem;
+  background: #fff7ee;
+  color: #2a0c12;
+  box-shadow:
+    0 1.4rem 3.4rem rgb(122 37 48 / 0.2),
+    inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  transform-origin: 50% 20%;
+  will-change: transform;
+}
+.l-compare {
+  /* How far each card peeks out above the next. */
+  --peek: 1.1rem;
+}
+/* From nude to plum, like a row of lipsticks. */
+.l-deck [data-shade="1"] {
+  background: #fde6db;
+}
+.l-deck [data-shade="2"] {
+  background: #f9d3c6;
+}
+.l-deck [data-shade="3"] {
+  background: #f0b9ac;
+}
+.l-deck [data-shade="4"] {
+  background: #57172a;
+  color: #fff1ea;
+}
+.l-deck h3 {
+  margin: 0;
+  font-size: clamp(1.9rem, min(3.5vw, 7vh), 3.7rem);
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.l-us {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: auto 0;
+  font-size: clamp(1.4rem, min(2.5vw, 5vh), 2.8rem);
+  font-weight: 640;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.l-us svg {
+  flex: none;
+  width: clamp(2.8rem, 9vh, 5.4rem);
+  height: auto;
+  color: var(--blue);
+}
+.l-us small {
+  display: block;
+  margin-bottom: 0.3em;
+  font-size: 0.42em;
+  font-weight: 560;
+  letter-spacing: 0;
+  opacity: 0.75;
+}
+.l-deck [data-shade="4"] svg {
+  color: #f9b9ae;
+}
+.l-deck dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  padding-top: clamp(0.8rem, 2vh, 1.3rem);
+  border-top: 1px solid rgb(42 12 18 / 0.16);
+  font-size: 0.94em;
+  line-height: 1.3;
+}
+.l-deck [data-shade="4"] dl {
+  border-color: rgb(255 241 234 / 0.25);
+}
+.l-deck dt {
+  font-weight: 620;
+}
+.l-deck dd {
+  margin: 0.2rem 0 0;
+  opacity: 0.78;
+}
+.l-source {
+  position: absolute;
+  right: calc(var(--edge) + 1.5vw);
+  bottom: clamp(0.8rem, 2.4vh, 1.8rem);
+  margin: 0;
+  font-size: 0.8em;
+  color: var(--ink-soft);
+}
+
+/* ---- Your visit -------------------------------------------------------------------------------------- */
+.l-visit > * {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(2.5rem);
+  transition:
+    opacity 0.35s,
+    transform 0.8s var(--spring),
+    visibility 0s 0.35s;
+}
+.l-visit > [data-show] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+.l-visit > .l-inside {
+  inset: 58.5% auto auto 50%;
+  translate: -50% -50%;
+  width: min(94vw, 80rem);
+  text-align: center;
+}
+/* Tinted glass: the lamp and the teeth stay visible through the letters. */
+.l-inside p {
+  margin: 0;
+  font-size: clamp(2.8rem, min(7.4vw, 14vh), 8.6rem);
+  font-weight: 820;
+  font-variation-settings: "ROND" 100;
+  letter-spacing: -0.05em;
+  line-height: 0.88;
+  color: rgb(140 26 52 / 0.5);
+  mix-blend-mode: multiply;
+}
+.l-inside p + p {
+  margin-top: 1.4rem;
+  font-size: 1.25em;
+  font-weight: 640;
+  font-variation-settings: "ROND" 0;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: #4b1420;
+  mix-blend-mode: normal;
+}
+
+/* ---- Safety ------------------------------------------------------------------------------------------- */
+.l-safety {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(2rem, 7vw, 8rem);
+  align-content: safe center;
+  align-items: center;
+  padding: 6rem var(--edge) 2rem;
+}
+.l-signs h3 {
+  margin: 0;
+  text-wrap: balance;
+  font-size: 1.35em;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.l-signs ul {
+  list-style: none;
+  margin: 1.1rem 0;
+  padding: 0;
+  font-size: 1.12em;
+}
+.l-signs li {
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--line);
+}
+.l-signs p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+.l-signs .l-plain {
+  margin-top: 0.4rem;
+  color: var(--ink);
+  font-size: 1.12em;
+  font-weight: 680;
+}
+
+/* ---- Three views ------------------------------------------------------------------------------------ */
+.l-views {
+  display: flex;
+  flex-direction: column;
+  /* Starts at a fixed height, so the switch stays put while the views change. */
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: clamp(7.6rem, 21vh, 14rem) var(--edge) 1.2rem;
+}
+.l-tabs-title {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 600;
+}
+.l-tabs {
+  flex: none;
+  display: flex;
+  max-width: 100%;
+  padding: 0.25rem;
+  border-radius: 99px;
+  background: var(--paper);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.l-tabs button {
+  flex: none;
+  min-height: 2.6rem;
+  padding: 0 1.05rem;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.94em;
+  font-weight: 640;
+  cursor: pointer;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.l-tabs button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--cream);
+}
+.landing:not([data-tone="light"]) .l-tabs button[aria-pressed="true"] {
+  color: #2a0c12;
+}
+.l-view {
+  width: min(47vw, 41rem);
+  animation: l-view-in 0.7s var(--spring) both;
+}
+@keyframes l-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.6rem);
+  }
+}
+.l-view .l-h2 {
+  font-size: clamp(2.4rem, min(5vw, 9.6vh), 5.6rem);
+}
+.l-view .l-lead {
+  margin-top: 0.9rem;
+  max-width: 38ch;
+}
+.l-toy {
+  margin-top: 1.2rem;
+}
+.l-toy .l-fine {
+  max-width: 60ch;
+}
+.l-draft {
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.3rem;
+  border-radius: 1.5rem;
+  background: var(--cream);
+  color: #2a0c12;
+}
+.l-draft > div:first-child {
+  display: grid;
+  line-height: 1.4;
+}
+.l-draft small,
+.l-draft span {
+  color: #7a3a40;
+  font-size: 0.9em;
+}
+.l-draft strong {
+  font-size: 1.25em;
+  letter-spacing: -0.02em;
+}
+.l-draft-buttons {
+  display: flex;
+  gap: 0.4rem;
+}
+.l-draft .l-btn-soft {
+  background: rgb(224 128 116 / 0.22);
+}
+.l-stamp {
+  padding: 0.4rem 1rem;
+  border: 4px solid var(--blue);
+  border-radius: 0.8rem;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-size: 1.3em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  rotate: -7deg;
+  cursor: pointer;
+  animation: l-stamp 0.45s var(--spring) both;
+}
+[data-answer="Sent back"] .l-stamp {
+  border-color: #a92f35;
+  color: #a92f35;
+}
+@keyframes l-stamp {
+  from {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+.l-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  margin-top: 0.6rem;
+}
+.l-sums {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2rem 1.6rem;
+  font-size: 0.94em;
+}
+.l-sums label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-weight: 560;
+}
+.l-sums output {
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+.landing .l-sums input[type="range"] {
+  height: 2.5rem;
+  margin: 0;
+}
+.l-total {
+  margin: 0.5rem 0 0;
+  font-size: 1.05em;
+}
+.l-total b {
+  display: block;
+  font-size: 2.5em;
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.l-pipe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 640;
+}
+.l-pipe li + li {
+  position: relative;
+}
+.l-pipe li + li::before {
+  content: "→";
+  position: absolute;
+  left: -1.25rem;
+}
+.l-proof {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.9rem 1.1rem;
+  margin: 1.1rem 0 0;
+}
+.l-proof dt {
+  font-size: clamp(1.7rem, 4.8vh, 2.5rem);
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.l-proof dd {
+  margin: 0.25rem 0 0;
+  font-size: 0.88em;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+.l-stack {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.2rem;
+  margin-top: 0.8rem;
+}
+.l-stack > * {
+  margin: 0;
+}
+.l-stack a {
+  flex: none;
+}
+.l-numbers {
+  position: fixed;
+  inset: 0;
+  z-index: 0; /* above the jaw, behind the words and buttons */
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.l-numbers[data-on] {
+  opacity: 1;
+}
+.l-numbers span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 1.9rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 99px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 0.78em;
+  font-weight: 700;
+  text-align: center;
+  transition: opacity 0.25s;
+}
+
+/* ---- The end: one last bite, and the footer is the lower jaw ---------------------------------------- */
+.l-end {
+  /* Tall enough to look like teeth, short enough to leave room for a real footer. */
+  --row: clamp(2.7rem, min(5.2vw, 10.5vh), 6.4rem);
+  z-index: 30;
+}
+.l-go {
+  display: grid;
+  align-content: center;
+  height: 100%;
+  padding: 5rem var(--edge) calc(var(--row) * 0.8);
+}
+.l-mouth {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  color: #ffece5;
+}
+.l-above {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(#5a1422, #a5323d);
+  background-size: 100% calc(100% - var(--row) + 2px);
+  background-repeat: no-repeat;
+  transform: translateY(-104%);
+}
+.l-bye {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 1rem var(--edge) clamp(1rem, 3.4vh, 2.2rem);
+}
+.l-bye > p:first-child {
+  margin: 0;
+  font-size: clamp(2.2rem, min(6vw, 11vh), 6.6rem);
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+}
+.l-teeth {
+  position: relative;
+  display: flex;
+  gap: clamp(1px, 0.16vw, 3px);
+  height: var(--row);
+  padding: 0 1px;
+}
+.l-teeth[data-jaw="lower"] {
+  align-items: flex-end;
+}
+.l-teeth span {
+  position: relative;
+  flex: var(--w) 1 0;
+  height: calc(var(--h) * 100%);
+  border-radius: 0.2em 0.2em 28% 28% / 0.2em 0.2em 34% 34%;
+  background: linear-gradient(#efd3b6, #fdf2df 34%, #fffdf8);
+  box-shadow:
+    inset 0 -0.4em 0.7em rgb(224 160 130 / 0.28),
+    inset 0.24em 0 0.5em rgb(255 255 255 / 0.75);
+  cursor: pointer;
+}
+.l-teeth[data-jaw="lower"] span {
+  border-radius: 28% 28% 0.2em 0.2em / 34% 34% 0.2em 0.2em;
+  background: linear-gradient(#fffdf8, #fdf2df 66%, #efd3b6);
+}
+.l-teeth[data-jaw="upper"] {
+  z-index: 1;
+  filter: drop-shadow(0 4px 5px rgb(60 10 22 / 0.4));
+}
+.l-teeth span::before {
+  content: "";
+  position: absolute;
+  left: 20%;
+  top: 22%;
+  width: 11%;
+  height: 40%;
+  border-radius: 99px;
+  background: #fff;
+}
+.l-teeth span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #c79a3e;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.l-teeth [data-state="todo"]::after {
+  opacity: 0.5;
+}
+.l-teeth [data-state="now"]::after {
+  opacity: 0.24;
+}
+.l-teeth [data-state="now"] {
+  animation: l-scrub 0.32s ease-in-out infinite alternate;
+}
+@keyframes l-scrub {
+  from {
+    transform: translateX(-3%);
+  }
+  to {
+    transform: translateX(3%) scale(1.03);
+  }
+}
+.l-below {
+  position: relative;
+  margin-top: calc(var(--row) * -0.2);
+  background: linear-gradient(#a5323d, #4a101c 88%);
+  background-size: 100% calc(100% - var(--row) + 2px);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transform: translateY(calc(100% - var(--row) * 0.7));
+}
+.l-below a {
+  color: inherit;
+  text-decoration: none;
+}
+.l-below a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.l-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.6rem 4rem;
+  padding: clamp(1.2rem, 4.4vh, 3rem) var(--edge) clamp(1.2rem, 4vh, 2.6rem);
+}
+.l-foot-brand p {
+  margin: 0.4rem 0 0;
+  color: #f6c9bf;
+}
+.l-foot nav {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 1.4rem clamp(2rem, 5.4vw, 7rem);
+}
+.l-foot nav > div {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+}
+.l-foot h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1em;
+  font-weight: 680;
+}
+.l-foot nav a {
+  padding: 0.14rem 0;
+  color: #f9d5cc;
+  font-size: 0.95em;
+}
+.l-foot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 2rem;
+  margin: 0 var(--edge);
+  padding: 0.95rem 0 1.15rem;
+  border-top: 1px solid rgb(255 236 229 / 0.2);
+  color: #f0b9b0;
+  font-size: 0.86em;
+}
+.l-foot-bar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.l-btn-cream {
+  background: var(--cream);
+  color: #2a0c12;
+}
+.l-btn-cream:hover {
+  background: #fff;
+}
+.l-timer {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  margin: 0;
+  font-size: 1.15em;
+}
+.l-timer b {
+  font-size: 2em;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.l-timer button {
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ---- Tall screens: phones and upright tablets. The jaw sits above the words, in `.l-room`. ------------ */
+@media (max-aspect-ratio: 9/10) {
+  .landing {
+    --bar: 4.6rem; /* the menu */
+  }
+  .l-room {
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .l-lead {
+    font-size: 1.1em;
+    margin-top: 0.9em;
+  }
+  .l-btn:not(.l-btn-small) {
+    min-height: 3.2rem;
+    padding: 0 1.35rem;
+  }
+  .l-copy,
+  .l-view {
+    width: 100%;
+  }
+  .l-hero {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+    padding: var(--bar) var(--edge) clamp(1.2rem, 4vh, 3rem);
+  }
+  .l-hint {
+    display: none;
+  }
+  .l-split,
+  .l-go {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--bar) var(--edge) clamp(1.2rem, 4vh, 3rem);
+  }
+  .l-h2 {
+    font-size: clamp(2.3rem, min(11.4vw, 7.4vh), 6rem);
+  }
+  .l-mega {
+    font-size: clamp(2.9rem, min(14.6vw, 9.4vh), 8.4rem);
+  }
+
+  /* Smile scan */
+  .l-finds {
+    max-width: none;
+    margin-top: 1.1rem;
+  }
+  .l-finds button {
+    min-height: 2.75rem;
+  }
+  .l-finds button[aria-pressed="true"] {
+    transform: none;
+  }
+  .l-note strong {
+    font-size: 1em;
+  }
+  .l-note span {
+    display: none; /* the list below says it */
+  }
+
+  /* Treatments: one card at a time, sliding past as you scroll */
+  .l-treatments {
+    padding: var(--bar) 0 clamp(1rem, 3vh, 2rem);
+  }
+  .l-treatments-head {
+    display: block;
+    padding: 0.6rem var(--edge) 0;
+  }
+  .l-treatments-head .l-lead {
+    margin-top: 0.4rem;
+  }
+  .l-h3 {
+    font-size: clamp(1.9rem, min(9vw, 6vh), 4.6rem);
+  }
+  .l-cards {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(78vw, 30rem);
+    width: max-content;
+    padding-inline: var(--edge);
+  }
+  .l-card h3 {
+    font-size: 1.7em;
+  }
+
+  /* Why SmileOS */
+  .l-compare {
+    --peek: 0.55rem;
+    display: flex;
+    flex-direction: column;
+    padding: calc(var(--bar) + 0.6rem) var(--edge) 1rem;
+  }
+  .l-compare .l-gummy {
+    font-size: clamp(2.1rem, min(10vw, 6.6vh), 5rem);
+  }
+  .l-deck {
+    position: relative;
+    inset: auto;
+    translate: none;
+    flex: 1;
+    width: 100%;
+    height: auto;
+    max-height: 36rem;
+    margin: calc(var(--peek) * 4 + 1.2rem) 0 1rem;
+  }
+  .l-deck li {
+    border-radius: 1.8rem;
+  }
+  .l-deck h3 {
+    font-size: clamp(1.7rem, min(7.6vw, 4.6vh), 3.6rem);
+  }
+  .l-us {
+    font-size: clamp(1.3rem, min(5.8vw, 3.4vh), 2.8rem);
+  }
+  .l-us small {
+    font-size: 0.6em;
+  }
+  .l-deck dl {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+  .l-deck dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .l-deck dd {
+    margin: 0;
+    text-align: right;
+  }
+  .l-source {
+    position: static;
+  }
+
+  /* Your visit */
+  .l-inside p + p {
+    margin-top: 0.7rem;
+    font-size: 1.1em;
+  }
+
+  /* Safety */
+  .l-safety {
+    grid-template-columns: 1fr;
+    gap: 1.6rem;
+    padding: var(--bar) var(--edge) 1.2rem;
+  }
+  .l-signs ul {
+    margin: 0.7rem 0;
+    font-size: 1em;
+  }
+  .l-signs li {
+    padding: 0.5rem 0;
+  }
+
+  /* Three views */
+  .l-views {
+    gap: 0.6rem;
+    padding: calc(var(--bar) + 0.3rem) var(--edge) clamp(0.8rem, 2.4vh, 2rem);
+  }
+  .l-view .l-h2 {
+    font-size: clamp(2rem, min(9.4vw, 6vh), 5rem);
+  }
+  .l-view .l-lead {
+    max-width: none;
+    margin-top: 0.5rem;
+    font-size: 1em;
+    line-height: 1.36;
+  }
+  .l-toy {
+    margin-top: 0.8rem;
+  }
+  .l-draft {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .l-sums {
+    gap: 0.1rem 1.2rem;
+    font-size: 0.86em;
+    line-height: 1.25;
+  }
+  .l-sums label {
+    align-items: end;
+    min-height: 2.5em;
+  }
+  .landing .l-sums input[type="range"] {
+    height: 2.6rem;
+  }
+  .l-total b {
+    font-size: 2.1em;
+  }
+  .l-toy .l-fine {
+    margin-top: 0.5rem;
+  }
+  .l-pipe {
+    gap: 0.1rem 1.35rem;
+    font-size: 0.92em;
+  }
+  .l-pipe li:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    margin-left: 0.2rem;
+  }
+  .l-pipe li + li::before {
+    content: none;
+  }
+  .l-proof {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem 1rem;
+    margin-top: 0.7rem;
+  }
+  .l-stack {
+    margin-top: 0.4rem;
+  }
+
+  /* The end */
+  .l-end {
+    --row: clamp(2.2rem, 5.6vh, 5rem);
+  }
+  .l-go {
+    padding-bottom: calc(var(--row) * 0.7 + 1.4rem);
+  }
+  .l-bye {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding-bottom: 1rem;
+  }
+  .l-foot {
+    flex-direction: column;
+    gap: 0.9rem;
+    padding-block: 1rem;
+  }
+  .l-foot-brand {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .l-foot-brand p {
+    margin: 0;
+    font-size: 0.9em;
+  }
+  .l-foot nav {
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 0.8rem 1rem;
+    font-size: 0.92em;
+  }
+  .l-foot nav > div:first-child {
+    grid-row: span 2;
+  }
+  .l-foot nav > div:last-child {
+    grid-column: 2 / -1;
+  }
+  .l-foot-bar {
+    gap: 0.1rem 1.4rem;
+    padding: 0.7rem 0 0.8rem;
+  }
+}
+/* Most phones, with the browser's bars showing: the picture matters more than the extra line. */
+@media (max-aspect-ratio: 9/10) and (max-height: 720px) {
+  .l-actions {
+    margin-top: 1.1rem;
+  }
+  .l-fine {
+    margin-top: 0.7em;
+  }
+  .l-note strong {
+    font-size: 0.86em;
+  }
+  [data-view="clinic"] .l-lead,
+  [data-view="engineer"] .l-stack .l-fine {
+    display: none;
+  }
+}
+
+/* A phone held sideways: every pixel of height counts, so the menu stays at the top of the page. */
+@media (max-height: 480px) and (min-aspect-ratio: 9/10) {
+  .l-nav {
+    position: absolute;
+  }
+  .l-hero {
+    min-height: 0;
+    padding-bottom: 1.2rem;
+  }
+  .l-hint {
+    display: none;
+  }
+  .l-actions {
+    margin-top: 1rem;
+  }
+  .l-btn:not(.l-btn-small) {
+    min-height: 2.9rem;
+  }
+  .l-split,
+  .l-safety {
+    padding-block: 1.2rem;
+  }
+  .l-finds {
+    margin-top: 0.8rem;
+    max-width: 43vw;
+  }
+  .l-finds button {
+    min-height: 2.75rem;
+  }
+  /* The calculator's dials and its answer have to be on screen together. */
+  .l-views {
+    gap: 0.6rem;
+  }
+  .l-tabs-title {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  [data-view="clinic"] .l-lead,
+  [data-view="engineer"] .l-stack .l-fine {
+    display: none;
+  }
+  .l-view .l-lead {
+    margin-top: 0.5rem;
+    line-height: 1.36;
+  }
+  .l-toy {
+    margin-top: 0.7rem;
+  }
+  .l-draft {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.8rem 1.1rem;
+  }
+  .l-sums {
+    gap: 0.1rem 1.2rem;
+    font-size: 0.86em;
+  }
+  .l-total {
+    margin-top: 0.4rem;
+  }
+  .l-toy .l-fine {
+    margin-top: 0.3rem;
+  }
+  .l-pipe {
+    gap: 0.1rem 1.35rem;
+    font-size: 0.86em;
+  }
+  .l-pipe li:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    margin-left: 0.2rem;
+  }
+  .l-pipe li + li::before {
+    content: none;
+  }
+  .l-proof {
+    margin-top: 0.7rem;
+  }
+  .l-treatments,
+  .l-compare,
+  .l-views {
+    padding-top: 1rem;
+  }
+  .l-treatments .l-h3 {
+    font-size: 1.6rem;
+  }
+  .l-treatments .l-h3 .l-line {
+    display: inline;
+  }
+  .l-treatments .l-h3 .l-line + .l-line::before {
+    content: " ";
+  }
+  .l-badge {
+    display: none;
+  }
+  .l-deck {
+    top: 50%;
+    height: 72vh;
+  }
+  .l-end {
+    --row: 2rem;
+  }
+  .l-bye > p:first-child {
+    font-size: 1.8rem;
+  }
+  .l-bye br {
+    display: none;
+  }
+  .l-foot {
+    padding-block: 0.7rem 0.5rem;
+    font-size: 0.9em;
+  }
+  .l-foot nav > div {
+    gap: 0;
+  }
+  .l-foot-bar {
+    padding: 0.5rem 0 0.6rem;
+  }
+}

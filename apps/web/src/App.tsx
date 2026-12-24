@@ -1,21 +1,19 @@
+import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { AppShell } from "@/components/AppShell";
-import { RequireAuth } from "@/components/RequireAuth";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ApiError } from "@/lib/api";
-import ClinicPage from "@/pages/ClinicPage";
-import DashboardPage from "@/pages/DashboardPage";
 import LandingPage from "@/pages/LandingPage";
-import LoginPage from "@/pages/LoginPage";
-import MetricsPage from "@/pages/MetricsPage";
-import NewScanPage from "@/pages/NewScanPage";
-import NotFound from "@/pages/NotFound";
-import ScanDetailPage from "@/pages/ScanDetailPage";
-import SharePage from "@/pages/SharePage";
+
+// The landing page and the app never load each other's code: 3D stays out of the app, and vice versa.
+const AppLayout = lazy(() => import("@/components/AppLayout"));
+const ClinicPage = lazy(() => import("@/pages/ClinicPage"));
+const DashboardPage = lazy(() => import("@/pages/DashboardPage"));
+const MetricsPage = lazy(() => import("@/pages/MetricsPage"));
+const NewScanPage = lazy(() => import("@/pages/NewScanPage"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
+const ScanDetailPage = lazy(() => import("@/pages/ScanDetailPage"));
+const SharePage = lazy(() => import("@/pages/SharePage"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,42 +28,24 @@ export default function App() {
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <TooltipProvider>
-            <Toaster position="top-center" />
-            <BrowserRouter>
-              <Routes>
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/share/:token" element={<SharePage />} />
-                <Route
-                  path="/app"
-                  element={
-                    <RequireAuth role="patient">
-                      <AppShell />
-                    </RequireAuth>
-                  }
-                >
-                  <Route index element={<DashboardPage />} />
-                  <Route path="scan" element={<NewScanPage />} />
-                  <Route path="scans/:id" element={<ScanDetailPage />} />
-                </Route>
-                <Route
-                  path="/clinic"
-                  element={
-                    <RequireAuth role="dentist">
-                      <AppShell />
-                    </RequireAuth>
-                  }
-                >
-                  <Route index element={<ClinicPage />} />
-                  <Route path="metrics" element={<MetricsPage />} />
-                </Route>
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </BrowserRouter>
-          </TooltipProvider>
-        </AuthProvider>
+        <BrowserRouter>
+          <Suspense fallback={null}>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/share/:token" element={<SharePage />} />
+              <Route element={<AppLayout />}>
+                <Route path="/app" element={<DashboardPage />} />
+                <Route path="/app/scan" element={<NewScanPage />} />
+                <Route path="/app/scans/:id" element={<ScanDetailPage />} />
+                <Route path="/clinic" element={<ClinicPage />} />
+                <Route path="/clinic/metrics" element={<MetricsPage />} />
+              </Route>
+              {/* There's no sign-in any more; old links land in the app. */}
+              <Route path="/login" element={<Navigate to="/app" replace />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
       </QueryClientProvider>
     </ThemeProvider>
   );

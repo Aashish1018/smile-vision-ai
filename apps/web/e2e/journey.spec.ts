@@ -1,34 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
 const FIXTURE = fileURLToPath(new URL("./fixtures/smile.jpg", import.meta.url));
-const patient = `patient-${Date.now()}@example.com`;
-const CLINIC = "Smile Studio (Pune)";
+const CLINIC = "Andheri demo clinic";
 
-async function signIn(page: Page, email: string, role: "Patient" | "Dentist") {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  if (role === "Dentist") {
-    await page.getByRole("combobox", { name: "Role" }).click();
-    await page.getByRole("option", { name: "Dentist" }).click();
-    await page.getByRole("combobox", { name: "Clinic" }).click();
-    await page.getByRole("option", { name: CLINIC }).click();
-  }
-  await page.getByRole("button", { name: "Continue" }).click();
-  // Wait for the redirect; navigating away earlier would drop the token before it's stored.
-  await expect(page).toHaveURL(role === "Dentist" ? /\/clinic/ : /\/app/);
-}
+test("landing page → screening → AI plan → dentist approval, with no account anywhere", async ({ page, browser }) => {
+  await page.goto("/");
+  await page.getByRole("banner").getByRole("link", { name: "Try a screening" }).click();
+  await expect(page).toHaveURL(/\/app\/scan$/);
 
-async function signOut(page: Page) {
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL("/");
-}
-
-test("patient screening → AI plan → dentist approval", async ({ page }) => {
-  await signIn(page, patient, "Patient");
-  await expect(page.getByRole("heading", { name: "My scans" })).toBeVisible();
-
-  await page.getByRole("link", { name: "New scan" }).first().click();
   await page.getByTestId("file-input").setInputFiles(FIXTURE);
   await page.getByRole("combobox", { name: "Clinic" }).click();
   await page.getByRole("option", { name: CLINIC }).click();
@@ -45,14 +25,25 @@ test("patient screening → AI plan → dentist approval", async ({ page }) => {
   // The validator inserted an exam first and kept whitening before bonding.
   const steps = page.locator("ol > li p.font-semibold");
   await expect(steps.first()).toContainText("examination");
+  // Costs come from this clinic's own sheet, in its own currency.
+  await expect(page.getByText(`Indicative cost at ${CLINIC}`)).toBeVisible();
+  await expect(page.getByRole("row", { name: /Total/ })).toContainText("₹");
 
   await page.getByRole("button", { name: "How long does whitening last?" }).click();
   await expect(page.getByText(/six months to three years/)).toBeVisible();
   const scanUrl = page.url();
   const scanId = scanUrl.split("/").pop()!;
-  await signOut(page);
 
-  await signIn(page, `dentist-${Date.now()}@example.com`, "Dentist");
+  // Someone else's browser is a different visitor, so the scan isn't theirs to open.
+  const stranger = await (await browser.newContext()).newPage();
+  await stranger.goto(new URL("/app", scanUrl).href);
+  await expect(stranger.getByText("No scans yet")).toBeVisible();
+  await stranger.goto(scanUrl);
+  await expect(stranger.getByText("you don't have access to it")).toBeVisible();
+  await expect(stranger.getByText("What the screening noticed")).toHaveCount(0);
+  await stranger.context().close();
+
+  await page.getByRole("group", { name: "View as" }).getByRole("link", { name: "dentist" }).click();
   await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
   await page.getByTestId(`queue-${scanId}`).click();
   await page.getByLabel("Review notes").fill("Let's start with a cleaning next week.");
@@ -61,9 +52,7 @@ test("patient screening → AI plan → dentist approval", async ({ page }) => {
   await expect(page.getByTestId(`queue-${scanId}`)).toHaveCount(0);
   await page.getByRole("link", { name: "AI metrics" }).click();
   await expect(page.getByText("vision.findings")).toBeVisible();
-  await signOut(page);
 
-  await signIn(page, patient, "Patient");
   await page.goto(scanUrl);
   await expect(page.getByText("Approved by your dentist")).toBeVisible();
   await expect(page.getByText("Let's start with a cleaning next week.")).toBeVisible();

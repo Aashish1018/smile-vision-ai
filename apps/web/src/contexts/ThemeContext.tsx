@@ -8,7 +8,7 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: "dark",
+  theme: "light",
   toggleTheme: () => {},
 });
 
@@ -17,9 +17,9 @@ export const useTheme = () => useContext(ThemeContext);
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== "undefined") {
-      return (localStorage.getItem("dv-theme") as Theme) || "dark";
+      return localStorage.getItem("smileos.theme") === "dark" ? "dark" : "light";
     }
-    return "dark";
+    return "light";
   });
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
       root.classList.remove("dark");
       root.classList.add("light");
     }
-    localStorage.setItem("dv-theme", theme);
+    localStorage.setItem("smileos.theme", theme);
   }, [theme]);
 
   const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));

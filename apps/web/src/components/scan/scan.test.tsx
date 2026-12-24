@@ -12,11 +12,20 @@ function sseResponse(events: [string, unknown][]) {
   return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
 }
 
+/** Answers the client's anonymous session request, then everything else with `response`. */
+function mockApi(response: Response) {
+  return vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (url) =>
+      String(url).endsWith("/api/auth/dev-login") ? Response.json({ access_token: "t", token_type: "bearer" }) : response,
+    );
+}
+
 afterEach(() => vi.restoreAllMocks());
 
 describe("ChatPanel", () => {
   it("streams tokens, shows only cited sources, and applies guardrail replacements", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    mockApi(
       sseResponse([
         ["citations", [
           { n: 1, title: "Teeth whitening", heading: "Timeline", url: "https://example.org/w" },
@@ -37,12 +46,12 @@ describe("ChatPanel", () => {
     expect(screen.getByRole("link", { name: "Teeth whitening › Timeline" })).toHaveAttribute("href", "https://example.org/w");
     expect(screen.queryByText(/Veneers › Cost/)).not.toBeInTheDocument();
 
-    const [, init] = vi.mocked(fetch).mock.calls[0];
+    const [, init] = vi.mocked(fetch).mock.calls.at(-1)!;
     expect(JSON.parse(init!.body as string)).toMatchObject({ question: "what is this?", scan_id: "s1", history: [] });
   });
 
   it("shows the server's error message", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(sseResponse([["error", { code: "rate_limited", message: "Too many requests." }]]));
+    mockApi(sseResponse([["error", { code: "rate_limited", message: "Too many requests." }]]));
     render(<ChatPanel />);
     await userEvent.type(screen.getByLabelText("Your question"), "hello there");
     await userEvent.click(screen.getByLabelText("Send"));
@@ -63,14 +72,14 @@ const plan: Plan = {
     patient_summary: "Draft pending your dentist's review.",
   },
   estimate: {
-    clinic: "Brightside Dental",
-    currency: "USD",
+    clinic: "Andheri demo clinic",
+    currency: "INR",
     lines: [
-      { code: "EXAM", name: "Comprehensive dental examination", quantity: 1, unit: "visit", low: 75, high: 200 },
-      { code: "BONDING", name: "Composite bonding", quantity: 2, unit: "tooth", low: 600, high: 1200 },
+      { code: "EXAM", name: "Comprehensive dental examination", quantity: 1, unit: "visit", low: 500, high: 1000 },
+      { code: "BONDING", name: "Composite bonding", quantity: 2, unit: "tooth", low: 10000, high: 16000 },
     ],
-    total_low: 675,
-    total_high: 1400,
+    total_low: 10500,
+    total_high: 17000,
     note: "Indicative only.",
   },
   evidence: [
@@ -84,7 +93,7 @@ const plan: Plan = {
 
 describe("CarePlanCard", () => {
   it("renders ordered steps with citation anchors, alternatives and the cost range", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    mockApi(
       Response.json([
         { code: "EXAM", name: "Comprehensive dental examination", unit: "visit", duration: "1 visit" },
         { code: "BONDING", name: "Composite bonding", unit: "tooth", duration: "1 visit" },
@@ -101,7 +110,7 @@ describe("CarePlanCard", () => {
     expect(screen.getByText("Composite bonding", { selector: "p" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "[2]" })[0]).toHaveAttribute("href", "#evidence-2");
     expect(screen.getByText("Alternatives to discuss")).toBeInTheDocument();
-    expect(screen.getByText(/\$675\s–\s\$1,400/)).toBeInTheDocument();
+    expect(screen.getByText(/₹10,500\s–\s₹17,000/)).toBeInTheDocument();
   });
 });
 
