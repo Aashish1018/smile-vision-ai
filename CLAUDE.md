@@ -11,7 +11,8 @@ questions answered by hybrid RAG over a curated knowledge base.
 
 ## Layout
 ```
-apps/web/           React 18 + Vite + TS + shadcn/ui (pnpm)
+apps/web/           React 19 + Vite + TS + shadcn/ui (pnpm)
+  src/landing/      the 3D landing page (three.js, React Three Fiber, GSAP, Lenis); see docs/landing-page.md
 services/api/       FastAPI + Python 3.12 (uv)
   src/smileos/
     api/            routes, request/response schemas, deps (auth, rate limits)
@@ -46,6 +47,7 @@ uv run python -m evals.run --suite answers                # LLM-judged answers (
 cd apps/web
 pnpm install && pnpm dev                                  # web on :5173
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm stills                                               # remake the landing page's still pictures (needs `pnpm dev` and a GPU)
 pnpm gen:api                                              # regenerate src/lib/api-types.ts from openapi.json
 # (export the spec first: cd services/api && uv run python -m smileos.openapi > ../../apps/web/openapi.json)
 
@@ -61,6 +63,10 @@ cd apps/web && pnpm test:e2e                              # Playwright journey
 - **No fabricated data.** Scores derive from findings (`vision/scoring.py`), costs from `knowledge/catalog.yaml`.
   If something isn't real yet, the UI must say so.
 - **Patient photos are private.** Served only through authorised routes; uploads are re-encoded, which strips EXIF.
+- **There is no sign-in, on purpose.** `apps/web/src/lib/session.ts` gives each browser its own id. Anyone can open the
+  clinic side, so this setup is for local demos only.
+- **Landing page:** nothing it loads at the start may import `three` as a value, nothing may come from another site, and
+  no `backdrop-filter`. Reasons are in `docs/landing-page.md`.
 - **Prompt changes bump the version constant** (`FINDINGS_PROMPT_VERSION`, `ANSWER_PROMPT_VERSION`,
   `PLAN_PROMPT_VERSION`) and should come with an eval run.
 - New dependencies go in `container.py`; routes and the MCP server call `services/*`, never each other.

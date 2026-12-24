@@ -71,6 +71,16 @@ infra/             docker compose (postgres+pgvector, api, web, optional langfus
 - [x] **7. CI/CD:** workflows, hardened images
 - [x] **8. Polish:** frontend on the real API, README, ADRs
 
+## Landing page and new look (December 2026)
+
+- [x] New landing page around a 3D jaw made in code ([how it works, sources, competitors](landing-page.md))
+- [x] Sign-up and sign-in removed, so every page opens directly. Supabase is gone from the web app
+- [x] Demo clinics moved to Mumbai, with prices in rupees that follow published starting prices
+- [x] App screens in the same look: light pink by default, dark plum as the other theme
+- [x] React 19; browser tests for the landing page; no requests to other sites
+- [ ] App screens rebuilt to the landing page's standard, reusing its bubblegum and two-minute brushing timer
+- [ ] Sign-in, before the app is hosted with real photos
+
 ## Deviations from the original plan
 | Planned | Built | Why |
 |---|---|---|

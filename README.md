@@ -1,5 +1,9 @@
 # SmileOS
 
+<p align="center">
+  <img src="docs/media/landing.webp" width="840" alt="Scrolling through the landing page: a see-through 3D jaw opens, flattens into a map of the mouth, lets the camera fly inside and turns into an X-ray.">
+</p>
+
 **An AI copilot for dental clinics.** A patient uploads a smile photo. A vision LLM returns structured
 screening findings, deterministic code turns them into scores, triage and a teeth-only whitening
 preview, and a LangGraph agent drafts a **cited, costed care plan that waits for a dentist's
@@ -81,6 +85,10 @@ stateDiagram-v2
 
 ## Highlights
 
+- **A landing page with a jaw grown from code.** 28 teeth and see-through gums, no 3D model file. It opens, chomps,
+  flattens into a map of the mouth, lets you fly inside and turns into an X-ray, all tied to the scroll position.
+  The words show after about 230 KB, a frame costs at most 8.6 ms on integrated laptop graphics, and machines without
+  a graphics card get still pictures ([how it works](docs/landing-page.md)).
 - **Vision screening with an honest contract.** Closed-vocabulary findings, per-observation confidence, and a
   mandatory image-quality gate, so a bad photo gets "please retake" instead of invented findings.
   Temperature 0 with a fixed seed, so the same photo gets the same result (the old prototype picked one of six
@@ -102,9 +110,9 @@ stateDiagram-v2
 - **Privacy by default.** Photos are re-encoded (EXIF/GPS stripped), stored privately, and served only to
   their owner or their clinic. PII is redacted before any model call. Share links are opt-in, need explicit
   consent, expose only images and scores, and can be revoked.
-- **Production hygiene.** Strict typing (pyright, TS `strict`), 65 backend tests at 92% coverage, a Playwright
-  journey test, Alembic migrations, multi-stage non-root images with baked-in model weights, SBOM and
-  provenance attestations, CodeQL and Dependabot.
+- **Production hygiene.** Strict typing (pyright, TS `strict`), 66 backend tests at 92% coverage, Playwright
+  tests of the landing page and the full patient-to-dentist journey, Alembic migrations, multi-stage non-root
+  images with baked-in model weights, SBOM and provenance attestations, CodeQL and Dependabot.
 
 ## Evaluation
 
@@ -142,8 +150,9 @@ ollama pull gemma3:4b
 docker compose up --build
 ```
 
-Open http://localhost:5173 and sign in with any email (demo mode). Choose **Dentist** to see the review queue
-and metrics. If port 8000 or 5173 is taken: `API_PORT=8001 WEB_PORT=5174 docker compose up`.
+Open http://localhost:5173. There is nothing to sign in to: **Try a screening** opens the patient side, and the
+switch at the top opens the clinic side, with the review queue and metrics. If port 8000 or 5173 is taken:
+`API_PORT=8001 WEB_PORT=5174 docker compose up`.
 
 ### Local development
 
@@ -160,6 +169,7 @@ cd apps/web && cp .env.example .env && pnpm install && pnpm dev
 | API + DB integration tests | `TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_test uv run pytest` |
 | Evals | `uv run python -m evals.run` (`--suite answers` for LLM-judged) |
 | Web checks | `pnpm lint && pnpm typecheck && pnpm test` |
+| Landing page pictures | `pnpm stills` (with `pnpm dev` running, on a computer with a graphics card) |
 | E2E | `docker compose -f compose.yaml -f compose.e2e.yaml up -d --build --wait && pnpm test:e2e` |
 | Regenerate API types | `uv run python -m smileos.openapi > ../../apps/web/openapi.json && pnpm gen:api` |
 | MCP server | `uv run smileos-mcp` (stdio) or `--http` |
@@ -168,18 +178,25 @@ cd apps/web && cp .env.example .env && pnpm install && pnpm dev
 ## Repository layout
 
 ```
-apps/web/              React 18 · Vite · TypeScript (strict) · TanStack Query · shadcn/ui
+apps/web/              React 19 · Vite · TypeScript (strict) · TanStack Query · shadcn/ui
+  src/landing/         the 3D landing page: three.js · React Three Fiber · GSAP · Lenis
 services/api/          FastAPI · Python 3.12 · uv · Pydantic v2 · SQLAlchemy 2 · Alembic
   src/smileos/         api · services · vision · imaging · rag · agents · guardrails · llm · mcp
   knowledge/           15 sourced patient-education articles + treatment catalog & clinic price sheets
   evals/               datasets, thresholds, runner
   tests/               unit, agent, LLM-client, API integration, stub LLM for e2e
-docs/                  ROADMAP.md (review + rebuild log) · adr/ (design decisions)
+docs/                  ROADMAP.md (review + rebuild log) · adr/ (design decisions) · landing-page.md
 .github/workflows/     ci · nightly-evals · release · codeql
 ```
 
 ## Known limitations
 
+- **There are no accounts, so don't host this with real photos.** Each browser gets its own patient id, but anyone who
+  opens the clinic side sees every scan sent to that demo clinic. The API refuses to start in production mode while
+  this is on (`ALLOW_DEV_LOGIN`). It already verifies tokens from an outside sign-in provider, so adding accounts is
+  mostly work on the web side.
+- **The two Mumbai clinics are placeholders.** Their price ranges follow published starting prices where there are any
+  ([sources](docs/landing-page.md#where-the-mumbai-prices-come-from)); the rest are estimates.
 - **The whitening preview is classical segmentation** (Lab colour thresholds plus lip-region connected
   components). It works on clear frontal and profile smiles and declines when unsure, but it can leak onto
   bright backgrounds in profile shots. It only simulates whitening, not orthodontic or restorative outcomes.
