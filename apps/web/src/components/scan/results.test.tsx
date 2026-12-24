@@ -26,20 +26,20 @@ afterEach(clearStage);
 describe("Verdict", () => {
   it("counts the notes when nothing is urgent", () => {
     render(<Verdict scan={scanWith([seen({}), seen({ category: "spacing" })])} />);
-    expect(screen.getByRole("heading", { level: 1, name: /Nothing urgent spotted\.\s*Two notes\./ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /Nothing urgent spotted, two notes/ })).toBeInTheDocument();
     expect(screen.getByText(/not a diagnosis/)).toBeInTheDocument();
   });
 
   it("puts the reasons first when a dentist should look", () => {
     render(<Verdict scan={scanWith([], { triage: { level: "see_dentist", reasons: ["Possible soft-tissue change (tongue)."] } })} />);
-    expect(screen.getByRole("heading", { level: 1, name: "See a dentist first." })).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Possible soft-tissue change (tongue).");
+    expect(screen.getByRole("heading", { level: 1, name: "See a dentist first" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Possible soft-tissue change (tongue)");
   });
 
   it("asks for another photo instead of summing up a bad one", () => {
     render(<Verdict scan={scanWith([], { triage: { level: "retake", reasons: ["Too dark"] } })} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Too dark");
-    expect(screen.queryByText("A little yellow.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/A little yellow/)).not.toBeInTheDocument();
   });
 });
 
@@ -61,7 +61,7 @@ describe("NoteList", () => {
     render(<NoteList notes={toNotes({ ...scanWith(observations).findings })} observations={observations} />);
     const tongue = screen.getByRole("button", { name: /Soft-tissue change/ });
     expect(tongue).toBeDisabled();
-    expect(tongue).toHaveTextContent("Not on the tooth map.");
+    expect(tongue).toHaveTextContent("not on the tooth map");
   });
 });
 
@@ -76,8 +76,8 @@ describe("ScoreCard", () => {
       ],
     });
     render(<ScoreCard scan={scan} notes={toNotes(scan.findings)} />);
-    expect(screen.getByText("Note 1, discoloration: 12 off.")).toBeInTheDocument();
-    expect(screen.getByText("Note 2, crowding: 10 off.")).toBeInTheDocument();
-    expect(screen.getAllByText("Full marks.")).toHaveLength(3);
+    expect(screen.getByText("Note 1, discoloration: 12 off")).toBeInTheDocument();
+    expect(screen.getByText("Note 2, crowding: 10 off")).toBeInTheDocument();
+    expect(screen.getAllByText("Full marks")).toHaveLength(3);
   });
 });

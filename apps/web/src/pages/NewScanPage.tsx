@@ -16,11 +16,11 @@ import "@/components/capture/capture.css";
 
 /** What the API is doing, in the order it does it, and how big the jaw's bubble is by then. */
 const STEPS = [
-  { key: "normalizing", label: "Taking off location data.", gum: 0.3 },
-  { key: "screening", label: "A vision model looks at your teeth.", gum: 0.55 },
-  { key: "scoring", label: "Fixed rules work out the score.", gum: 1.35 },
-  { key: "preview", label: "Trying a brighter shade.", gum: 1.45 },
-  { key: "saving", label: "Saving it for you and your clinic.", gum: 1.55 },
+  { key: "normalizing", label: "Taking off location data", gum: 0.3 },
+  { key: "screening", label: "A vision model looks at your teeth", gum: 0.55 },
+  { key: "scoring", label: "Fixed rules work out the score", gum: 1.35 },
+  { key: "preview", label: "Trying a brighter shade", gum: 1.45 },
+  { key: "saving", label: "Saving it for you and your clinic", gum: 1.55 },
 ] as const;
 /** Browsers only offer the camera on https and on this computer itself. */
 const hasCamera = () => Boolean(navigator.mediaDevices?.getUserMedia);
@@ -87,8 +87,8 @@ export default function NewScanPage() {
   const take = (file: File | undefined) => {
     setCamera(false);
     if (!file) return;
-    if (!ACCEPTED.includes(file.type)) return toast.error("Please choose a JPEG, PNG or WebP photo.");
-    if (file.size > MAX_BYTES) return toast.error("Photos must be under 10 MB.");
+    if (!ACCEPTED.includes(file.type)) return toast.error("Please choose a JPEG, PNG or WebP photo");
+    if (file.size > MAX_BYTES) return toast.error("Photos must be under 10 MB");
     setFailed(null);
     setPhoto({ file, url: URL.createObjectURL(file) });
   };
@@ -113,7 +113,7 @@ export default function NewScanPage() {
         },
         abort.signal,
       );
-      if (!scan) throw new Error("No result returned.");
+      if (!scan) throw new Error("No result returned");
       qc.setQueryData(["scan", scan.id], scan);
       void qc.invalidateQueries({ queryKey: ["scans"] });
       setStep("done");
@@ -122,7 +122,7 @@ export default function NewScanPage() {
     } catch (e) {
       setStep(null);
       live.gum = 0;
-      if (!abort.signal.aborted) setFailed(e instanceof ApiError ? e.message : "Something went wrong on our side.");
+      if (!abort.signal.aborted) setFailed(e instanceof ApiError ? e.message : "Something went wrong on our side");
     }
   };
 
@@ -131,8 +131,8 @@ export default function NewScanPage() {
 
   return (
     <div className="steady">
-      <Gummy as="h1" lines={["Show us your smile."]} className="verdict" />
-      <p className="part-lead">One photo. Straight on. Teeth showing.</p>
+      <Gummy as="h1" lines={["Show us your smile"]} className="verdict" />
+      <p className="part-lead">One photo, straight on, teeth showing</p>
 
       <div className="mt-7">
         {camera ? (
@@ -155,15 +155,17 @@ export default function NewScanPage() {
 
       {failed && (
         <p role="alert" className="mt-6 rounded-3xl bg-secondary p-5 font-semibold">
-          {failed} Your photo is still here. Try again.
+          {failed}
+          <span className="mt-1 block font-normal">Your photo is still here, so just try again</span>
         </p>
       )}
       <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button size="lg" onClick={submit} disabled={!photo || !clinic}>
           Screen my photo
         </Button>
-        <p className="max-w-[36ch] text-sm text-muted-foreground">
-          Nothing is sent until you press this. Location data comes off first. A screening, not a diagnosis.
+        <p className="max-w-[40ch] text-sm text-muted-foreground">
+          Nothing is sent until you press this, and location data comes off first
+          <span className="mt-1 block">A screening, not a diagnosis</span>
         </p>
       </div>
     </div>
@@ -220,7 +222,7 @@ function Picker({ onPhoto, onCamera }: { onPhoto: (file?: File) => void; onCamer
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">
-        <span className="[@media(pointer:coarse)]:hidden">Or drop one here. </span>JPEG, PNG or WebP, up to 10 MB.
+        <span className="[@media(pointer:coarse)]:hidden">Or drop one here: </span>JPEG, PNG or WebP, up to 10 MB
       </p>
       <input
         ref={input}
@@ -239,7 +241,7 @@ function Chosen({ url, onRemove }: { url: string; onRemove: () => void }) {
   return (
     <div className="photo-panel photo-chosen">
       <img src={url} alt="" className="photo-behind" />
-      <img src={url} alt="The photo you chose" onLoad={(e) => setWord(advice(checkPhoto(e.currentTarget)) ?? "Looks clear.")} />
+      <img src={url} alt="The photo you chose" onLoad={(e) => setWord(advice(checkPhoto(e.currentTarget)) ?? "Looks clear")} />
       <div className="photo-word">
         <p role="status">{word ?? "Checking"}</p>
         <Button variant="secondary" onClick={onRemove}>
@@ -255,7 +257,7 @@ function Waiting({ step, onStop }: { step: Step; onStop: () => void }) {
   const at = step === "done" ? STEPS.length : STEPS.findIndex((s) => s.key === step);
   return (
     <div className="steady">
-      <Gummy as="h1" lines={[step === "done" ? "Pop." : "Hold that smile."]} className="verdict" key={String(step === "done")} />
+      <Gummy as="h1" lines={[step === "done" ? "Pop!" : "Hold that smile"]} className="verdict" key={String(step === "done")} />
       <ol className="checks mt-8" aria-live="polite">
         {STEPS.map((s, i) => (
           <li key={s.key} data-done={i < at || undefined} data-now={i === at || undefined} aria-current={i === at ? "step" : undefined}>
@@ -264,7 +266,7 @@ function Waiting({ step, onStop }: { step: Step; onStop: () => void }) {
           </li>
         ))}
       </ol>
-      <p className="mt-8 max-w-[44ch] text-sm text-muted-foreground">A few seconds with a big model. Up to a minute on a small computer.</p>
+      <p className="mt-8 max-w-[44ch] text-sm text-muted-foreground">A few seconds with a big model, up to a minute on a small computer</p>
       <Button variant="secondary" className="mt-5" onClick={onStop} disabled={step === "done"}>
         Stop
       </Button>

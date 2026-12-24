@@ -1,20 +1,12 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardCheck, Gauge, LayoutGrid, Moon, ScanFace, Sun } from "lucide-react";
+import { Brand } from "@/components/Brand";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useTheme } from "@/contexts/ThemeContext";
 import { api } from "@/lib/api";
 import { chooseClinic, chosenClinic, sideOf } from "@/lib/session";
 import { cn } from "@/lib/utils";
-
-export function Brand({ className }: { className?: string }) {
-  return (
-    <Link to="/" className={cn("flex items-center gap-2.5 text-xl font-extrabold tracking-[-0.045em] text-ivory", className)}>
-      <img src="/favicon.svg" alt="" className="size-8" />
-      SmileOS
-    </Link>
-  );
-}
 
 export function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -98,7 +90,7 @@ export function AppShell() {
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 dv-topbar border-b border-border/60">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-3 sm:gap-6">
-          <Brand className="max-sm:[&]:text-[0px] max-sm:gap-0" />
+          <Brand />
           <nav className="flex items-center gap-1" aria-label={side === "dentist" ? "Clinic" : "Patient"}>
             {NAV[side].map(({ to, label, icon: Icon, end }) => (
               <NavLink

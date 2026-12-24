@@ -21,8 +21,10 @@ export function ScoreCard({ scan, notes }: { scan: Scan; notes: Note[] }) {
             </dd>
             <dd className="col-span-2 text-sm text-muted-foreground">
               {taken.length === 0
-                ? "Full marks."
-                : taken.map((d, i) => `Note ${d.observation + 1}, ${notes[d.observation].title.toLowerCase()}: ${points[i]} off.`).join(" ")}
+                ? "Full marks"
+                : taken.map((d, i) => (
+                    <span key={i} className="block">{`Note ${d.observation + 1}, ${notes[d.observation].title.toLowerCase()}: ${points[i]} off`}</span>
+                  ))}
             </dd>
           </div>
         );

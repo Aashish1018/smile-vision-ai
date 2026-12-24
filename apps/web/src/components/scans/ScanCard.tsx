@@ -21,7 +21,7 @@ export function ScanCard({ scan, clinic }: { scan: Scan; clinic?: string }) {
         <span className="min-w-0">
           <span className="block text-sm text-muted-foreground">
             {formatDate(scan.created_at)}
-            {clinic && <span className="max-sm:hidden">. {clinic}.</span>}
+            {clinic && <span className="max-sm:hidden">, {clinic}</span>}
           </span>
           <strong className="mt-0.5 block text-xl font-bold leading-tight tracking-[-0.025em]">{inShort(scan)}</strong>
           {scan.plan && <span className="mt-1 block text-sm">{PLAN_STATUS[scan.plan.status].label}</span>}

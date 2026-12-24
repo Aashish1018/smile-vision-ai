@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 import { SMILE } from "./Smile";
 
 const TROUBLE = {
-  blocked: "Your browser is blocking the camera. Allow it in the address bar, or choose a photo.",
-  missing: "No camera found. Choose a photo instead.",
+  blocked: "Your browser is blocking the camera. Allow it in the address bar, or choose a photo",
+  missing: "No camera found, choose a photo instead",
 };
 
 /** The camera with an outline to fit a smile in. It fills the screen on phones. Nothing leaves the device from here. */
@@ -18,7 +18,7 @@ export function Camera({ onPhoto, onClose }: { onPhoto: (photo: File) => void; o
   const shutter = useRef<HTMLButtonElement>(null);
   const [on, setOn] = useState(false);
   const [trouble, setTrouble] = useState<keyof typeof TROUBLE | null>(null);
-  const [hint, setHint] = useState<string | null>("Fit your smile in the outline.");
+  const [hint, setHint] = useState<string | null>("Fit your smile in the outline");
 
   // On small screens it fills the screen, above everything else.
   useEffect(() => {
@@ -81,7 +81,7 @@ export function Camera({ onPhoto, onClose }: { onPhoto: (photo: File) => void; o
         </svg>
       )}
       <p className="camera-hint" role="status">
-        {trouble ? TROUBLE[trouble] : on ? (hint ?? "Good. Take it.") : "Starting the camera"}
+        {trouble ? TROUBLE[trouble] : on ? (hint ?? "Good, take it") : "Starting the camera"}
       </p>
       <Button variant="secondary" size="icon" className="camera-close" onClick={onClose} aria-label="Close the camera">
         <X />

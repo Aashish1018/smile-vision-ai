@@ -34,8 +34,8 @@ export default function ScansPage() {
 function NoScans() {
   return (
     <div className="steady">
-      <Gummy as="h1" lines={["No scans yet."]} className="verdict" />
-      <p className="part-lead">One photo starts it. About a minute, start to finish.</p>
+      <Gummy as="h1" lines={["No scans yet"]} className="verdict" />
+      <p className="part-lead">One photo starts it, and it takes about a minute</p>
       <Button asChild size="lg" className="mt-8">
         <Link to="/app/scan">Take the first photo</Link>
       </Button>
@@ -89,7 +89,7 @@ function Scans({ scans }: { scans: Scan[] }) {
         </section>
       </div>
       {before && (
-        <Part id="changes" act="chart" subject={parts} title={["What changed."]} lead="Your last two scored photos, next to each other.">
+        <Part id="changes" act="chart" subject={parts} title={["What changed"]} lead="Your last two scored photos, next to each other">
           <Changes now={now} before={before} />
         </Part>
       )}

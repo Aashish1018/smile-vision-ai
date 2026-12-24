@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ReactCompareSlider, ReactCompareSliderImage } from "react-compare-slider";
-import { Brand } from "@/components/AppShell";
+import { Brand } from "@/components/Brand";
 import { PageError } from "@/components/PageError";
 import { useApiImage } from "@/hooks/useApiImage";
 import { Skeleton } from "@/components/ui/skeleton";

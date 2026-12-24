@@ -26,22 +26,22 @@ const retake = { triage: { level: "retake", reasons: ["Too dark"] }, scores: nul
 describe("summary", () => {
   it("compares the last two scans that have a score", () => {
     const { lines, lead } = summary([scan("c", { created_at: day(20), scores: score(86, 95) }), scan("b", retake), scan("a", { created_at: day(3), scores: score(80, 65) })]);
-    expect(lines).toEqual(["Six points up."]);
-    expect(lead).toMatch(/^Since .*3.*\. Colour moved the most\./);
+    expect(lines).toEqual(["Six points up"]);
+    expect(lead).toMatch(/^Since .*3.*, colour moving the most\./);
   });
   it("doesn't make a story out of a point or two", () => {
-    expect(summary([scan("b", { scores: score(79) }), scan("a")]).lines).toEqual(["About the same."]);
-    expect(summary([scan("b", { scores: score(66) }), scan("a")]).lines).toEqual(["14 points down."]);
+    expect(summary([scan("b", { scores: score(79) }), scan("a")]).lines).toEqual(["About the same"]);
+    expect(summary([scan("b", { scores: score(66) }), scan("a")]).lines).toEqual(["14 points down"]);
   });
   it("puts a dentist before any numbers", () => {
-    expect(summary([scan("b", dentist), scan("a")]).lines).toEqual(["See a dentist first."]);
+    expect(summary([scan("b", dentist), scan("a")]).lines).toEqual(["See a dentist first"]);
   });
   it("has something to say with one scan, or none that could be scored", () => {
-    expect(summary([scan("a")]).lines).toEqual(["One scan so far."]);
-    expect(summary([scan("a", retake)]).lines).toEqual(["Let's try", "another photo."]);
+    expect(summary([scan("a")]).lines).toEqual(["One scan so far"]);
+    expect(summary([scan("a", retake)]).lines).toEqual(["Let's try", "another photo"]);
   });
   it("names a scan in a few words", () => {
-    expect([scan("a"), scan("a", dentist), scan("a", retake)].map(inShort)).toEqual(["One note.", "See a dentist first.", "Photo wasn't clear."]);
+    expect([scan("a"), scan("a", dentist), scan("a", retake)].map(inShort)).toEqual(["One note", "See a dentist first", "Photo wasn't clear"]);
   });
 });
 
@@ -78,7 +78,7 @@ describe("ScansPage", () => {
 
   it("starts from nothing", async () => {
     open([]);
-    expect(await screen.findByRole("heading", { name: "No scans yet." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No scans yet" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Take the first photo" })).toHaveAttribute("href", "/app/scan");
   });
 });

@@ -66,7 +66,7 @@ describe("NewScanPage", () => {
     expect(live.photo).toBe("blob:smile");
 
     void say("stage", { stage: "screening" });
-    await waitFor(() => expect(screen.getByText("A vision model looks at your teeth.")).toHaveAttribute("aria-current", "step"));
+    await waitFor(() => expect(screen.getByText("A vision model looks at your teeth")).toHaveAttribute("aria-current", "step"));
     const small = live.gum;
     void say("stage", { stage: "saving" });
     await waitFor(() => expect(live.gum).toBeGreaterThan(small));

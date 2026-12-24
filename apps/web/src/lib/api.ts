@@ -39,7 +39,7 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
     return await fetch(`${API_URL}${path}`, init);
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
-    throw new ApiError(0, "unreachable", "The SmileOS API isn't running.");
+    throw new ApiError(0, "unreachable", "The SmileOS API isn't running");
   }
 }
 
@@ -74,11 +74,11 @@ async function toError(res: Response): Promise<ApiError> {
   try {
     const body = await res.json();
     if (body?.error) return new ApiError(res.status, body.error.code, body.error.message);
-    if (body?.detail) return new ApiError(res.status, "validation_error", "Some fields are invalid.");
+    if (body?.detail) return new ApiError(res.status, "validation_error", "Some fields are invalid");
   } catch {
     /* non-JSON error body */
   }
-  return new ApiError(res.status, "http_error", `Request failed (${res.status}).`);
+  return new ApiError(res.status, "http_error", `Request failed (${res.status})`);
 }
 
 async function request<T>(

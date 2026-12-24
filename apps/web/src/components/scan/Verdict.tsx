@@ -1,6 +1,6 @@
 import { Gummy } from "@/components/Gummy";
 import type { Scan } from "@/lib/api";
-import { DISCLAIMER } from "@/lib/labels";
+import { DISCLAIMER, unstopped } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { headline } from "./notes";
 
@@ -19,11 +19,11 @@ export function Verdict({ scan }: { scan: Scan }) {
           )}
         >
           {triage.reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
+            <li key={reason}>{unstopped(reason)}</li>
           ))}
         </ul>
       )}
-      {triage.level !== "retake" && <p className="part-lead">{findings.summary}</p>}
+      {triage.level !== "retake" && <p className="part-lead">{unstopped(findings.summary)}</p>}
       <p className="mt-4 max-w-[58ch] text-sm text-muted-foreground">{DISCLAIMER}</p>
     </header>
   );

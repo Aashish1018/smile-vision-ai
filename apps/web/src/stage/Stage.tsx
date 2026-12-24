@@ -122,8 +122,8 @@ function Finder() {
       <i />
       <i />
       <p>
-        <span>Like this.</span>
-        <span>Not like this.</span>
+        <span>Like this</span>
+        <span>Not like this</span>
       </p>
     </div>
   );

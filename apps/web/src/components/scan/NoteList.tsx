@@ -1,4 +1,5 @@
 import type { Observation } from "@/lib/api";
+import { unstopped } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { pick, setStage, useStage, type Note } from "@/stage/store";
 
@@ -30,9 +31,9 @@ export function NoteList({ notes, observations }: { notes: Note[]; observations:
               <span className="min-w-0">
                 <strong className="block text-xl font-bold leading-tight tracking-[-0.025em]">{note.title}</strong>
                 <span className="note-soft block text-sm">
-                  {sentence(o.location)}. {sentence(o.severity)}.{!onMap && " Not on the tooth map."}
+                  {[sentence(o.location), o.severity, !onMap && "not on the tooth map"].filter(Boolean).join(", ")}
                 </span>
-                <span className="mt-1.5 block max-w-[52ch]">{o.evidence}</span>
+                <span className="mt-1.5 block max-w-[52ch]">{unstopped(o.evidence)}</span>
               </span>
               <span className="note-sure" aria-label={note.sure}>
                 <span className="note-meter">

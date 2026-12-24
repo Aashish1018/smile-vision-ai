@@ -18,7 +18,7 @@ export function ShareControl({ scan }: { scan: Scan }) {
       qc.setQueryData(["scan", scan.id], updated);
       setConsent(false);
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Couldn't update sharing."),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Couldn't update sharing"),
   });
 
   if (link)
@@ -37,7 +37,7 @@ export function ShareControl({ scan }: { scan: Scan }) {
     <div className="space-y-4">
       <label className="flex max-w-[52ch] items-start gap-3">
         <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-1 size-5" />I consent to these images
-        being viewable by anyone with the link.
+        being viewable by anyone with the link
       </label>
       <Button onClick={() => mutation.mutate(true)} disabled={!consent || mutation.isPending}>
         Create link

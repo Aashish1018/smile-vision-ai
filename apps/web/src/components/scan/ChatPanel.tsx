@@ -51,7 +51,7 @@ export function ChatPanel({ scanId }: { scanId?: string }) {
         abort.current.signal,
       );
     } catch (err) {
-      const message = err instanceof ApiError ? err.message : "Something went wrong. Please try again.";
+      const message = err instanceof ApiError ? err.message : "Something went wrong, please try again";
       patchLast((m) => ({ ...m, content: message, error: true }));
     } finally {
       setBusy(false);

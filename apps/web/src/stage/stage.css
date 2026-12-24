@@ -198,6 +198,7 @@
 }
 .columns span {
   width: 6.5em;
+  margin-top: 0.45em; /* clear of the column's rounded foot */
   font-size: clamp(0.72rem, 0.9vw, 0.95rem);
   font-weight: 600;
   line-height: 1.15;

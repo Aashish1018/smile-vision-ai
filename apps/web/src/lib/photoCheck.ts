@@ -78,9 +78,9 @@ export function checkPhoto(source: HTMLImageElement | HTMLVideoElement): PhotoCh
 
 /** What to do about it, worst first. Nothing to say means the photo looks fine. */
 export function advice({ light, sharp, big }: PhotoCheck): string | null {
-  if (light === "dark") return "A bit dark. Face a window.";
-  if (light === "washed out") return "Too bright. Step out of the direct light.";
-  if (!sharp) return "A bit blurry. Hold still.";
-  if (!big) return "A small photo. A closer one shows more.";
+  if (light === "dark") return "A bit dark, try facing a window";
+  if (light === "washed out") return "Too bright, step out of the direct light";
+  if (!sharp) return "A bit blurry, hold still";
+  if (!big) return "A small photo, a closer one shows more";
   return null;
 }

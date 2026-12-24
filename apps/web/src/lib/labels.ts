@@ -1,7 +1,10 @@
 import type { Observation, Plan, Scores } from "./api";
 
 export const DISCLAIMER =
-  "AI screening aid, not a diagnosis. Only a licensed dentist can diagnose conditions after an in-person examination.";
+  "AI screening aid, not a diagnosis. Only a licensed dentist can diagnose conditions after an in-person examination";
+
+/** One sentence reads calmer without its full stop. Longer texts keep theirs. */
+export const unstopped = (text: string) => text.replace(/^([^.]*)\.$/, "$1");
 
 export const CATEGORY_LABEL: Record<Observation["category"], string> = {
   discoloration: "Discoloration",

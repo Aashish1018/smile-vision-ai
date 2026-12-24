@@ -22,8 +22,8 @@ export const count = (n: number, thing: string) => `${WORDS[n] ?? n} ${thing}${n
 
 /** What the screening makes of a photo, in a few words. Decided by the triage rules, not by the model. */
 export function headline({ triage, findings }: Scan): string[] {
-  if (triage.level === "retake") return ["Let's try", "another photo."];
-  if (triage.level === "see_dentist") return ["See a dentist first."];
+  if (triage.level === "retake") return ["Let's try", "another photo"];
+  if (triage.level === "see_dentist") return ["See a dentist first"];
   const notes = findings.observations?.length ?? 0;
-  return notes ? ["Nothing urgent spotted.", `${count(notes, "note")}.`] : ["Nothing stood out.", "Keep brushing."];
+  return notes ? ["Nothing urgent spotted,", count(notes, "note").toLowerCase()] : ["Nothing stood out,", "keep brushing"];
 }

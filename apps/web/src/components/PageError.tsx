@@ -7,16 +7,16 @@ export function PageError({ error, onRetry }: { error: unknown; onRetry: () => v
   const offline = error instanceof ApiError && error.code === "unreachable";
   return (
     <div role="alert">
-      <h1 className="text-4xl font-extrabold tracking-[-0.045em]">{offline ? "The SmileOS API isn't running." : "This didn't load."}</h1>
+      <h1 className="text-4xl font-extrabold tracking-[-0.045em]">{offline ? "The SmileOS API isn't running" : "This didn't load"}</h1>
       <p className="part-lead">
         {offline ? (
           <>
-            This page needs it. Start it with <code>docker compose up</code>, then try again.
+            This page needs it, so start it with <code>docker compose up</code> and try again
           </>
         ) : error instanceof ApiError ? (
           error.message
         ) : (
-          "Something went wrong. Please try again."
+          "Something went wrong, please try again"
         )}
       </p>
       <Button className="mt-7" onClick={onRetry}>

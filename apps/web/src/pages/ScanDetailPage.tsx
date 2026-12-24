@@ -29,7 +29,7 @@ export default function ScanDetailPage() {
   const { data: scan, error, refetch } = useQuery({ queryKey: ["scan", id], queryFn: () => api.scan(id) });
 
   if (error instanceof ApiError && [403, 404].includes(error.status))
-    return <p className="part-lead">This scan doesn't exist, or you don't have access to it.</p>;
+    return <p className="part-lead">This scan doesn't exist, or you don't have access to it</p>;
   if (error) return <PageError error={error} onRetry={refetch} />;
   if (!scan) return <Skeleton className="h-[60svh] rounded-[2rem]" />;
   return <Results scan={scan} />;
@@ -56,7 +56,7 @@ function Results({ scan }: { scan: Scan }) {
       <div ref={top}>
         <p className="mb-6 text-sm font-semibold text-muted-foreground">
           {formatDate(scan.created_at)}
-          {clinic && `. ${clinic}.`}
+          {clinic && `, ${clinic}`}
         </p>
         <Verdict scan={scan} />
         {retake && (
@@ -76,11 +76,11 @@ function Results({ scan }: { scan: Scan }) {
       <Part
         id="photo"
         act={scan.preview_available ? "smile" : "hello"}
-        title={scan.preview_available ? ["A shade brighter."] : ["Your photo."]}
+        title={scan.preview_available ? ["A shade brighter"] : ["Your photo"]}
         lead={
           scan.preview_available
-            ? "Drag the line. Only the teeth change. It's a preview, not a promise."
-            : !retake && "No whitening preview. The teeth couldn't be separated cleanly, so we didn't guess."
+            ? "Drag the line and only the teeth change, as a preview and not a promise"
+            : !retake && "No whitening preview, because the teeth couldn't be separated cleanly and we don't guess"
         }
       >
         <div className="mt-8">
@@ -92,8 +92,8 @@ function Results({ scan }: { scan: Scan }) {
         <Part
           id="score"
           act="chart"
-          title={[`${scan.scores.overall} out of 100.`]}
-          lead="Every area starts at 100. Notes take points off. A cosmetic summary, not a clinical measurement."
+          title={[`${scan.scores.overall} out of 100`]}
+          lead="Every area starts at 100 and notes take points off. A cosmetic summary, not a clinical measurement"
         >
           <ScoreCard scan={scan} notes={notes} />
         </Part>
@@ -104,8 +104,8 @@ function Results({ scan }: { scan: Scan }) {
       <Part
         id="ask"
         act="talk"
-        title={["Ask anything."]}
-        lead="Answers come only from our cited dental library. Personal details are removed before anything reaches the model."
+        title={["Ask anything"]}
+        lead="Answers come only from our cited dental library. Personal details are removed before anything reaches the model"
       >
         <div className="mt-8">
           <ChatPanel scanId={scan.id} />
@@ -116,8 +116,8 @@ function Results({ scan }: { scan: Scan }) {
         <Part
           id="share"
           act="hello"
-          title={["Show someone."]}
-          lead="A public link with your two photos and the score. No notes. No account details. Switch it off any time."
+          title={["Show someone"]}
+          lead="A public link with your two photos and the score, without the notes or your details. Switch it off any time"
         >
           <div className="mt-6">
             <ShareControl scan={scan} />
@@ -140,14 +140,14 @@ function PlanPart({ scan }: { scan: Scan }) {
   const draft = useMutation({
     mutationFn: () => api.createPlan(scan.id),
     onSuccess: (plan) => qc.setQueryData<Scan>(["scan", scan.id], (s) => s && { ...s, plan }),
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Couldn't draft a plan."),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Couldn't draft a plan"),
   });
   return (
     <Part
       id="plan"
       act={draft.isPending ? "think" : "hello"}
-      title={["What could help."]}
-      lead={!scan.plan && "AI drafts the steps. The prices are your clinic's own. A dentist has the last word."}
+      title={["What could help"]}
+      lead={!scan.plan && "AI drafts the steps, the prices are your clinic's own, and a dentist has the last word"}
     >
       <div className="mt-8">
         {scan.plan ? (
@@ -172,7 +172,7 @@ function DeleteScan({ id }: { id: string }) {
       toast.success("Scan deleted");
       navigate("/app");
     },
-    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Couldn't delete this scan."),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Couldn't delete this scan"),
   });
   return (
     <Dialog>
@@ -184,7 +184,7 @@ function DeleteScan({ id }: { id: string }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete this scan?</DialogTitle>
-          <DialogDescription>The photos, the notes and the plan all go. This can't be undone.</DialogDescription>
+          <DialogDescription>The photos, the notes and the plan all go. This can't be undone</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <DialogClose asChild>

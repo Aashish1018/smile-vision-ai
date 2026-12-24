@@ -274,23 +274,6 @@ html.dark:has(.app) {
 .app-tools > * {
   pointer-events: auto;
 }
-.app-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  color: inherit;
-  transition: font-variation-settings 0.4s;
-}
-.app-brand:hover {
-  font-variation-settings: "ROND" 100;
-}
-.app-brand img {
-  width: 2.1rem;
-  height: 2.1rem;
-}
 .app-links {
   display: flex;
   gap: 0.15rem;
@@ -368,9 +351,6 @@ html.dark:has(.app) {
   display: none;
 }
 @media (max-width: 82rem) and (min-aspect-ratio: 9/10) {
-  .app-brand span {
-    display: none;
-  }
   .app-top {
     padding-inline: 1.1rem;
   }
@@ -445,7 +425,6 @@ html.dark:has(.app) {
     inset: 0 0 auto;
     padding: 0.7rem 1rem;
   }
-  .app-brand span,
   .app-links {
     display: none;
   }
@@ -459,6 +438,20 @@ html.dark:has(.app) {
   }
   .app-switch a {
     padding: 0.34rem 0.75rem;
+  }
+  /* The smallest phones: the name and the tools share one line. */
+  @media (max-width: 23.5rem) {
+    .app-top,
+    .app-tools {
+      padding-inline: 0.85rem;
+    }
+    .app-tools {
+      right: 0;
+      gap: 0.25rem;
+    }
+    .app-switch a {
+      padding-inline: 0.6rem;
+    }
   }
   .app-tabs {
     position: fixed;

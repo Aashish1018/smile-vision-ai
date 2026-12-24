@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { LayoutGrid, ScanFace } from "lucide-react";
+import { Brand } from "@/components/Brand";
 import { Toaster } from "@/components/ui/sonner";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Stage } from "@/stage/Stage";
@@ -53,10 +54,7 @@ export default function PatientLayout() {
       <Toaster position="top-center" />
       <Stage>
         <header className="app-top">
-          <Link to="/" className="app-brand" aria-label="SmileOS, home">
-            <img src="/favicon.svg" alt="" />
-            <span>SmileOS</span>
-          </Link>
+          <Brand />
           <nav className="app-links" aria-label="Patient">
             <Links />
           </nav>
