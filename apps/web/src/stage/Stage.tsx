@@ -3,7 +3,7 @@ import { IfItFails } from "@/components/IfItFails";
 import { MouthMap } from "@/jaw/MouthMap";
 import { canDraw3D } from "@/jaw/support";
 import { ColumnNames, Pins } from "./Pins";
-import { actOf, letGo, live, pick, scene, setStage, useStage } from "./store";
+import { actOf, letGo, live, notesOf, pick, scene, setStage, useStage } from "./store";
 import "./stage.css";
 
 // The 3D scene is a separate download, so the page's own words never wait for it.
@@ -35,9 +35,18 @@ export function Stage({ children }: { children?: ReactNode }) {
   }, []);
   useEffect(() => () => setStage({ ready: false }), []);
 
+  // Only once the scrolling has settled: right after a jump, the store still names the part you came from.
   useEffect(() => {
-    window.addEventListener("scroll", letGo, { passive: true });
-    return () => window.removeEventListener("scroll", letGo);
+    let timer = 0;
+    const settle = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(letGo, 150);
+    };
+    window.addEventListener("scroll", settle, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", settle);
+    };
   }, []);
 
   const point = (e: PointerEvent) => {
@@ -123,10 +132,10 @@ function Finder() {
 /** The stage for computers without a graphics card. */
 function DrawnMap() {
   const stage = useStage();
-  const { notes, picked, hinted } = stage;
+  const { picked, hinted } = stage;
   return (
     <MouthMap
-      marks={actOf(stage) === "map" ? notes : []}
+      marks={actOf(stage) === "map" ? notesOf(stage) : []}
       picked={picked ?? hinted}
       onPick={(n) => pick(picked === n ? null : n)}
       label="Mouth map"

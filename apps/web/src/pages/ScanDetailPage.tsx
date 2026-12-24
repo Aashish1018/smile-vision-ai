@@ -46,7 +46,7 @@ function Results({ scan }: { scan: Scan }) {
     setStage({
       notes,
       serious: scan.triage.level === "see_dentist",
-      scores: scan.scores ? SCORE_PARTS.map(({ key, name }) => ({ name, value: scan.scores![key] })) : [],
+      columns: scan.scores ? SCORE_PARTS.map(({ key, name }) => ({ name, value: scan.scores![key] })) : [],
     });
     return clearStage;
   }, [notes, scan.triage.level, scan.scores]);
@@ -91,7 +91,7 @@ function Results({ scan }: { scan: Scan }) {
       {scan.scores && (
         <Part
           id="score"
-          act="score"
+          act="chart"
           title={[`${scan.scores.overall} out of 100.`]}
           lead="Every area starts at 100. Notes take points off. A cosmetic summary, not a clinical measurement."
         >

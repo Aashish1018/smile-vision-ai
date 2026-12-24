@@ -158,7 +158,7 @@
   }
 }
 
-/* ---- The words around the score's columns ------------------------------------------------------ */
+/* ---- The words around the chart's columns ------------------------------------------------------ */
 .columns {
   position: absolute;
   inset: 0;
@@ -175,9 +175,19 @@
   opacity: 0;
   transition: opacity 0.3s;
 }
-[data-act="score"] .columns > * {
+[data-charted] .columns > * {
   opacity: 1;
-  transition: opacity 0.4s 0.75s;
+  transition: opacity 0.4s;
+}
+.columns a {
+  display: grid;
+}
+[data-charted] .columns a {
+  pointer-events: auto;
+}
+.columns a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .columns b {
   font-size: clamp(1.3rem, 2.2vw, 2.4rem);

@@ -2,14 +2,7 @@ import { Gummy } from "@/components/Gummy";
 import type { Scan } from "@/lib/api";
 import { DISCLAIMER } from "@/lib/labels";
 import { cn } from "@/lib/utils";
-import { countNotes } from "./notes";
-
-function headline({ triage, findings }: Scan): string[] {
-  if (triage.level === "retake") return ["Let's try", "another photo."];
-  if (triage.level === "see_dentist") return ["See a dentist first."];
-  const notes = findings.observations?.length ?? 0;
-  return notes ? ["Nothing urgent spotted.", countNotes(notes)] : ["Nothing stood out.", "Keep brushing."];
-}
+import { headline } from "./notes";
 
 /** The answer first: what the screening makes of this photo, decided by rules and not by the model. */
 export function Verdict({ scan }: { scan: Scan }) {

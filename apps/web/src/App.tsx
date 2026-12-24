@@ -8,12 +8,12 @@ import LandingPage from "@/pages/LandingPage";
 // The landing page and the app never load each other's code: 3D stays out of the app, and vice versa.
 const AppLayout = lazy(() => import("@/components/AppLayout"));
 const ClinicPage = lazy(() => import("@/pages/ClinicPage"));
-const DashboardPage = lazy(() => import("@/pages/DashboardPage"));
 const MetricsPage = lazy(() => import("@/pages/MetricsPage"));
 const NewScanPage = lazy(() => import("@/pages/NewScanPage"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 const PatientLayout = lazy(() => import("@/components/shell/PatientLayout"));
 const ScanDetailPage = lazy(() => import("@/pages/ScanDetailPage"));
+const ScansPage = lazy(() => import("@/pages/ScansPage"));
 const SharePage = lazy(() => import("@/pages/SharePage"));
 
 const queryClient = new QueryClient({
@@ -35,7 +35,7 @@ export default function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/share/:token" element={<SharePage />} />
               <Route element={<PatientLayout />}>
-                <Route path="/app" element={<DashboardPage />} />
+                <Route path="/app" element={<ScansPage />} />
                 <Route path="/app/scan" element={<NewScanPage />} />
                 <Route path="/app/scans/:id" element={<ScanDetailPage />} />
               </Route>

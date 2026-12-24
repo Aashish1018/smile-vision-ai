@@ -1,0 +1,115 @@
+/* Earlier scans. */
+.scan {
+  display: grid;
+  grid-template-columns: clamp(5.4rem, 22%, 8.5rem) 1fr auto;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0.6rem 1.5rem 0.6rem 0.6rem;
+  border-radius: 1.9rem;
+  background: hsl(var(--secondary) / 0.55);
+  transition:
+    transform 0.5s var(--spring),
+    background-color 0.3s;
+}
+.scan:hover {
+  transform: scale(1.012);
+  background: hsl(var(--secondary));
+}
+.scan-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 1.35rem;
+  object-position: 50% 60%;
+}
+.scan-score {
+  font-size: clamp(1.8rem, 2.6vw, 2.5rem);
+  font-weight: 780;
+  letter-spacing: -0.05em;
+}
+@media (max-aspect-ratio: 9/10) {
+  /* The jaw keeps showing the chart until the first scan is reached. */
+  .scans-top {
+    min-height: 27svh;
+  }
+}
+.photo-day {
+  position: absolute;
+  inset: auto auto 0.7rem 0.7rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 99px;
+  background: #fff7ee;
+  color: #2a0c12;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* What moved: a ring where a part of the score was, a dot where it is now, on a line from 0 to 100. */
+.changes {
+  --dot: hsl(355 75% 62%);
+  width: 100%;
+  margin-top: 1.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.changes :is(td, th) {
+  padding: 0 0 0 1.2rem;
+  text-align: right;
+  white-space: nowrap;
+}
+.changes tbody th {
+  width: 99%;
+  padding: 0;
+  text-align: left;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.changes thead th {
+  padding-bottom: 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+}
+.changes td:last-child {
+  font-weight: 720;
+}
+.changes i {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-right: 0.15rem;
+  border-radius: 50%;
+  background: var(--dot);
+  vertical-align: -0.1em;
+}
+.changes i.then {
+  background: hsl(var(--card));
+  box-shadow: inset 0 0 0 2px var(--dot);
+}
+.changes td[colspan] {
+  padding: 0 0.45rem;
+}
+.moved {
+  position: relative;
+  height: 1rem;
+  margin: 0.25rem 0 1.05rem;
+}
+.moved::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1px) -0.45rem auto;
+  height: 2px;
+  border-radius: 2px;
+  background: hsl(var(--border));
+}
+.moved > * {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+}
+.moved span {
+  height: 4px;
+  background: var(--dot);
+}
+.moved i {
+  margin: 0;
+  translate: -50% -50%;
+}

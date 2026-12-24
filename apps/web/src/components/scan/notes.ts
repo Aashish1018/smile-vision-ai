@@ -17,5 +17,13 @@ export function toNotes(findings: Scan["findings"]): Note[] {
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 
-/** "Two notes." The screening never returns more than twelve. */
-export const countNotes = (n: number) => `${WORDS[n] ?? n} note${n === 1 ? "" : "s"}.`;
+/** "Two points", or "14 points" when a word would be long. For the start of a sentence. */
+export const count = (n: number, thing: string) => `${WORDS[n] ?? n} ${thing}${n === 1 ? "" : "s"}`;
+
+/** What the screening makes of a photo, in a few words. Decided by the triage rules, not by the model. */
+export function headline({ triage, findings }: Scan): string[] {
+  if (triage.level === "retake") return ["Let's try", "another photo."];
+  if (triage.level === "see_dentist") return ["See a dentist first."];
+  const notes = findings.observations?.length ?? 0;
+  return notes ? ["Nothing urgent spotted.", `${count(notes, "note")}.`] : ["Nothing stood out.", "Keep brushing."];
+}

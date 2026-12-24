@@ -10,7 +10,7 @@ export interface Pin {
 
 export const pins = new Set<Pin>();
 
-/** The words around one column of the smile score. Gets the column's middle, the tip of its tooth and its floor. */
+/** The words around one column of the chart. Gets the column's middle, the tip of its tooth and its floor. */
 export type ColumnLabel = (x: number, tip: number, floor: number) => void;
 
 export const columnLabels = new Map<number, ColumnLabel>();

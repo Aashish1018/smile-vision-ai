@@ -31,7 +31,7 @@ export const POSES: Record<Act, Partial<Pose>> = {
   hello: {},
   map: { rx: 0, ry: 0, open: 0, unfold: 1, flat: 1, follow: 0.12 },
   smile: { s: 1.04, rx: 0.02, ry: 0, open: 0, follow: 0.5 },
-  score: { rx: 0, ry: 0, open: 0, follow: 0, chart: 1 },
+  chart: { rx: 0, ry: 0, open: 0, follow: 0, chart: 1 },
   pose: { s: 0.8, rx: 0, ry: 0, open: 0, follow: 0.3 },
   blow: { s: 0.78, rx: 0.06, ry: 0.62, open: 0.16, follow: 0.25 },
   think: { s: 0.9, rx: 0.06, ry: -0.2, open: 0.22, follow: 0.6 },

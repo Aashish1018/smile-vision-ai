@@ -1,0 +1,43 @@
+import { count } from "@/components/scan/notes";
+import type { Scan } from "@/lib/api";
+import { formatDay, SCORE_PARTS } from "@/lib/labels";
+
+export type Scored = Scan & { scores: NonNullable<Scan["scores"]> };
+
+/** Photos that were too dark or blurred have no score. */
+export const scored = (scans: Scan[]) => scans.filter((s): s is Scored => s.scores !== null);
+
+/** One scan in two or three words, for a list. */
+export function inShort({ triage, findings }: Scan) {
+  if (triage.level === "retake") return "Photo wasn't clear.";
+  if (triage.level === "see_dentist") return "See a dentist first.";
+  const notes = findings.observations?.length ?? 0;
+  return notes ? `${count(notes, "note")}.` : "Nothing stood out.";
+}
+
+/** How each part of the score moved between two scans. */
+export const changes = (now: Scored, before: Scored) =>
+  SCORE_PARTS.map(({ key, name }) => ({ name, before: before.scores[key], now: now.scores[key], by: now.scores[key] - before.scores[key] }));
+
+/** The light alone can move a score by this much. */
+const SAME = 2;
+
+/** What to say above a list of scans, the newest first. */
+export function summary(scans: Scan[]): { lines: string[]; lead: string } {
+  if (scans[0].triage.level === "see_dentist")
+    return { lines: ["See a dentist first."], lead: `Your scan of ${formatDay(scans[0].created_at)} has something for a dentist to look at.` };
+  const [now, before] = scored(scans);
+  if (!now) return { lines: ["Let's try", "another photo."], lead: "The teeth weren't clear enough to score yet." };
+  if (!before) return { lines: ["One scan so far."], lead: "The next one shows what changed." };
+
+  const by = now.scores.overall - before.scores.overall;
+  const [most] = changes(now, before).sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
+  return {
+    lines: [Math.abs(by) <= SAME ? "About the same." : `${count(Math.abs(by), "point")} ${by > 0 ? "up" : "down"}.`],
+    lead: [
+      `Since ${formatDay(before.created_at)}.`,
+      most.by !== 0 && `${most.name} moved the most.`,
+      "Light and angle change from photo to photo, so small steps mean little.",
+    ].filter(Boolean).join(" "),
+  };
+}

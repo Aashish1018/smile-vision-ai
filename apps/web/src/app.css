@@ -390,10 +390,13 @@ html.dark:has(.app) {
   .app:is([data-act="map"], [data-act="blow"]) {
     --stage-h: var(--stage-most);
   }
-  .app:is([data-act="smile"], [data-act="score"]) {
+  .app:is([data-act="smile"], [data-act="chart"]) {
     --stage-h: 36svh;
   }
-  /* A page where the stage keeps its height starts right beneath it. */
+  .app:has(.roomy) {
+    --stage-h: var(--stage-most);
+  }
+  /* A page where the stage stays small starts right beneath it. */
   .app:has(.steady):not([data-act="blow"]) {
     --stage-h: 30svh;
   }

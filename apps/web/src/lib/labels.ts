@@ -43,3 +43,10 @@ export function formatMoney(value: number, currency: string) {
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
+
+/** Such as "19 Nov", or "Nov 2025" for another year. */
+export function formatDay(iso: string) {
+  const date = new Date(iso);
+  const thisYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString(undefined, thisYear ? { day: "numeric", month: "short" } : { month: "short", year: "numeric" });
+}

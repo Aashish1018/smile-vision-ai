@@ -82,7 +82,8 @@ infra/             docker compose (postgres+pgvector, api, web, optional langfus
   - [x] One 3D jaw stays on screen for every patient page and does that page's job
   - [x] Results: numbered notes on the jaw, close-ups, whitening slider, score with its reasons
   - [x] New scan: camera with a smile outline, light and sharpness checked on the device, bubble gum while it waits
-  - [ ] My scans, solutions, clinic review, AI metrics, share page
+  - [x] My scans: every score is a tooth in a row, and each scan's own map while you point at it
+  - [ ] Solutions, clinic review, AI metrics, share page
 - [ ] The screening prompt never says whose left and right it means. `vision/teeth.py` assumes the patient's own, so
   a mirrored answer lands on the wrong side of the map. Needs a new prompt version and an eval run on a real vision model
 - [ ] Sign-in, before the app is hosted with real photos

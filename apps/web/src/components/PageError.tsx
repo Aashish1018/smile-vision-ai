@@ -1,4 +1,4 @@
-import { PlugZap, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 
@@ -6,13 +6,12 @@ import { ApiError } from "@/lib/api";
 export function PageError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const offline = error instanceof ApiError && error.code === "unreachable";
   return (
-    <div className="dv-panel rounded-3xl p-12 text-center" role="alert">
-      <PlugZap className="mx-auto text-mark mb-3" />
-      <p className="font-semibold">{offline ? "The SmileOS API isn't running" : "This didn't load"}</p>
-      <p className="dv-muted text-sm mt-1 max-w-md mx-auto">
+    <div role="alert">
+      <h1 className="text-4xl font-extrabold tracking-[-0.045em]">{offline ? "The SmileOS API isn't running." : "This didn't load."}</h1>
+      <p className="part-lead">
         {offline ? (
           <>
-            This page needs it for real scans and plans. Start it with <code>docker compose up</code>, then try again.
+            This page needs it. Start it with <code>docker compose up</code>, then try again.
           </>
         ) : error instanceof ApiError ? (
           error.message
@@ -20,8 +19,8 @@ export function PageError({ error, onRetry }: { error: unknown; onRetry: () => v
           "Something went wrong. Please try again."
         )}
       </p>
-      <Button variant="outline" className="mt-5" onClick={onRetry}>
-        <RotateCw size={15} /> Try again
+      <Button className="mt-7" onClick={onRetry}>
+        <RotateCw /> Try again
       </Button>
     </div>
   );

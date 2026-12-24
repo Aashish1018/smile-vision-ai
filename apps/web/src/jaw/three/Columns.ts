@@ -11,12 +11,12 @@ export class Columns {
   private readonly cuff: SphereGeometry;
   private readonly columns: { body: Mesh; top: Mesh }[];
 
-  /** Keeps `chart` and reads its sizes again on every update, so they may change. */
-  constructor(private readonly chart: ToothChart) {
+  /** Keeps `chart` and reads it again on every update, so its sizes and its teeth, up to `most`, may change. */
+  constructor(private readonly chart: ToothChart, most = chart.teeth.length) {
     const { radius } = chart;
     this.shaft = new CylinderGeometry(radius, radius + 0.2, 1, 28).translate(0, 0.5, 0);
     this.cuff = new SphereGeometry(radius * 1.145, 28, 18).scale(1, 0.62, 1);
-    this.columns = chart.teeth.map(() => {
+    this.columns = Array.from({ length: most }, () => {
       const body = new Mesh(this.shaft, this.gum);
       const top = new Mesh(this.cuff, this.gum);
       this.group.add(body, top);
@@ -28,7 +28,7 @@ export class Columns {
   update(amount: number, heights: number[]) {
     this.group.visible = amount > 0.02;
     if (!this.group.visible) return;
-    const { floor, tall } = this.chart;
+    const { floor, tall, teeth } = this.chart;
     const foot = floor - 8;
     this.columns.forEach(({ body, top }, i) => {
       // Down well before the fade ends, or the last few would linger over whatever comes next.
@@ -38,7 +38,7 @@ export class Columns {
       body.position.set(columnX(this.chart, i), foot, CHART_Z);
       top.position.set(columnX(this.chart, i), foot + height - 0.4, CHART_Z);
       top.scale.setScalar(Math.min(1, rise * 6));
-      top.visible = body.visible = rise > 0.01;
+      top.visible = body.visible = rise > 0.01 && i < teeth.length;
     });
   }
 

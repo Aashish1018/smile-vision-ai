@@ -16,8 +16,8 @@ export type Act =
   | "map"
   /** Shut, teeth showing, like in the photo. Whitens along with the before/after slider. */
   | "smile"
-  /** Five teeth become the columns of the smile score. */
-  | "score"
+  /** The front teeth become the columns of a chart. */
+  | "chart"
   /** Showing how to stand for the photo: turns away, comes back, and is framed. */
   | "pose"
   /** Blowing bubble gum while a photo is being checked. `live.gum` says how big. */
@@ -27,11 +27,13 @@ export type Act =
   /** Answering a question. */
   | "talk";
 
-/** One column of the smile score. */
-export interface ScorePart {
+/** One column of the chart. */
+export interface Column {
   name: string;
   /** Out of 100. */
   value: number;
+  /** The page it opens. */
+  to?: string;
 }
 
 interface StageState {
@@ -39,24 +41,28 @@ interface StageState {
   act: Act;
   /** Something here needs a dentist: the stage goes dark and quiet. */
   serious: boolean;
-  scores: ScorePart[];
+  /** What the chart shows: one to eight columns. */
+  columns: Column[];
   notes: Note[];
   /** The note being looked at up close. */
   picked: number | null;
   /** The note being pointed at in the list. */
   hinted: number | null;
+  /** The notes of a scan that's being pointed at. The jaw shows them for as long as you do. */
+  peek: Note[] | null;
   /** The 3D scene has drawn its first frame. */
   ready: boolean;
 }
 
-const EMPTY = { act: "hello" as Act, serious: false, scores: [] as ScorePart[], notes: [] as Note[], picked: null, hinted: null };
+const EMPTY = { act: "hello" as Act, serious: false, columns: [] as Column[], notes: [] as Note[], picked: null, hinted: null, peek: null };
 export const useStage = create<StageState>(() => ({ ...EMPTY, ready: false }));
 
 export const setStage = (scene: Partial<StageState>) => useStage.setState(scene);
 export const clearStage = () => useStage.setState(EMPTY);
 
-/** What the jaw does right now. A note you've pressed comes before whatever part of the page you're at. */
-export const actOf = ({ act, picked }: StageState): Act => (picked === null ? act : "map");
+/** What the jaw does right now. What you've pressed or point at comes before whatever part of the page you're at. */
+export const actOf = ({ act, picked, peek }: StageState): Act => (picked === null && !peek ? act : "map");
+export const notesOf = ({ notes, peek }: StageState): Note[] => peek ?? notes;
 
 /** Shows a note up close, or with `null` goes back to what the page wants. */
 export function pick(n: number | null) {

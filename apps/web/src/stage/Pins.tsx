@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { groups, mainGroup, middleOf, type FlatTooth } from "@/jaw/outline";
 import { columnLabels, pins, type Pin } from "./pins";
-import { actOf, pick, scene, setStage, useStage, type Note, type ScorePart } from "./store";
+import { actOf, notesOf, pick, scene, setStage, useStage, type Column, type Note } from "./store";
 
 /**
  * The numbers on the live mouth map. The list of notes on the page has the same controls for keyboards and
@@ -9,7 +10,7 @@ import { actOf, pick, scene, setStage, useStage, type Note, type ScorePart } fro
  */
 export function Pins() {
   const act = useStage(actOf);
-  const notes = useStage((s) => s.notes);
+  const notes = useStage(notesOf);
   const picked = useStage((s) => s.picked);
   const hinted = useStage((s) => s.hinted);
   const ready = useStage((s) => s.ready);
@@ -26,7 +27,7 @@ export function Pins() {
   return (
     <div className="pins" data-landing={landing || undefined} aria-hidden="true">
       {notes.map((note, i) => (
-        <NotePins key={note.n} note={note} order={i} on={on} picked={picked} faint={hinted !== null && hinted !== note.n} />
+        <NotePins key={`${note.n} ${note.teeth}`} note={note} order={i} on={on} picked={picked} faint={hinted !== null && hinted !== note.n} />
       ))}
     </div>
   );
@@ -93,19 +94,19 @@ function OnePin({ note, row, order, show, close, faint }: { note: Note; row: Fla
   );
 }
 
-/** Name and number for each column of the smile score. The page has the same list in words. */
+/** Name and number for each column of the chart. The page has the same list in words. */
 export function ColumnNames() {
-  const scores = useStage((s) => s.scores);
+  const columns = useStage((s) => s.columns);
   return (
     <div className="columns" aria-hidden="true">
-      {scores.map((part, i) => (
-        <OneColumn key={part.name} part={part} index={i} />
+      {columns.map((column, i) => (
+        <OneColumn key={i} column={column} index={i} />
       ))}
     </div>
   );
 }
 
-function OneColumn({ part, index }: { part: ScorePart; index: number }) {
+function OneColumn({ column, index }: { column: Column; index: number }) {
   const value = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -115,14 +116,18 @@ function OneColumn({ part, index }: { part: ScorePart; index: number }) {
     });
     return () => void columnLabels.delete(index);
   }, [index]);
+  const linked = (words: ReactNode) =>
+    column.to ? (
+      <Link to={column.to} tabIndex={-1}>
+        {words}
+      </Link>
+    ) : (
+      words
+    );
   return (
     <>
-      <div ref={value}>
-        <b>{part.value}</b>
-      </div>
-      <div ref={name}>
-        <span>{part.name}</span>
-      </div>
+      <div ref={value}>{linked(<b>{column.value}</b>)}</div>
+      <div ref={name}>{linked(<span>{column.name}</span>)}</div>
     </>
   );
 }

@@ -6,7 +6,7 @@ import { ARCH_ORIGIN, groups, MAP } from "@/jaw/outline";
 import { spread } from "@/jaw/spread";
 import { play } from "@/jaw/sound";
 import { keyOf } from "@/jaw/teeth";
-import { CHART_Z, columnX, fitScores, SCORES } from "@/jaw/three/chart";
+import { CHART_Z, columnChart, columnX, fitColumns, frontTeeth, MOST_COLUMNS } from "@/jaw/three/chart";
 import { Bubble } from "@/jaw/three/Bubble";
 import { Columns } from "@/jaw/three/Columns";
 import { JawModel } from "@/jaw/three/JawModel";
@@ -15,7 +15,7 @@ import type { SatinUniforms } from "@/jaw/three/satinUniforms";
 import { useJaw } from "@/jaw/three/useJaw";
 import { reducedMotion } from "@/lib/motion";
 import { columnLabels, pins } from "../pins";
-import { actOf, live, pick, scene, setStage, useStage } from "../store";
+import { actOf, live, notesOf, pick, scene, setStage, useStage } from "../store";
 import { glide, settled, type Glider } from "./glide";
 import { closeUp, HELLO, POSES, type Pose } from "./poses";
 
@@ -37,8 +37,8 @@ const w = new Vector3();
 export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { current: boolean } }) {
   const model = useJaw();
   const dark = useTheme().theme === "dark";
-  const layout = useMemo(() => ({ ...SCORES }), []);
-  const columns = useMemo(() => new Columns(layout), [layout]);
+  const layout = useMemo(() => columnChart(5), []);
+  const columns = useMemo(() => new Columns(layout, MOST_COLUMNS), [layout]);
   const { invalidate, camera, gl, get } = useThree();
   const calm = useMemo(reducedMotion, []);
   const pose = useMemo(() => Object.fromEntries(FIELDS.map((f) => [f, { at: HELLO[f], speed: 0 }])) as Record<keyof Pose, Glider>, []);
@@ -46,7 +46,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
   const shift = useMemo(() => [0, 1, 2].map((): Glider => ({ at: 0, speed: 0 })), []);
   const state = useRef({
     time: 0, born: -1, yaw: 0, pitch: 0, lookX: 0, lookY: 0, tooth: null as number | null, busyUntil: 0, marks: "", chewed: 0, posed: 0, away: 0, mood: -1, shade: 0,
-    keep: { x: 0, z: 0, reach: 40 },
+    keep: { x: 0, z: 0, reach: 40 }, heights: [] as number[],
   });
   const ray = useMemo(() => ({ caster: new Raycaster(), at: new Vector2() }), []);
 
@@ -89,7 +89,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
       const stage = useStage.getState();
       model.poke(fdi, state.current.time, 1.1);
       play.piano(keyOf(fdi));
-      const note = actOf(stage) === "map" ? stage.notes.find((n) => n.n !== stage.picked && n.teeth.includes(fdi)) : undefined;
+      const note = actOf(stage) === "map" ? notesOf(stage).find((n) => n.n !== stage.picked && n.teeth.includes(fdi)) : undefined;
       if (note) pick(note.n);
       scene.redraw();
     };
@@ -113,7 +113,8 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
 
     // 1. What the page wants, and one step towards it.
     const stage = useStage.getState();
-    const { notes, picked, hinted, serious, scores } = stage;
+    const { picked, hinted, serious } = stage;
+    const notes = notesOf(stage);
     const act = actOf(stage);
     const note = act === "map" ? notes.find((n) => n.n === picked) : undefined;
     const close = note ? closeUp(model, note) : null;
@@ -123,6 +124,13 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
       live.talk = Math.max(0, live.talk - dt * 1.6);
     }
     let moving = age < 2.4;
+    // Another number of columns takes other teeth, so the old ones go back into the gums first.
+    const regroup = act === "chart" && stage.columns.length !== layout.teeth.length;
+    if (regroup) {
+      moving = true;
+      if (pose.chart.at > 0.04) want.chart = 0;
+      else layout.teeth = frontTeeth(stage.columns.length);
+    }
     // The first time, the jaw says hello before it folds out.
     if (age < 0.9) Object.assign(want, HELLO);
     for (const f of FIELDS) {
@@ -179,11 +187,12 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     const cx = (room.x + room.w / 2 - size.width / 2) * unit;
     const cy = (size.height / 2 - room.y - room.h / 2) * unit;
     const asJaw = Math.min((room.w * 0.92 * unit) / JAW.width, (room.h * 0.96 * unit) / JAW.height);
-    const asMap = Math.min((room.w * unit) / FLAT.width, (room.h * unit) / FLAT.height);
+    const roomForPins = room.h < 220 ? 26 : 0;
+    const asMap = Math.min((room.w * unit) / FLAT.width, ((room.h - roomForPins) * unit) / FLAT.height);
     const unfold = p("unfold");
     const flat = p("flat");
     const chart = MathUtils.clamp(p("chart"), 0, 1);
-    const { width: chartW, height: chartH, ...sizes } = fitScores(room.w / room.h);
+    const { width: chartW, height: chartH, ...sizes } = fitColumns(room.w / room.h, layout.teeth.length);
     Object.assign(layout, sizes);
     const asChart = Math.min((room.w * unit) / chartW, (room.h * unit) / chartH) / JawModel.scale;
     const fit = MathUtils.lerp(MathUtils.lerp(asJaw * p("s"), asMap, unfold), asChart, chart);
@@ -203,7 +212,9 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     model.upper.visible = p("noUpper") < 0.97;
     model.lower.visible = p("noLower") + chart < 0.97;
 
-    const heights = scores.map((part) => part.value / 100);
+    if (act === "chart" && !regroup) s.heights = stage.columns.map(({ value }, i) => (chart > 0.2 ? ease(s.heights[i] ?? 0, value / 100, 5) : value / 100));
+    const heights = s.heights;
+    stageEl()?.toggleAttribute("data-charted", act === "chart" && !regroup && chart > 0.9);
     if (close) s.keep = close.keep;
     const keep = { ...s.keep, reach: MathUtils.lerp(140, s.keep.reach, p("near")) };
     model.update({ time: s.time, dt, age, open: p("open"), hovered: s.tooth, dirt: 0, still, chart, layout, bars: heights, keep });
@@ -254,7 +265,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     // 6. Pen lines and pins.
     const strong = act === "map" ? (picked ?? hinted) : null;
     const drawn = act === "map" && age > 1.6 ? notes.filter((n) => strong === null || n.n === strong) : [];
-    const key = drawn.map((n) => n.n).join();
+    const key = drawn.map((n) => `${n.n}:${n.teeth}`).join();
     if (key !== s.marks) {
       s.marks = key;
       model.mark(drawn.filter((n) => !n.gums).flatMap((n) => n.teeth));
@@ -285,6 +296,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     for (const spot of spots) spot.pin.move(spot.x, spot.y, spot.face.x, spot.face.y);
 
     for (const [i, move] of columnLabels) {
+      if (i >= layout.teeth.length) continue; // still regrouping
       const x = columnX(layout, i);
       const at = (y: number) => screen(model.upper.localToWorld(v.set(x, y, CHART_Z)));
       const { crown, width } = model.get(layout.teeth[i])!.tooth;
