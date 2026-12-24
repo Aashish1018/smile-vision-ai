@@ -16,14 +16,19 @@ test("landing page → screening → AI plan → dentist approval, with no accou
 
   await expect(page).toHaveURL(/\/app\/scans\//);
   await expect(page.getByText("What the screening noticed")).toBeVisible();
-  await expect(page.getByText("Discoloration")).toBeVisible();
+  // A note opens on the jaw, and closes again.
+  const note = page.getByRole("button", { name: /Discoloration/ });
+  await note.click();
+  await expect(note).toHaveAttribute("aria-pressed", "true");
+  await note.click();
+  await expect(note).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByText(/not a diagnosis/).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Draft my plan" }).click();
   await expect(page.getByText("Awaiting dentist review")).toBeVisible();
   await expect(page.getByText("In-office whitening").first()).toBeVisible();
   // The validator inserted an exam first and kept whitening before bonding.
-  const steps = page.locator("ol > li p.font-semibold");
+  const steps = page.locator(".plan-steps > li");
   await expect(steps.first()).toContainText("examination");
   // Costs come from this clinic's own sheet, in its own currency.
   await expect(page.getByText(`Indicative cost at ${CLINIC}`)).toBeVisible();

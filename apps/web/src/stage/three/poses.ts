@@ -1,0 +1,78 @@
+import type { JawModel } from "@/jaw/three/JawModel";
+import { mainGroup } from "@/jaw/outline";
+import type { Act, Note } from "../store";
+
+/** How the jaw is posed. Everything glides from one pose to the next. */
+export interface Pose {
+  /** 1 fills the free part of the stage. */
+  s: number;
+  rx: number;
+  ry: number;
+  /** 0 shut, 1 as wide as it goes. */
+  open: number;
+  /** 0 a jaw, 1 both arches folded out and laid flat, as the mouth map. */
+  unfold: number;
+  /** 0 glossy, 1 drawn. */
+  flat: number;
+  /** How much the jaw turns towards the pointer. */
+  follow: number;
+  /** An arch that's in the way slides off the stage. */
+  noUpper: number;
+  noLower: number;
+  /** 1 leaves out the far half of the arch, which would otherwise loom over a back tooth. */
+  near: number;
+  /** 1 when the front teeth have become the columns of a chart. */
+  chart: number;
+}
+
+export const HELLO: Pose = { s: 0.94, rx: 0.1, ry: -0.34, open: 0.5, unfold: 0, flat: 0, follow: 1, noUpper: 0, noLower: 0, near: 0, chart: 0 };
+
+export const POSES: Record<Act, Partial<Pose>> = {
+  hello: {},
+  map: { rx: 0, ry: 0, open: 0, unfold: 1, flat: 1, follow: 0.12 },
+  smile: { s: 1.04, rx: 0.02, ry: 0, open: 0, follow: 0.5 },
+  score: { rx: 0, ry: 0, open: 0, follow: 0, chart: 1 },
+  think: { s: 0.9, rx: 0.06, ry: -0.2, open: 0.22, follow: 0.6 },
+  talk: { s: 0.92, rx: 0.04, ry: 0.3, open: 0.12, follow: 0.7 },
+};
+
+export interface CloseUp {
+  pose: Partial<Pose>;
+  /** The teeth to put in the middle of the stage. */
+  teeth: number[];
+  /** What stays when the far half goes: a spot in the arch and how far around it, in millimetres. */
+  keep: { x: number; z: number; reach: number };
+}
+
+/** Turns the jaw so a note's teeth face you, and comes as close as they allow. */
+export function closeUp(model: JawModel, note: Note): CloseUp | null {
+  const row = mainGroup(note.teeth);
+  if (!row) return null;
+  const teeth = row.map((t) => model.get(t.fdi)!.tooth);
+  const upper = teeth[0].jaw === "upper";
+  const mirror = upper ? -1 : 1; // the upper arch is turned over, which mirrors it
+
+  let outX = 0;
+  let outZ = 0;
+  for (const t of teeth) {
+    outX += t.out[0] * mirror;
+    outZ += t.out[2];
+  }
+  const ry = Math.max(-1.25, Math.min(1.25, -Math.atan2(outX, Math.max(outZ, 0.001))));
+  const across = teeth.map((t) => t.neck[0] * mirror * Math.cos(ry) + t.neck[2] * Math.sin(ry));
+  const span = Math.max(...across) - Math.min(...across) + 11;
+  const back = teeth.reduce((sum, t) => sum + (t.position > 3 ? 1 : 0), 0) / teeth.length;
+  const tip = upper ? -(0.1 + 0.42 * back) : 0.16 + 0.42 * back; // enough to see what the back teeth chew with
+
+  const mean = (axis: 0 | 2) => teeth.reduce((sum, t) => sum + t.neck[axis], 0) / teeth.length;
+
+  return {
+    teeth: row.map((t) => t.fdi),
+    keep: { x: mean(0), z: mean(2), reach: span / 2 + 28 },
+    pose: {
+      s: Math.max(1.3, Math.min(2.5, 56 / span)),
+      rx: tip, ry, open: 0.1, unfold: 0, flat: 0, follow: 0.4,
+      noUpper: upper ? 0 : 1, noLower: upper ? 1 : 0, near: back === 1 ? 1 : 0,
+    },
+  };
+}

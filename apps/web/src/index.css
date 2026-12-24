@@ -27,6 +27,8 @@
     --input: 12 40% 74%;
     --ring: 233 66% 43%;
     --radius: 1.25rem;
+    --spring: linear(0, 0.36 8%, 0.86 18%, 1.09 27%, 1.13 33%, 1.06 45%, 0.99 58%, 0.985 68%, 1);
+    --ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
 
     --bg-dark: #f8c3ba;
     --card-bg: #fff7ee;
@@ -87,6 +89,25 @@
 
   h1, h2 {
     letter-spacing: -0.03em;
+  }
+}
+
+@layer components {
+  /* Buttons give a little, like gum. The same press as on the landing page. */
+  .gum-button {
+    transition:
+      transform 0.5s var(--spring),
+      background-color 0.25s,
+      color 0.25s,
+      font-variation-settings 0.4s;
+  }
+  .gum-button:hover {
+    transform: scale(1.04, 1.02);
+    font-variation-settings: "ROND" 100;
+  }
+  .gum-button:active {
+    transform: scale(0.96, 0.92);
+    transition-duration: 0.1s;
   }
 }
 

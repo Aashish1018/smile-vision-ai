@@ -12,6 +12,7 @@ const DashboardPage = lazy(() => import("@/pages/DashboardPage"));
 const MetricsPage = lazy(() => import("@/pages/MetricsPage"));
 const NewScanPage = lazy(() => import("@/pages/NewScanPage"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
+const PatientLayout = lazy(() => import("@/components/shell/PatientLayout"));
 const ScanDetailPage = lazy(() => import("@/pages/ScanDetailPage"));
 const SharePage = lazy(() => import("@/pages/SharePage"));
 
@@ -33,10 +34,12 @@ export default function App() {
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/share/:token" element={<SharePage />} />
-              <Route element={<AppLayout />}>
+              <Route element={<PatientLayout />}>
                 <Route path="/app" element={<DashboardPage />} />
                 <Route path="/app/scan" element={<NewScanPage />} />
                 <Route path="/app/scans/:id" element={<ScanDetailPage />} />
+              </Route>
+              <Route element={<AppLayout />}>
                 <Route path="/clinic" element={<ClinicPage />} />
                 <Route path="/clinic/metrics" element={<MetricsPage />} />
               </Route>

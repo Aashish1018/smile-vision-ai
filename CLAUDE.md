@@ -12,7 +12,9 @@ questions answered by hybrid RAG over a curated knowledge base.
 ## Layout
 ```
 apps/web/           React 19 + Vite + TS + shadcn/ui (pnpm)
-  src/landing/      the 3D landing page (three.js, React Three Fiber, GSAP, Lenis); see docs/landing-page.md
+  src/jaw/          the 3D jaw, shared by the landing page and the app (everything that needs three.js is in three/)
+  src/landing/      the landing page (React Three Fiber, GSAP, Lenis); see docs/landing-page.md
+  src/stage/        the jaw on the patient's screens. It outlives page changes; pages ask it for an "act" (store.ts)
 services/api/       FastAPI + Python 3.12 (uv)
   src/smileos/
     api/            routes, request/response schemas, deps (auth, rate limits)

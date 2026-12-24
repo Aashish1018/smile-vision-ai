@@ -79,6 +79,11 @@ infra/             docker compose (postgres+pgvector, api, web, optional langfus
 - [x] App screens in the same look: light pink by default, dark plum as the other theme
 - [x] React 19; browser tests for the landing page; no requests to other sites
 - [ ] App screens rebuilt to the landing page's standard, reusing its bubblegum and two-minute brushing timer
+  - [x] One 3D jaw stays on screen for every patient page and does that page's job
+  - [x] Results: numbered notes on the jaw, close-ups, whitening slider, score with its reasons
+  - [ ] New scan, my scans, solutions, clinic review, AI metrics, share page
+- [ ] The screening prompt never says whose left and right it means. `vision/teeth.py` assumes the patient's own, so
+  a mirrored answer lands on the wrong side of the map. Needs a new prompt version and an eval run on a real vision model
 - [ ] Sign-in, before the app is hosted with real photos
 
 ## Deviations from the original plan

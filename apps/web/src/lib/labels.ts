@@ -1,15 +1,18 @@
 import type { Observation, Plan, Scores } from "./api";
 
+export const DISCLAIMER =
+  "AI screening aid, not a diagnosis. Only a licensed dentist can diagnose conditions after an in-person examination.";
+
 export const CATEGORY_LABEL: Record<Observation["category"], string> = {
   discoloration: "Discoloration",
   misalignment: "Misalignment",
   crowding: "Crowding",
-  spacing: "Spacing / gaps",
+  spacing: "Gap",
   chipped_or_worn: "Chipped or worn",
   missing_tooth: "Missing tooth",
-  gum_inflammation: "Gum inflammation",
+  gum_inflammation: "Red or puffy gums",
   gum_recession: "Gum recession",
-  plaque_or_calculus: "Plaque / tartar",
+  plaque_or_calculus: "Plaque or tartar",
   visible_decay: "Possible decay",
   soft_tissue_lesion: "Soft-tissue change",
 };
@@ -21,6 +24,9 @@ export const SCORE_LABEL: Record<Exclude<keyof Scores, "overall">, string> = {
   tooth_integrity: "Tooth integrity",
   gum_health: "Gum health",
 };
+
+/** The five parts of a smile score, in the order they're always shown. */
+export const SCORE_PARTS = (Object.keys(SCORE_LABEL) as (keyof typeof SCORE_LABEL)[]).map((key) => ({ key, name: SCORE_LABEL[key] }));
 
 export const PLAN_STATUS: Record<Plan["status"], { label: string; tone: "neutral" | "warn" | "good" | "bad" }> = {
   pending_review: { label: "Awaiting dentist review", tone: "neutral" },

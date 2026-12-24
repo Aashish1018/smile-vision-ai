@@ -127,7 +127,7 @@ describe("screening panels", () => {
       teeth_visible: true,
       quality_issues: [],
       summary: "Mild yellowing.",
-      observations: [{ category: "discoloration", severity: "mild", confidence: 0.72, location: "upper teeth", evidence: "Yellow tint." }],
+      observations: [{ category: "discoloration", severity: "mild", confidence: 0.72, location: "upper teeth", evidence: "Yellow tint.", teeth: [11, 21] }],
     };
     render(<FindingsList findings={findings} />);
     expect(screen.getByText("Discoloration")).toBeInTheDocument();

@@ -179,7 +179,9 @@ cd apps/web && cp .env.example .env && pnpm install && pnpm dev
 
 ```
 apps/web/              React 19 · Vite · TypeScript (strict) · TanStack Query · shadcn/ui
-  src/landing/         the 3D landing page: three.js · React Three Fiber · GSAP · Lenis
+  src/jaw/             the 3D jaw, made in code with three.js and shared by the landing page and the app
+  src/landing/         the landing page: React Three Fiber · GSAP · Lenis
+  src/stage/           the jaw on the patient's screens: map, close-ups, score chart
 services/api/          FastAPI · Python 3.12 · uv · Pydantic v2 · SQLAlchemy 2 · Alembic
   src/smileos/         api · services · vision · imaging · rag · agents · guardrails · llm · mcp
   knowledge/           15 sourced patient-education articles + treatment catalog & clinic price sheets

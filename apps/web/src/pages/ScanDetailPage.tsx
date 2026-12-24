@@ -1,28 +1,170 @@
+import { useEffect, useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Trash2, Wand2 } from "lucide-react";
+import { Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageError } from "@/components/PageError";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ChatPanel } from "@/components/scan/ChatPanel";
+import { BeforeAfter } from "@/components/scan/BeforeAfter";
 import { CarePlanCard } from "@/components/scan/CarePlanCard";
-import { BeforeAfter, FindingsList, ScoreCard, TriageBanner } from "@/components/scan/ScreeningPanels";
+import { ChatPanel } from "@/components/scan/ChatPanel";
+import { NoteList } from "@/components/scan/NoteList";
+import { toNotes } from "@/components/scan/notes";
+import { ScoreCard } from "@/components/scan/ScoreCard";
 import { ShareControl } from "@/components/scan/ShareControl";
-import { api, ApiError } from "@/lib/api";
-import { formatDate } from "@/lib/labels";
+import { Verdict } from "@/components/scan/Verdict";
+import { Part } from "@/components/shell/Part";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { MouthMap } from "@/jaw/MouthMap";
+import { api, ApiError, type Scan } from "@/lib/api";
+import { formatDate, SCORE_PARTS } from "@/lib/labels";
+import { clearStage, setStage } from "@/stage/store";
+import { useAct } from "@/stage/useAct";
 
 export default function ScanDetailPage() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
-  const qc = useQueryClient();
-  const { data: scan, isLoading, error, refetch } = useQuery({ queryKey: ["scan", id], queryFn: () => api.scan(id) });
+  const { data: scan, error, refetch } = useQuery({ queryKey: ["scan", id], queryFn: () => api.scan(id) });
 
-  const plan = useMutation({
-    mutationFn: () => api.createPlan(id),
-    onSuccess: (p) => qc.setQueryData(["scan", id], (s: typeof scan) => (s ? { ...s, plan: p } : s)),
+  if (error instanceof ApiError && [403, 404].includes(error.status))
+    return <p className="part-lead">This scan doesn't exist, or you don't have access to it.</p>;
+  if (error) return <PageError error={error} onRetry={refetch} />;
+  if (!scan) return <Skeleton className="h-[60svh] rounded-[2rem]" />;
+  return <Results scan={scan} />;
+}
+
+function Results({ scan }: { scan: Scan }) {
+  const notes = useMemo(() => toNotes(scan.findings), [scan.findings]);
+  const clinics = useQuery({ queryKey: ["clinics"], queryFn: api.clinics, staleTime: Infinity });
+  const clinic = clinics.data?.find((c) => c.slug === scan.clinic)?.name;
+  const retake = scan.triage.level === "retake";
+  const top = useAct<HTMLDivElement>(notes.length ? "map" : "hello");
+
+  useEffect(() => {
+    setStage({
+      notes,
+      serious: scan.triage.level === "see_dentist",
+      scores: scan.scores ? SCORE_PARTS.map(({ key, name }) => ({ name, value: scan.scores![key] })) : [],
+    });
+    return clearStage;
+  }, [notes, scan.triage.level, scan.scores]);
+
+  return (
+    <>
+      <div ref={top}>
+        <p className="mb-6 text-sm font-semibold text-muted-foreground">
+          {formatDate(scan.created_at)}
+          {clinic && `. ${clinic}.`}
+        </p>
+        <Verdict scan={scan} />
+        {retake && (
+          <Button asChild size="lg" className="mt-8">
+            <Link to="/app/scan">Take another photo</Link>
+          </Button>
+        )}
+        {notes.length > 0 && (
+          <section className="mt-12">
+            <h2 className="mb-4 text-2xl font-bold">What the screening noticed</h2>
+            <NoteList notes={notes} observations={scan.findings.observations ?? []} />
+            <MouthMap marks={notes} label="Mouth map with the numbered notes" className="mx-auto hidden h-[11cm] print:block" />
+          </section>
+        )}
+      </div>
+
+      <Part
+        id="photo"
+        act={scan.preview_available ? "smile" : "hello"}
+        title={scan.preview_available ? ["A shade brighter."] : ["Your photo."]}
+        lead={
+          scan.preview_available
+            ? "Drag the line. Only the teeth change. It's a preview, not a promise."
+            : !retake && "No whitening preview. The teeth couldn't be separated cleanly, so we didn't guess."
+        }
+      >
+        <div className="mt-8">
+          <BeforeAfter scan={scan} />
+        </div>
+      </Part>
+
+      {scan.scores && (
+        <Part
+          id="score"
+          act="score"
+          title={[`${scan.scores.overall} out of 100.`]}
+          lead="Every area starts at 100. Notes take points off. A cosmetic summary, not a clinical measurement."
+        >
+          <ScoreCard scan={scan} notes={notes} />
+        </Part>
+      )}
+
+      {!retake && <PlanPart scan={scan} />}
+
+      <Part
+        id="ask"
+        act="talk"
+        title={["Ask anything."]}
+        lead="Answers come only from our cited dental library. Personal details are removed before anything reaches the model."
+      >
+        <div className="mt-8">
+          <ChatPanel scanId={scan.id} />
+        </div>
+      </Part>
+
+      {scan.preview_available && (
+        <Part
+          id="share"
+          act="hello"
+          title={["Show someone."]}
+          lead="A public link with your two photos and the score. No notes. No account details. Switch it off any time."
+        >
+          <div className="mt-6">
+            <ShareControl scan={scan} />
+          </div>
+        </Part>
+      )}
+
+      <footer className="part flex flex-wrap gap-2">
+        <Button variant="secondary" onClick={() => window.print()}>
+          <Printer /> Print or save as PDF
+        </Button>
+        <DeleteScan id={scan.id} />
+      </footer>
+    </>
+  );
+}
+
+function PlanPart({ scan }: { scan: Scan }) {
+  const qc = useQueryClient();
+  const draft = useMutation({
+    mutationFn: () => api.createPlan(scan.id),
+    onSuccess: (plan) => qc.setQueryData<Scan>(["scan", scan.id], (s) => s && { ...s, plan }),
     onError: (e) => toast.error(e instanceof ApiError ? e.message : "Couldn't draft a plan."),
   });
+  return (
+    <Part
+      id="plan"
+      act={draft.isPending ? "think" : "hello"}
+      title={["What could help."]}
+      lead={!scan.plan && "AI drafts the steps. The prices are your clinic's own. A dentist has the last word."}
+    >
+      <div className="mt-8">
+        {scan.plan ? (
+          <CarePlanCard plan={scan.plan} />
+        ) : (
+          <Button size="lg" onClick={() => draft.mutate()} disabled={draft.isPending}>
+            {draft.isPending ? "Chewing on it" : "Draft my plan"}
+          </Button>
+        )}
+      </div>
+    </Part>
+  );
+}
+
+function DeleteScan({ id }: { id: string }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
   const remove = useMutation({
     mutationFn: () => api.deleteScan(id),
     onSuccess: async () => {
@@ -30,61 +172,29 @@ export default function ScanDetailPage() {
       toast.success("Scan deleted");
       navigate("/app");
     },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : "Couldn't delete this scan."),
   });
-
-  if (isLoading) return <Skeleton className="h-[520px] rounded-3xl" />;
-  if (error && !(error instanceof ApiError && [403, 404].includes(error.status)))
-    return <PageError error={error} onRetry={refetch} />;
-  if (error || !scan) return <p className="dv-muted">This scan doesn't exist or you don't have access to it.</p>;
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link to="/app" className="size-9 rounded-full dv-panel-soft flex items-center justify-center" aria-label="Back">
-            <ArrowLeft size={16} />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold">Scan from {formatDate(scan.created_at)}</h1>
-            <p className="text-xs dv-muted">Prompt {String(scan.model_meta.prompt_version ?? "")}</p>
-          </div>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => confirm("Delete this scan and its photos permanently?") && remove.mutate()}
-        >
-          <Trash2 size={15} /> Delete
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="ghost">
+          <Trash2 /> Delete this scan
         </Button>
-      </div>
-
-      <TriageBanner triage={scan.triage} />
-
-      <div className="grid lg:grid-cols-2 gap-6 items-start">
-        <div className="space-y-6">
-          <BeforeAfter scan={scan} />
-          {scan.scores && <ScoreCard scores={scan.scores} />}
-          <ShareControl scan={scan} />
-        </div>
-        <div className="space-y-6">
-          <FindingsList findings={scan.findings} />
-          {scan.plan ? (
-            <CarePlanCard plan={scan.plan} />
-          ) : scan.triage.level !== "retake" ? (
-            <section className="dv-panel rounded-3xl p-6 space-y-3">
-              <h2 className="text-lg font-bold">Care plan</h2>
-              <p className="text-sm dv-muted">
-                An AI agent retrieves relevant guidance, drafts a sequenced plan with costs, and sends it to your
-                dentist for approval.
-              </p>
-              <Button onClick={() => plan.mutate()} disabled={plan.isPending}>
-                {plan.isPending ? <Loader2 className="animate-spin" size={16} /> : <Wand2 size={16} />} Draft my plan
-              </Button>
-            </section>
-          ) : null}
-          <ChatPanel scanId={scan.id} />
-        </div>
-      </div>
-    </div>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Delete this scan?</DialogTitle>
+          <DialogDescription>The photos, the notes and the plan all go. This can't be undone.</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="secondary">Keep it</Button>
+          </DialogClose>
+          <Button variant="destructive" onClick={() => remove.mutate()} disabled={remove.isPending}>
+            Delete
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
