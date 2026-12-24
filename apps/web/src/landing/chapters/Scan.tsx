@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Vector3 } from "three";
-import { anchors } from "../anchors";
+import { anchors } from "@/jaw/anchors";
 import { isTall, useChapter } from "../scroll";
 import { live } from "../store";
 import { jaw } from "../stage/shared";
-import { Gummy } from "../ui/Gummy";
+import { Gummy } from "@/components/Gummy";
 import { Room } from "../ui/Room";
 import { useStep } from "../ui/hooks";
 

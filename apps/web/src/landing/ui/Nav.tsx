@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { Volume2, VolumeX } from "lucide-react";
 import { goTo } from "../scroll";
-import { play } from "../sound";
+import { play, useSound } from "@/jaw/sound";
 import { SECTIONS, useLanding, viewAt, type ChapterId } from "../store";
 import { MouthMenu } from "./MouthMenu";
 
@@ -25,9 +25,8 @@ export function ChapterLink({
 
 export function Nav() {
   const chapter = useLanding((s) => s.chapter);
-  const sound = useLanding((s) => s.sound);
+  const sound = useSound((s) => s.on);
   const biting = useLanding((s) => s.biting);
-  const set = useLanding((s) => s.set);
   const list = useRef<HTMLUListElement>(null);
   const pill = useRef<HTMLLIElement>(null);
 
@@ -87,7 +86,7 @@ export function Nav() {
           aria-label={sound ? "Turn sound off" : "Turn sound on"}
           title={sound ? "Sound on" : "Sound off"}
           onClick={() => {
-            set({ sound: !sound });
+            useSound.setState({ on: !sound });
             if (!sound) play.shine();
           }}
         >

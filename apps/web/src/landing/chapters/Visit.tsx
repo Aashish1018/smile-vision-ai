@@ -1,5 +1,5 @@
 import { useChapter } from "../scroll";
-import { Gummy } from "../ui/Gummy";
+import { Gummy } from "@/components/Gummy";
 import { Room } from "../ui/Room";
 import { useStep } from "../ui/hooks";
 

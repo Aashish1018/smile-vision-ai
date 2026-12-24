@@ -22,7 +22,6 @@ interface LandingState {
   /** The section being read, for the menu and anything that isn't updated every frame. */
   chapter: ChapterId;
   view: ViewId;
-  sound: boolean;
   /** The 3D scene has drawn its first frame. */
   ready: boolean;
   /** FDI number of the tooth under the pointer. */
@@ -35,7 +34,6 @@ interface LandingState {
 export const useLanding = create<LandingState>((set) => ({
   chapter: "top",
   view: "patient",
-  sound: false,
   ready: false,
   tooth: null,
   biting: false,

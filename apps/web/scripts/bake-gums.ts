@@ -1,5 +1,5 @@
 /**
- * Grows the gums around the teeth and saves them as a small mesh the landing page can load.
+ * Grows the gums around the teeth and saves them as a small mesh the pages can load.
  *
  *   pnpm bake:gums
  *
@@ -11,9 +11,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MeshoptSimplifier } from "meshoptimizer";
-import { Arch, toothDistance, toToothFrame, type Jaw, type PlacedTooth } from "../src/landing/jaw/anatomy.ts";
+import { Arch, gumEdge, toothDistance, toToothFrame, type Jaw, type PlacedTooth } from "../src/jaw/anatomy.ts";
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), "../src/landing/assets");
+const OUT = join(dirname(fileURLToPath(import.meta.url)), "../src/jaw/assets");
 const CELL = 0.44; // mm
 const TRIANGLES: Record<Jaw, number> = { upper: 34_000, lower: 26_000 };
 
@@ -46,7 +46,7 @@ class Gum {
   private readonly reach: number;
 
   constructor(jaw: Jaw) {
-    this.arch = new Arch(jaw);
+    this.arch = new Arch(jaw, true);
     this.base = jaw === "upper" ? -23.5 : -22;
     const last = this.arch.teeth.reduce((m, t) => (Math.abs(t.s) > Math.abs(m.s) ? t : m));
     this.reach = Math.abs(last.s) + last.width / 2 - 0.5;
@@ -101,13 +101,10 @@ class Gum {
     const dy = Math.abs(y - mid) - ((top - base) / 2 - round);
     let d = Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - round;
 
-    // A cuff around each tooth, scalloped: low in the middle of the tooth, high between neighbours.
+    // A cuff around each tooth, with a scalloped edge.
     for (const t of c.near) {
       const [lx, ly, lz] = toToothFrame(t, x, y, z);
-      const across = Math.min(1.05, Math.abs(lx) / (t.width / 2));
-      const front = t.kind === "incisor" || t.kind === "canine";
-      const papilla = front ? 3.3 : 2.2;
-      const margin = 0.6 + papilla * across ** 1.9;
+      const margin = gumEdge(t, lx);
       const shell = toothDistance(t, lx, ly, lz) - 1.25;
       d = smin(d, smax(shell, (ly - margin) * 0.75, 1.1), 1.7);
     }

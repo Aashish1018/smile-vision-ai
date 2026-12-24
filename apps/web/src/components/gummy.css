@@ -1,0 +1,36 @@
+.gummy {
+  text-wrap: balance;
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  margin: 0;
+}
+.gummy-line {
+  display: block;
+}
+.gummy-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.gummy-rise {
+  display: inline-block;
+  transform: translateY(0.55em) rotate(7deg) scale(0.86);
+  opacity: 0;
+  transition:
+    transform 0.9s var(--spring),
+    opacity 0.25s;
+}
+[data-seen] > .gummy-line .gummy-rise {
+  transform: none;
+  opacity: 1;
+}
+.gummy-char {
+  display: inline-block;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gummy-rise {
+    transform: none;
+    transition: opacity 0.25s;
+  }
+}

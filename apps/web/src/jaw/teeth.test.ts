@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Arch } from "../jaw/anatomy";
+import { Arch } from "./anatomy";
 import { introduce, keyOf, numberOf } from "./teeth";
 
 const teeth = [...new Arch("upper").teeth, ...new Arch("lower").teeth].map((t) => t.fdi);

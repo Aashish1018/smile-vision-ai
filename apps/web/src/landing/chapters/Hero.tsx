@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useChapter } from "../scroll";
 import { useLanding } from "../store";
-import { Gummy } from "../ui/Gummy";
+import { Gummy } from "@/components/Gummy";
 import { ChapterLink } from "../ui/Nav";
 import { Room } from "../ui/Room";
 

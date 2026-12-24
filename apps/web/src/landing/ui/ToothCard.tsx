@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { anchors } from "../anchors";
-import { introduce } from "../data/teeth";
+import { anchors } from "@/jaw/anchors";
+import { introduce } from "@/jaw/teeth";
 import { jaw } from "../stage/shared";
 import { live, useLanding } from "../store";
 

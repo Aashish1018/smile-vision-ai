@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Color, FileLoader, MathUtils, Raycaster, Vector2, Vector3, type PerspectiveCamera } from "three";
-import upperUrl from "../assets/gum-upper.bin?url";
-import lowerUrl from "../assets/gum-lower.bin?url";
-import { anchors } from "../anchors";
-import { keyOf } from "../data/teeth";
+import { useFrame, useThree } from "@react-three/fiber";
+import { Color, MathUtils, Raycaster, Vector2, Vector3, type PerspectiveCamera } from "three";
+import { anchors } from "@/jaw/anchors";
+import { keyOf } from "@/jaw/teeth";
 import { direct, shown, SIZE, TALL_WIDTH } from "../director";
-import { parseGum } from "../jaw/geometry";
-import { JawModel } from "../jaw/JawModel";
-import { inkScreen, jawUniforms } from "../jaw/materials";
-import { isTall, reducedMotion } from "../scroll";
-import { play } from "../sound";
+import { JawModel } from "@/jaw/three/JawModel";
+import { inkScreen, jawUniforms } from "@/jaw/three/materials";
+import { useJaw } from "@/jaw/three/useJaw";
+import { reducedMotion } from "@/lib/motion";
+import { isTall } from "../scroll";
+import { play, useSound } from "@/jaw/sound";
 import { live, useLanding } from "../store";
 import { backdropUniforms } from "./backdropUniforms";
 import { jaw, looks } from "./shared";
@@ -24,8 +23,7 @@ const MOOD = {
 const spot = new Vector3();
 
 export function JawActor() {
-  const buffers = useLoader(FileLoader, [upperUrl, lowerUrl], (l) => l.setResponseType("arraybuffer")) as ArrayBuffer[];
-  const model = useMemo(() => new JawModel({ upper: parseGum(buffers[0]), lower: parseGum(buffers[1]) }), [buffers]);
+  const model = useJaw(true);
   const { gl } = useThree();
   const born = useRef<number | null>(null);
   const clock = useRef(0);
@@ -70,7 +68,7 @@ export function JawActor() {
         const { tooth, chapter } = useLanding.getState();
         if (tooth !== null) {
           model.poke(tooth, clock.current, 1.15);
-          if (chapter === "top" && !useLanding.getState().sound) model.chomp();
+          if (chapter === "top" && !useSound.getState().on) model.chomp();
           play.piano(keyOf(tooth));
         }
       }

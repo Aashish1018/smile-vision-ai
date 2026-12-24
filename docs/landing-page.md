@@ -1,8 +1,9 @@
 # The landing page
 
 One see-through jaw stays on screen for the whole page, and every section makes it do something: open, flatten
-into a map, chomp, let you fly inside, turn into a bar chart, show its X-ray. All of it is code in
-`apps/web/src/landing/`. There is no 3D model file, no video and no template behind it.
+into a map, chomp, let you fly inside, turn into a bar chart, show its X-ray. All of it is code: the jaw in
+`apps/web/src/jaw/`, which the app's own screens use too, and the page in `apps/web/src/landing/`. There is no 3D
+model file, no video and no template behind it.
 
 - [How it works](#how-it-works)
 - [Rules that keep it fast and honest](#rules-that-keep-it-fast-and-honest)
@@ -13,14 +14,14 @@ into a map, chomp, let you fly inside, turn into a bar chart, show its X-ray. Al
 
 | Part | Where | What it does |
 |---|---|---|
-| Teeth | `jaw/anatomy.ts`, `jaw/geometry.ts` | 28 teeth, each grown in the browser from a description of its crown, cusps and roots, then set along two arches |
+| Teeth | `jaw/anatomy.ts`, `jaw/three/geometry.ts` | 28 teeth, each grown in the browser from a description of its crown, cusps and roots, then set along two arches |
 | Gums | `scripts/bake-gums.ts` | A ridge, a cuff around every tooth and a ribbed palate, melted into one volume and saved as two small meshes (`pnpm bake:gums`) |
-| Jaw | `jaw/JawModel.ts`, `jaw/materials.ts` | Hinge, bite, wobble, picking a tooth, and shaders for porcelain, see-through gum, flat map and X-ray |
-| Poses | `director.ts` | A list of poses by section. The same scroll position always gives the same pose, so scrolling back plays it backwards |
-| Scene | `stage/` | One canvas fixed behind the page: jaw, lighting, holograms, dental mirror, chart pillars |
-| Words | `chapters/`, `ui/`, `landing.css` | Ordinary HTML in front of the canvas, so it can be read, selected, searched and tabbed through |
-| Labels on teeth | `anchors.ts` | HTML that follows a point in the 3D scene |
-| Sound | `sound.ts` | Synthesised in the browser and off until switched on. Teeth play a scale |
+| Jaw | `jaw/three/JawModel.ts`, `jaw/three/materials.ts` | Hinge, bite, wobble, picking a tooth, and shaders for porcelain, see-through gum, flat map and X-ray |
+| Poses | `landing/director.ts` | A list of poses by section. The same scroll position always gives the same pose, so scrolling back plays it backwards |
+| Scene | `landing/stage/` | One canvas fixed behind the page: jaw, lighting, holograms, dental mirror, chart pillars |
+| Words | `landing/chapters/`, `landing/ui/`, `landing/landing.css` | Ordinary HTML in front of the canvas, so it can be read, selected, searched and tabbed through |
+| Labels on teeth | `jaw/anchors.ts` | HTML that follows a point in the 3D scene |
+| Sound | `jaw/sound.ts` | Synthesised in the browser and off until switched on. Teeth play a scale |
 
 **Who gets what.** Live 3D needs a graphics card. Browsers that would draw it on the processor get still pictures
 instead, and so does any machine that stays below 14 frames a second for five seconds. With "reduce motion" set, the
@@ -39,7 +40,7 @@ a graphics card. That remakes the still pictures and the link-preview image.
   fails if the page asks another site for anything, and the security policy in `nginx.conf.template` blocks it.
 - **No `backdrop-filter`.** Blurring a moving canvas behind HTML is the quickest way to lose smooth scrolling.
 - **No white text on the pink.** It is too faint to read. Text is dark plum.
-- **Prices match the API.** `data/prices.test.ts` fails if the page and `services/api/knowledge/catalog.yaml` differ.
+- **Prices match the API.** `landing/data/prices.test.ts` fails if the page and `services/api/knowledge/catalog.yaml` differ.
 - **Examples say so.** The mouth map and the care plan are labelled as examples, and the clinic's calculator only does
   arithmetic on the visitor's own numbers.
 

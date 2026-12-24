@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Vector3 } from "three";
-import { anchors, type Anchor } from "../anchors";
-import { numberOf } from "../data/teeth";
+import { anchors, type Anchor } from "@/jaw/anchors";
+import { numberOf } from "@/jaw/teeth";
 import { shown as pose } from "../director";
 import { isTall } from "../scroll";
 import { jaw } from "../stage/shared";

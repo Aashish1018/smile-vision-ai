@@ -8,6 +8,7 @@ import {
   ShaderChunk,
   ShaderMaterial,
   Vector2,
+  Vector3,
   type IUniform,
 } from "three";
 
@@ -20,6 +21,10 @@ export const jawUniforms = {
   uWobble: { value: 0 } as IUniform<number>,
   /** 0 is normal, 1 the X-ray look. */
   uXray: { value: 0 } as IUniform<number>,
+  /** Tooth colour: 1 is stained, 0 as it grew, -1 whitened. */
+  uShade: { value: 0 } as IUniform<number>,
+  /** The part of an arch to keep: a spot in it (x and z) and how far around it, in millimetres. */
+  uKeep: { value: new Vector3(0, 0, 1000) } as IUniform<Vector3>,
 };
 
 const flat = {
@@ -55,6 +60,7 @@ export function createGumMaterial() {
         `#include <common>
         attribute vec4 aShade;
         varying vec3 vShade;
+        varying vec2 vFloor;
         varying float vRise;
         uniform float uTime, uWobble;`,
       )
@@ -62,6 +68,7 @@ export function createGumMaterial() {
         "#include <begin_vertex>",
         `#include <begin_vertex>
         vShade = aShade.xyz;
+        vFloor = position.xz;
         vRise = clamp((position.y + 23.0) / 15.0, 0.0, 1.0);
         transformed += normal * uWobble * sin(position.x * 0.16 + uTime * 7.0) * sin(position.z * 0.13 - uTime * 5.0) * sin(position.y * 0.2 + uTime * 6.0);`,
       );
@@ -70,9 +77,15 @@ export function createGumMaterial() {
         "#include <common>",
         `#include <common>
         varying vec3 vShade;
+        varying vec2 vFloor;
         varying float vRise;
         uniform float uFlat, uXray;
-        uniform vec3 uRing, uPalate, uGlow;`,
+        uniform vec3 uRing, uPalate, uGlow, uKeep;`,
+      )
+      .replace(
+        "#include <clipping_planes_fragment>",
+        `#include <clipping_planes_fragment>
+        if (distance(vFloor, uKeep.xy) > uKeep.z) discard;`,
       )
       .replace(
         "#include <transmission_fragment>",
@@ -158,7 +171,7 @@ export function createToothMaterial(): { material: MeshPhysicalMaterial; uniform
         `#include <common>
         varying float vHeight;
         varying vec3 vLocal;
-        uniform float uFlat, uXray, uHover, uDirt, uCrown;
+        uniform float uFlat, uXray, uShade, uHover, uDirt, uCrown;
         uniform vec3 uFlatTooth;
         float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float noise3(vec3 x) {
@@ -171,6 +184,8 @@ export function createToothMaterial(): { material: MeshPhysicalMaterial; uniform
         "#include <color_fragment>",
         `#include <color_fragment>
         if (uCrown > 0.5 && vHeight < -0.04) discard;
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.97, 0.84, 0.58), max(uShade, 0.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), max(-uShade, 0.0));
         float plaque = 0.0;
         if (uDirt > 0.0) {
           float grime = noise3(vLocal * 0.9) * 0.6 + noise3(vLocal * 2.3) * 0.4;
@@ -213,14 +228,6 @@ export const inkScreen = { value: new Vector2(1280, 720) };
 /** Crowns that carry a pen line are first stamped into the stencil, so the line only shows around them. */
 const STAMP = 1;
 
-const crownOnly = {
-  vertex: /* glsl */ `
-    attribute float aHeight;
-    varying float vHeight;`,
-  fragment: /* glsl */ `
-    varying float vHeight;`,
-};
-
 /** Marks where a crown is, without drawing anything. */
 export const stampMaterial = new ShaderMaterial({
   side: DoubleSide,
@@ -232,10 +239,13 @@ export const stampMaterial = new ShaderMaterial({
   stencilRef: STAMP,
   stencilFunc: AlwaysStencilFunc,
   stencilZPass: ReplaceStencilOp,
-  vertexShader: `${crownOnly.vertex}
-    void main() { vHeight = aHeight; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `${crownOnly.fragment}
-    void main() { if (vHeight < 0.0) discard; gl_FragColor = vec4(1.0); }`,
+  vertexShader: /* glsl */ `
+    attribute float aBare;
+    varying float vBare;
+    void main() { vBare = aBare; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */ `
+    varying float vBare;
+    void main() { if (vBare < 0.0) discard; gl_FragColor = vec4(1.0); }`,
 });
 
 /** A pen line around a crown: the same shape drawn again, a few pixels bigger, except where a stamp is. */
@@ -250,19 +260,25 @@ export function createInkMaterial(): { material: ShaderMaterial; width: IUniform
     stencilRef: STAMP,
     stencilFunc: NotEqualStencilFunc,
     uniforms: { uWidth: width, uScreen: inkScreen, uInk: { value: new Color("#2536b8") } },
-    vertexShader: /* glsl */ `${crownOnly.vertex}
+    vertexShader: /* glsl */ `
+      attribute float aBare;
+      varying float vBare;
       uniform float uWidth;
       uniform vec2 uScreen;
       void main() {
-        vHeight = aHeight;
+        vBare = aBare;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         vec2 out2 = (normalMatrix * normal).xy;
         gl_Position.xy += normalize(out2 + 1e-5) * uWidth * 2.0 / uScreen * gl_Position.w;
       }`,
-    fragmentShader: /* glsl */ `${crownOnly.fragment}
+    fragmentShader: /* glsl */ `
+      varying float vBare;
+      uniform float uWidth;
       uniform vec3 uInk;
       void main() {
-        if (vHeight < 0.0) discard;
+        // Along the gum there's no silhouette to widen, so the line is a strip of the same width just under it.
+        // Never more than 1.5 mm: where the root turns away from you, a pixel covers a lot of it.
+        if (vBare < -min(uWidth * fwidth(vBare), 1.5)) discard;
         gl_FragColor = vec4(uInk, 1.0);
         #include <colorspace_fragment>
       }`,

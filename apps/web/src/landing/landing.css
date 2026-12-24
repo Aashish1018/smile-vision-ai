@@ -10,7 +10,6 @@
   --paper: rgb(255 240 232 / 0.72);
   --line: rgb(42 12 18 / 0.16);
   --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
-  --spring: linear(0, 0.36 8%, 0.86 18%, 1.09 27%, 1.13 33%, 1.06 45%, 0.99 58%, 0.985 68%, 1);
   --edge: clamp(1.1rem, 3.4vw, 3.6rem);
   position: relative;
   color: var(--ink);
@@ -120,43 +119,24 @@ html.on-tooth body {
 }
 
 /* ---- Type ------------------------------------------------------------------------------- */
-.l-gummy,
+.l-mega {
+  font-size: clamp(3.5rem, min(8.5vw, 17vh), 11rem);
+}
+/* The shared lettering in gummy.css has its own spacing, and may load before or after this file. */
+.landing .l-mega {
+  line-height: 0.88;
+}
+.landing .l-h3 {
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+}
 .l-h2 {
   text-wrap: balance;
+  font-size: clamp(2.7rem, min(6.4vw, 12.5vh), 7.4rem);
   font-weight: 780;
   letter-spacing: -0.045em;
   line-height: 0.92;
   margin: 0;
-}
-.l-mega {
-  font-size: clamp(3.5rem, min(8.5vw, 17vh), 11rem);
-  line-height: 0.88;
-}
-.l-h2 {
-  font-size: clamp(2.7rem, min(6.4vw, 12.5vh), 7.4rem);
-}
-.l-line {
-  display: block;
-}
-.l-word {
-  display: inline-block;
-  white-space: nowrap;
-}
-.l-rise {
-  display: inline-block;
-  transform: translateY(0.55em) rotate(7deg) scale(0.86);
-  opacity: 0;
-  transition:
-    transform 0.9s var(--spring),
-    opacity 0.25s;
-}
-[data-seen] > .l-line .l-rise {
-  transform: none;
-  opacity: 1;
-}
-.l-char {
-  display: inline-block;
-  will-change: transform;
 }
 .l-lead {
   font-size: 1.2em;
@@ -735,8 +715,6 @@ html.on-tooth body {
 .l-h3 {
   font-size: clamp(2.1rem, min(4.6vw, 8.6vh), 5rem);
   font-weight: 780;
-  letter-spacing: -0.04em;
-  line-height: 0.98;
   margin: 0;
 }
 .l-treatments {
@@ -828,7 +806,7 @@ html.on-tooth body {
 .l-compare {
   padding: clamp(5.6rem, 13vh, 8.5rem) var(--edge) 2rem;
 }
-.l-compare .l-gummy {
+.l-compare .gummy {
   font-size: clamp(2.6rem, min(6vw, 11.5vh), 7rem);
 }
 .l-deck {
@@ -1558,7 +1536,7 @@ html.on-tooth body {
     flex-direction: column;
     padding: calc(var(--bar) + 0.6rem) var(--edge) 1rem;
   }
-  .l-compare .l-gummy {
+  .l-compare .gummy {
     font-size: clamp(2.1rem, min(10vw, 6.6vh), 5rem);
   }
   .l-deck {
@@ -1827,10 +1805,10 @@ html.on-tooth body {
   .l-treatments .l-h3 {
     font-size: 1.6rem;
   }
-  .l-treatments .l-h3 .l-line {
+  .l-treatments .l-h3 .gummy-line {
     display: inline;
   }
-  .l-treatments .l-h3 .l-line + .l-line::before {
+  .l-treatments .l-h3 .gummy-line + .gummy-line::before {
     content: " ";
   }
   .l-badge {

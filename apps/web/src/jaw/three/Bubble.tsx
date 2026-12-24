@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Color, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshPhysicalMaterial, SphereGeometry, Vector3 } from "three";
-import { reducedMotion } from "../scroll";
-import { play } from "../sound";
-import { bubblegum, jaw } from "./shared";
+import { play } from "@/jaw/sound";
+import { reducedMotion } from "@/lib/motion";
+import type { JawModel } from "./JawModel";
 
 const BLOBS = 34;
 /** Between the front teeth, in the jaw's own millimetres. */
 const LIPS = new Vector3(0, -2.5, 26);
 
-/** `bubblegum.size` from here on bursts the bubble. */
-export const POP = 1.8;
+/** The size from which on a bubble bursts. */
+const POP = 1.8;
 
 /**
- * Bubble gum blown by the jaw: it grows, wobbles, then bursts. Not on the page at the moment. It's kept
- * because it's meant to come back inside the app; mount it next to <JawActor /> and set `bubblegum.size`.
+ * Bubble gum blown by the jaw: it grows, wobbles, then bursts. `size` is read every frame: 0 is no gum,
+ * 1 a full bubble, and POP or more bursts it.
  */
-export function Bubble() {
+export function Bubble({ model, size }: { model: JawModel; size: () => number }) {
   const calm = useMemo(reducedMotion, []);
   const parts = useMemo(() => {
     const uniforms = { uTime: { value: 0 }, uWobble: { value: 0 }, uThin: { value: 0 } };
@@ -72,13 +72,11 @@ export function Bubble() {
   );
 
   useFrame((_, delta) => {
-    const model = jaw.model;
-    if (!model) return;
     const { group, ball, bits, uniforms, flying } = parts;
     if (group.parent !== model.upper) model.upper.add(group);
     const dt = Math.min(delta, 1 / 30);
     const s = state.current;
-    const want = bubblegum.size;
+    const want = size();
 
     if (!s.popped && want >= POP && s.size > POP * 0.86) {
       s.popped = true;

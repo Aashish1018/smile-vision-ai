@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import Lenis from "lenis";
+import { reducedMotion } from "@/lib/motion";
 import { CHAPTERS, live, useLanding, type ChapterId } from "./store";
 
 interface Range {
@@ -28,8 +29,6 @@ export function keepRoom(id: ChapterId, el: HTMLElement): () => void {
     rooms.delete(id);
   };
 }
-
-export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Ref for a chapter's <section>, so the scene knows where on the page it is. */
 export function useChapter(id: ChapterId) {

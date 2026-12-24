@@ -1,12 +1,15 @@
-import { useLanding } from "./store";
+import { create } from "zustand";
 
-/** Every sound is synthesised on the spot, so there are no audio files. Silent until switched on. */
+/** Silent until switched on. */
+export const useSound = create<{ on: boolean }>(() => ({ on: false }));
+
+/** Every sound is synthesised on the spot, so there are no audio files. */
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
 let hall: GainNode | null = null;
 
 function audio(): { ctx: AudioContext; out: GainNode; hall: GainNode } | null {
-  if (!useLanding.getState().sound) return null;
+  if (!useSound.getState().on) return null;
   if (!ctx) {
     ctx = new AudioContext();
     out = ctx.createGain();

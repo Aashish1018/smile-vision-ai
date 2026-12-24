@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, Matrix4, Quaternion, Vector3 } from "three";
-import { buildTooth, type PlacedTooth } from "./anatomy";
+import { buildTooth, gumEdge, type PlacedTooth } from "../anatomy";
 
 /** Millimetres to scene units. */
 export const SCALE = 0.1;
@@ -35,6 +35,9 @@ export function toothGeometry(tooth: PlacedTooth): BufferGeometry {
   });
   geo.setAttribute("color", new BufferAttribute(colors, 3));
   geo.setAttribute("aHeight", new BufferAttribute(heights, 1));
+  // How far each point is above the gum, in mm, so a pen line can follow the part you can see.
+  const bare = heights.map((h, i) => h * tooth.crown - gumEdge(tooth, positions[i * 3]) - 0.5);
+  geo.setAttribute("aBare", new BufferAttribute(bare, 1));
   geo.computeBoundingSphere();
   return geo;
 }

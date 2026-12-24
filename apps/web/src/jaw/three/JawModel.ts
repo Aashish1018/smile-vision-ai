@@ -1,6 +1,8 @@
 import { Group, MathUtils, Mesh, Quaternion, Vector3, type BufferGeometry, type Raycaster } from "three";
-import { Arch, type PlacedTooth } from "./anatomy";
+import { Arch, type PlacedTooth } from "../anatomy";
+import { CHART_Z, columnX, MONTHS, type ToothChart } from "./chart";
 import { SCALE, toothGeometry, toothTransform } from "./geometry";
+import { createGumLine } from "./gumLine";
 import { createGumMaterial, createInkMaterial, createToothMaterial, jawUniforms, stampMaterial, type ToothUniforms } from "./materials";
 
 export interface LiveTooth {
@@ -27,19 +29,20 @@ export interface JawFrame {
   open: number;
   hovered: number | null;
   dirt: number;
-  /** 0..1 how much the teeth have left the jaw to become a bar chart, and the bars themselves. */
-  chart: number;
-  bars: number[];
+  /** 0..1 how much the teeth have left the jaw to become a bar chart, which one, and its columns (0..1). */
+  chart?: number;
+  layout?: ToothChart;
+  bars?: number[];
   still: number;
+  /** Shows only the part of an arch around a spot (x and z in it), this many millimetres far. */
+  keep?: { x: number; z: number; reach: number };
 }
 
 const HINGE = new Vector3(0, 8, -52);
 const Z_CENTRE = 5;
+const ALL = { x: 0, z: 0, reach: 1000 };
 const UP = new Vector3(0, 1, 0);
 const backOut = (t: number) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
-/** The clinic's chart, in the jaw's millimetres: column spacing, floor height, tallest column, crown width. */
-export const BAR = { step: 6.6, floor: -26, tall: 40, crown: 5.8, z: 13 } as const;
-const CHART_ORDER = [16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26];
 
 /** The whole jaw as plain three.js objects, animated by hand: 28 teeth, two gums, one hinge. */
 export class JawModel {
@@ -50,6 +53,8 @@ export class JawModel {
   readonly gums: Mesh[] = [];
   readonly toothMeshes: Mesh[] = [];
   private readonly hinge = new Group();
+  private readonly arches = { upper: new Group(), lower: new Group() };
+  private readonly gumLines: { key: string; mesh: Mesh; width: { value: number }; target: number }[] = [];
   private readonly byFdi = new Map<number, LiveTooth>();
   private readonly pending: { at: number; tooth: LiveTooth; kick: number }[] = [];
   private jelly = 0;
@@ -57,10 +62,10 @@ export class JawModel {
   private readonly v = new Vector3();
   private readonly q = new Quaternion();
 
-  constructor(gum: { upper: BufferGeometry; lower: BufferGeometry }) {
+  constructor(gum: { upper: BufferGeometry; lower: BufferGeometry }, example = false) {
     const material = createGumMaterial();
     for (const jaw of ["upper", "lower"] as const) {
-      const arch = new Group();
+      const arch = this.arches[jaw];
       if (jaw === "upper") {
         arch.rotation.z = Math.PI;
         arch.position.z = Z_CENTRE;
@@ -77,7 +82,7 @@ export class JawModel {
       const gumMesh = new Mesh(gum[jaw], material);
       this.gums.push(gumMesh);
       arch.add(gumMesh);
-      for (const tooth of new Arch(jaw).teeth) {
+      for (const tooth of new Arch(jaw, example).teeth) {
         const { material: glaze, uniforms } = createToothMaterial();
         const mesh = new Mesh(toothGeometry(tooth), glaze);
         const { position, quaternion } = toothTransform(tooth);
@@ -145,7 +150,8 @@ export class JawModel {
   }
 
   update(f: JawFrame) {
-    const { dt, time, age } = f;
+    const { dt, time, age, chart = 0, layout = MONTHS, bars = [], keep = ALL } = f;
+    jawUniforms.uKeep.value.set(keep.x, keep.z, keep.reach);
     jawUniforms.uTime.value = time;
     this.jelly = Math.max(0, this.jelly - dt * 1.5);
     jawUniforms.uWobble.value = this.jelly * this.jelly * 0.55 * (1 - f.still);
@@ -171,22 +177,27 @@ export class JawModel {
       t.speed += ((hot * 1.5 - t.lift) * 330 - t.speed * 15) * dt;
       t.lift += t.speed * dt;
       const born = MathUtils.clamp((age - t.delay) / 0.42, 0, 1);
-      const size = born === 0 ? 0.0001 : backOut(born);
+      const far = Math.hypot(t.home.x - keep.x, t.home.z - keep.z);
+      const size = born === 0 ? 0.0001 : backOut(born) * MathUtils.smoothstep(keep.reach - far, 1, 9);
 
       this.v.copy(UP).applyQuaternion(t.turn);
       t.mesh.position.copy(t.home).addScaledVector(this.v, t.lift - (1 - size) * 9);
       t.mesh.quaternion.copy(t.turn);
       let scale = size * (1 + t.glow * 0.045);
 
-      if (f.chart > 0.001) scale = this.chart(t, f, scale);
+      if (chart > 0.001) scale = this.chart(t, chart, layout, bars, scale);
       t.mesh.scale.setScalar(Math.max(0.0001, scale));
       t.uniforms.uHover.value = t.glow;
       t.ink.width.value += (t.ink.target - t.ink.width.value) * Math.min(1, dt * 9);
       t.ink.mesh.visible = t.ink.width.value > 0.05;
       t.uniforms.uDirt.value = f.dirt;
-      t.uniforms.uCrown.value = f.chart > 0.6 ? 1 : 0;
+      t.uniforms.uCrown.value = chart > 0.6 ? 1 : 0;
     }
-    const gone = MathUtils.smoothstep(f.chart, 0, 0.7);
+    for (const line of this.gumLines) {
+      line.width.value += (line.target - line.width.value) * Math.min(1, dt * 9);
+      line.mesh.visible = line.width.value > 0.05;
+    }
+    const gone = MathUtils.smoothstep(chart, 0, 0.7);
     const grow = MathUtils.clamp(age / 0.7, 0, 1);
     for (const g of this.gums) {
       g.visible = gone < 0.99;
@@ -195,22 +206,35 @@ export class JawModel {
     }
   }
 
-  /** Twelve upper teeth leave the jaw and line up as the tops of twelve bars. */
-  private chart(t: LiveTooth, f: JawFrame, scale: number): number {
-    const column = CHART_ORDER.indexOf(t.tooth.fdi);
-    if (column < 0) return scale * (1 - f.chart);
-    const k = MathUtils.smoothstep(f.chart, 0.02 * column, 0.55 + 0.035 * column);
+  /** Some upper teeth leave the jaw and line up as the tops of the columns. The others make room. */
+  private chart(t: LiveTooth, chart: number, layout: ToothChart, bars: number[], scale: number): number {
+    const column = layout.teeth.indexOf(t.tooth.fdi);
+    if (column < 0) return scale * (1 - chart);
+    const k = MathUtils.smoothstep(chart, 0.02 * column, 0.55 + 0.035 * column);
     // The upper arch is turned over, so its x and y run backwards.
-    this.v.set(-(column - 5.5) * BAR.step, -BAR.floor - f.bars[column] * BAR.tall, BAR.z - Z_CENTRE);
+    this.v.set(-columnX(layout, column), -layout.floor - (bars[column] ?? 0) * layout.tall, CHART_Z - Z_CENTRE);
     t.mesh.position.lerp(this.v, k);
     this.q.setFromAxisAngle(this.v.set(0, 0, 1), Math.PI); // crowns up
     t.mesh.quaternion.slerp(this.q, k);
-    return scale * MathUtils.lerp(1, BAR.crown / t.tooth.width, k);
+    return scale * MathUtils.lerp(1, layout.crown / t.tooth.width, k);
   }
 
   /** Draws a pen line around these teeth, and rubs out any other. */
   mark(fdis: number[], pixels = 3.4) {
     for (const t of this.teeth) t.ink.target = fdis.includes(t.tooth.fdi) ? pixels : 0;
+  }
+
+  /** Draws a pen line along the gums beside each of these rows of neighbouring teeth, and rubs out any other. */
+  markGums(rows: number[][], pixels = 2) {
+    const wanted = new Set(rows.map((row) => row.join()));
+    for (const line of this.gumLines) line.target = wanted.delete(line.key) ? pixels : 0;
+    for (const row of rows) {
+      if (!wanted.has(row.join())) continue;
+      const teeth = row.map((fdi) => this.byFdi.get(fdi)!.tooth);
+      const { mesh, width } = createGumLine(teeth);
+      this.arches[teeth[0].jaw].add(mesh);
+      this.gumLines.push({ key: row.join(), mesh, width, target: pixels });
+    }
   }
 
   static readonly scale = SCALE;

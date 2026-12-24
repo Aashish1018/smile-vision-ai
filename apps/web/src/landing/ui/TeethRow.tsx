@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties } from "react";
-import { play } from "../sound";
+import { play } from "@/jaw/sound";
 
 /** Real crown widths and heights, from the middle of the mouth to the wisdom tooth. */
 const HALF: [width: number, height: number][] = [[8.8, 1], [6.9, 0.9], [7.7, 0.97], [7.1, 0.86], [6.9, 0.83], [10.3, 0.8], [9.6, 0.77], [9, 0.74]];

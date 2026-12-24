@@ -1,16 +1,17 @@
 import { useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUp } from "lucide-react";
-import { progressOf, reducedMotion, useChapter } from "../scroll";
-import { play } from "../sound";
+import { reducedMotion } from "@/lib/motion";
+import { progressOf, useChapter } from "../scroll";
+import { play } from "@/jaw/sound";
 import { SECTIONS, useLanding, viewAt } from "../store";
 import { BrushTimer } from "../ui/BrushTimer";
-import { Gummy } from "../ui/Gummy";
+import { Gummy } from "@/components/Gummy";
 import { Room } from "../ui/Room";
 import { ChapterLink } from "../ui/Nav";
 import { TeethRow } from "../ui/TeethRow";
 import { useTick } from "../ui/hooks";
-import { useBrushTimer } from "../ui/useBrushTimer";
+import { useBrushTimer } from "@/hooks/useBrushTimer";
 import { REPO } from "./Views";
 
 const smooth = (t: number) => {

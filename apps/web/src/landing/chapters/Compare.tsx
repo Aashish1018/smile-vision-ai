@@ -1,9 +1,10 @@
 import { useMemo, useRef } from "react";
-import { progressOf, reducedMotion, useChapter } from "../scroll";
-import { play } from "../sound";
+import { reducedMotion } from "@/lib/motion";
+import { progressOf, useChapter } from "../scroll";
+import { play } from "@/jaw/sound";
 import { jaw } from "../stage/shared";
 import { useLanding } from "../store";
-import { Gummy } from "../ui/Gummy";
+import { Gummy } from "@/components/Gummy";
 import { useTick } from "../ui/hooks";
 
 /** Kinds of product, and what their public pages say. Named notes and sources: docs/landing-page.md. */

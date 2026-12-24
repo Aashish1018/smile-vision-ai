@@ -1,4 +1,4 @@
-import type { useBrushTimer } from "./useBrushTimer";
+import type { useBrushTimer } from "@/hooks/useBrushTimer";
 
 const PARTS = ["Upper right", "Upper left", "Lower left", "Lower right"];
 

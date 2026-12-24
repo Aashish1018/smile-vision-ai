@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Euler, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type Material } from "three";
-import { toothTransform } from "../jaw/geometry";
-import { isTall, reducedMotion } from "../scroll";
+import { toothTransform } from "@/jaw/three/geometry";
+import { reducedMotion } from "@/lib/motion";
+import { isTall } from "../scroll";
 import { live, useLanding } from "../store";
-import { beamMaterial, chippedTooth, frontTooth, holoMaterial, plainTooth, trayBump, veneerShell, wornTooth, type HoloUniforms } from "./holo";
+import { beamMaterial, chippedTooth, frontTooth, holoMaterial, plainTooth, trayBump, veneerShell, wornTooth, type HoloUniforms } from "@/jaw/three/holo";
 import { ceiling, platforms } from "./shared";
 
 const ramp = (t: number, from: number, to: number) => MathUtils.smootherstep(t, from, to);

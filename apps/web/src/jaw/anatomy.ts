@@ -8,8 +8,8 @@
  * The upper arch is this frame turned half a turn around z.
  */
 
-/** The tooth with the chipped edge, by FDI number. */
-export const CHIPPED = 21;
+/** What makes the landing page's example mouth an example: a gap between its upper front teeth, and a chip. */
+const EXAMPLE = { gap: 0.6, chipped: 21 };
 
 export type Kind = "incisor" | "canine" | "premolar" | "molar";
 export type Jaw = "upper" | "lower";
@@ -43,6 +43,8 @@ export interface PlacedTooth extends ToothSpec {
   out: [number, number, number];
   /** Distance along the arch from the midline, signed. */
   s: number;
+  /** Has a chipped edge. */
+  chipped: boolean;
 }
 
 // Average adult crowns, slightly rounded up in width for a friendlier look. Roots are shortened to
@@ -85,11 +87,14 @@ export class Arch {
   readonly jaw: Jaw;
   readonly curve: ArchCurve;
   readonly teeth: PlacedTooth[];
+  private readonly example: boolean;
   /** Signed arc length and position, tabulated from one end to the other. */
   private readonly table: { s: number; x: number; z: number }[];
 
-  constructor(jaw: Jaw) {
+  /** A regular set of teeth, or the landing page's example mouth. */
+  constructor(jaw: Jaw, example = false) {
     this.jaw = jaw;
+    this.example = example;
     this.curve = CURVES[jaw];
     this.table = this.tabulate();
     this.teeth = this.place(jaw === "upper" ? UPPER : LOWER);
@@ -153,8 +158,7 @@ export class Arch {
   private place(specs: ToothSpec[]): PlacedTooth[] {
     const teeth: PlacedTooth[] = [];
     for (const distal of [-1, 1] as const) {
-      // The example mouth has a small gap between its upper front teeth, and one chipped edge.
-      let edge = this.jaw === "upper" ? 0.6 : 0;
+      let edge = this.example && this.jaw === "upper" ? EXAMPLE.gap : 0;
       specs.forEach((spec, i) => {
         const s = distal * (edge + spec.width / 2);
         edge += spec.width * 0.985; // neighbours touch, with a hint of overlap to compress
@@ -162,12 +166,14 @@ export class Arch {
         const out: [number, number, number] = [-tz, 0, tx];
         // The curve runs through the contact points, so the neck of a leaning tooth sits further in.
         const back = Math.sin((spec.lean * Math.PI) / 180) * spec.crown * 0.7;
+        const fdi = this.quadrant(distal) * 10 + i + 1;
         teeth.push({
           ...spec,
           jaw: this.jaw,
           position: i + 1,
           distal,
-          fdi: this.quadrant(distal) * 10 + i + 1,
+          fdi,
+          chipped: this.example && fdi === EXAMPLE.chipped,
           neck: [x - out[0] * back, -spec.crown - spec.short, z - out[2] * back],
           along: [tx, 0, tz],
           out,
@@ -380,6 +386,12 @@ class Loft {
   }
 }
 
+/** Where the gum's edge crosses a crown, in mm above the neck: low in the middle of the tooth, high between neighbours. */
+export function gumEdge(tooth: Pick<ToothSpec, "kind" | "width">, x: number): number {
+  const across = Math.min(1.05, Math.abs(x) / (tooth.width / 2));
+  return 0.6 + (tooth.kind === "incisor" || tooth.kind === "canine" ? 3.3 : 2.2) * across ** 1.9;
+}
+
 /** One tooth as a mesh in its own frame: neck at the origin, crown up, lips towards +z. */
 export function buildTooth(tooth: PlacedTooth, segments = 36): MeshData {
   const p = PROFILES[tooth.kind];
@@ -393,7 +405,7 @@ export function buildTooth(tooth: PlacedTooth, segments = 36): MeshData {
     if (tooth.kind !== "incisor" || y <= 0) return 0;
     const k = Math.min(1, Math.max(0, (y / wall - 0.5) / 0.5));
     const away = x * tooth.distal;
-    const chip = tooth.fdi === CHIPPED ? 1.5 * Math.exp(-(((away - 0.6) / 0.24) ** 2)) : 0;
+    const chip = tooth.chipped ? 1.5 * Math.exp(-(((away - 0.6) / 0.24) ** 2)) : 0;
     return -(k * k * (3 - 2 * k)) * ((away > 0 ? 1.15 * away ** 3 : 0.5 * away ** 4) + chip);
   };
   const ringAt = (y: number, scale = 1, lift?: (x: number, z: number) => number) => {

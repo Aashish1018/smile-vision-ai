@@ -1,10 +1,10 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, ShaderMaterial, type IUniform } from "three";
-import { Arch, type PlacedTooth } from "../jaw/anatomy";
-import { toothGeometry } from "../jaw/geometry";
+import { Arch, type PlacedTooth } from "../anatomy";
+import { toothGeometry } from "./geometry";
 
 /** Shapes and light for the treatment holograms: see-through teeth, and the solid thing each treatment adds. */
 
-const upper = new Arch("upper").teeth;
+const upper = new Arch("upper", true).teeth;
 export const frontTooth = (fdi: number): PlacedTooth => upper.find((t) => t.fdi === fdi)!;
 
 const smooth = (t: number) => {
@@ -14,7 +14,7 @@ const smooth = (t: number) => {
 
 /** Moves every vertex by a rule, and recomputes how light falls on it. */
 function reshape(tooth: PlacedTooth, move: (x: number, y: number, z: number, h: number) => [number, number, number]): BufferGeometry {
-  const geo = toothGeometry({ ...tooth, fdi: 0 }); // without the example mouth's own chip
+  const geo = toothGeometry({ ...tooth, chipped: false }); // each hologram brings its own damage
   const pos = geo.getAttribute("position");
   const height = geo.getAttribute("aHeight");
   for (let i = 0; i < pos.count; i++) pos.setXYZ(i, ...move(pos.getX(i), pos.getY(i), pos.getZ(i), height.getX(i)));

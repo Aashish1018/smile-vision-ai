@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { MUMBAI, rupees, type TreatmentId } from "../data/prices";
 import { isTall, progressOf, useChapter } from "../scroll";
 import { ceiling, platforms } from "../stage/shared";
-import { Gummy } from "../ui/Gummy";
+import { Gummy } from "@/components/Gummy";
 import { useStep, useTick } from "../ui/hooks";
 
 interface Treatment {

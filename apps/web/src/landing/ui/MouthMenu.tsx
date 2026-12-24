@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, Volume2, VolumeX, X } from "lucide-react";
 import { holdPage } from "../scroll";
-import { play } from "../sound";
+import { play, useSound } from "@/jaw/sound";
 import { SECTIONS, useLanding, viewAt } from "../store";
 import { ChapterLink } from "./Nav";
 import { TeethRow } from "./TeethRow";
@@ -12,8 +12,7 @@ export function MouthMenu() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const chapter = useLanding((s) => s.chapter);
-  const sound = useLanding((s) => s.sound);
-  const set = useLanding((s) => s.set);
+  const sound = useSound((s) => s.on);
   const show = () => {
     dialog.current?.showModal();
     holdPage(true);
@@ -63,7 +62,7 @@ export function MouthMenu() {
               aria-pressed={sound}
               aria-label={sound ? "Turn sound off" : "Turn sound on"}
               onClick={() => {
-                set({ sound: !sound });
+                useSound.setState({ on: !sound });
                 if (!sound) play.shine();
               }}
             >

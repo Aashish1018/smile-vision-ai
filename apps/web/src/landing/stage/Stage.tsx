@@ -1,14 +1,14 @@
 import { Suspense, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { NeutralToneMapping } from "three";
-import { asked3D } from "../support";
+import { asked3D } from "@/jaw/support";
 import { Backdrop } from "./Backdrop";
 import { Bars } from "./Bars";
 import { Holograms } from "./Holograms";
 import { JawActor } from "./JawActor";
 import { Mirror } from "./Mirror";
-import { PaceKeeper } from "./PaceKeeper";
-import { Studio } from "./Studio";
+import { PaceKeeper } from "@/jaw/three/PaceKeeper";
+import { Studio } from "@/jaw/three/Studio";
 
 /** One canvas behind the whole page. */
 export default function Stage({ onTooSlow }: { onTooSlow: () => void }) {

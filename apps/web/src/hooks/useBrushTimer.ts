@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { play } from "../sound";
+import { play } from "@/jaw/sound";
 
 const LONG = 120;
 

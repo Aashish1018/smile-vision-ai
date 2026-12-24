@@ -2,14 +2,22 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { keepPace, LEVELS, newPace } from "./pace";
 
+interface PaceKeeperProps {
+  sharpest: number;
+  onChange: (dpr: number) => void;
+  giveUp: () => void;
+  /** True while the scene draws slowly on purpose, which says nothing about the machine. */
+  resting?: () => boolean;
+}
+
 /** Measures the frame rate and keeps the page smooth; see `keepPace`. */
-export function PaceKeeper({ sharpest, onChange, giveUp }: { sharpest: number; onChange: (dpr: number) => void; giveUp: () => void }) {
+export function PaceKeeper({ sharpest, onChange, giveUp, resting }: PaceKeeperProps) {
   const pace = useRef(newPace());
   const count = useRef({ time: 0, frames: 0, seconds: 0 });
 
   useFrame((state, dt) => {
     const c = count.current;
-    if (dt > 0.5) return; // a hidden tab, or the scene still loading
+    if (dt > 0.5 || resting?.()) return void (c.time = c.frames = 0); // or a hidden tab, or the scene still loading
     c.time += dt;
     c.frames++;
     if (c.time < 1) return;

@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CircleGeometry, CylinderGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, TorusGeometry } from "three";
 import { shown } from "../director";
-import { reducedMotion } from "../scroll";
+import { reducedMotion } from "@/lib/motion";
 import { live } from "../store";
 
 /** The dentist's mirror, which drifts in from outside while you're behind the teeth. */

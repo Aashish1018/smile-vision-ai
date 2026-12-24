@@ -1,4 +1,6 @@
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { IfItFails } from "@/components/IfItFails";
+import { canDraw3D } from "@/jaw/support";
 import "./landing.css";
 import { Compare } from "./chapters/Compare";
 import { End } from "./chapters/End";
@@ -10,7 +12,6 @@ import { Views } from "./chapters/Views";
 import { Visit } from "./chapters/Visit";
 import { usePointer, useScrollEngine } from "./scroll";
 import { useLanding } from "./store";
-import { canDraw3D } from "./support";
 import { Nav } from "./ui/Nav";
 import { Stills } from "./ui/Stills";
 import { ToothCard } from "./ui/ToothCard";
@@ -73,18 +74,4 @@ export function Landing() {
       <ToothNumbers />
     </div>
   );
-}
-
-/** If the 3D scene breaks after all, the page carries on with pictures instead of going blank. */
-class IfItFails extends Component<{ tell: () => void; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch() {
-    this.props.tell();
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
 }
