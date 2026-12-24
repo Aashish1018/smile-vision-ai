@@ -1,0 +1,99 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { live, useStage } from "@/stage/store";
+import NewScanPage from "./NewScanPage";
+
+const photo = new File(["x"], "smile.jpg", { type: "image/jpeg" });
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+let sent: FormData | undefined;
+let signal: AbortSignal | null | undefined;
+/** How the API takes the photo in this test. */
+let answer: () => Promise<Response>;
+
+beforeEach(() => {
+  sent = signal = undefined;
+  vi.stubGlobal("scrollTo", () => {});
+  URL.createObjectURL = () => "blob:smile";
+  URL.revokeObjectURL = () => {};
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (url.endsWith("/api/clinics")) return json([{ slug: "a", name: "Clinic A", currency: "INR" }, { slug: "b", name: "Clinic B", currency: "INR" }]);
+    if (url.includes("/api/treatments")) return json([{ code: "EXAM", low: url.endsWith("=a") ? 500 : 1000 }]);
+    if (url.endsWith("/api/auth/dev-login")) return json({ access_token: "t" });
+    sent = init!.body as FormData;
+    signal = init!.signal;
+    return answer();
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+async function open() {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={["/app/scan"]}>
+        <Routes>
+          <Route path="/app/scan" element={<NewScanPage />} />
+          <Route path="/app/scans/:id" element={<p>The result</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Check-up from ₹500");
+}
+const send = async () => {
+  await userEvent.upload(screen.getByTestId("file-input"), photo);
+  await userEvent.click(screen.getByRole("button", { name: "Screen my photo" }));
+};
+
+describe("NewScanPage", () => {
+  it("sends the photo to the clinic you pick, blows gum while it waits, and opens the result", async () => {
+    const stream = new TransformStream<Uint8Array, Uint8Array>();
+    const writer = stream.writable.getWriter();
+    const say = (event: string, data: unknown) => writer.write(new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+    answer = async () => new Response(stream.readable, { headers: { "content-type": "text/event-stream" } });
+
+    await open();
+    expect(useStage.getState().act).toBe("pose");
+    expect(screen.getByRole("button", { name: "Screen my photo" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("radio", { name: /Clinic B/ }));
+    await send();
+    expect(sent!.get("clinic")).toBe("b");
+    expect((sent!.get("image") as File).name).toBe("smile.jpg");
+    expect(useStage.getState().act).toBe("blow");
+    expect(live.photo).toBe("blob:smile");
+
+    void say("stage", { stage: "screening" });
+    await waitFor(() => expect(screen.getByText("A vision model looks at your teeth.")).toHaveAttribute("aria-current", "step"));
+    const small = live.gum;
+    void say("stage", { stage: "saving" });
+    await waitFor(() => expect(live.gum).toBeGreaterThan(small));
+
+    void say("scan", { id: "s1" });
+    void writer.close();
+    expect(await screen.findByText("The result", {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(live.gum).toBe(0);
+    expect(useStage.getState().act).toBe("hello");
+  });
+
+  it("keeps the photo when the screening fails", async () => {
+    answer = async () => json({ error: { code: "llm_unavailable", message: "The AI service is busy." } }, 503);
+    await open();
+    await send();
+    expect(await screen.findByRole("alert")).toHaveTextContent("The AI service is busy.");
+    expect(screen.getByRole("img", { name: "The photo you chose" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Screen my photo" })).toBeEnabled();
+  });
+
+  it("stops when you ask, without calling it a mistake", async () => {
+    answer = () => new Promise((_, fail) => signal!.addEventListener("abort", () => fail(new DOMException("Aborted", "AbortError"))));
+    await open();
+    await send();
+    await userEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(await screen.findByRole("img", { name: "The photo you chose" })).toBeInTheDocument();
+    expect(signal!.aborted).toBe(true);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});

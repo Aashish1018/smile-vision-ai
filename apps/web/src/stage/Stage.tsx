@@ -31,11 +31,9 @@ export function Stage({ children }: { children?: ReactNode }) {
     resized.observe(view.current!);
     resized.observe(room.current!);
     measure();
-    return () => {
-      resized.disconnect();
-      setStage({ ready: false });
-    };
+    return () => resized.disconnect();
   }, []);
+  useEffect(() => () => setStage({ ready: false }), []);
 
   useEffect(() => {
     window.addEventListener("scroll", letGo, { passive: true });
@@ -99,9 +97,25 @@ export function Stage({ children }: { children?: ReactNode }) {
         ) : null}
       </div>
       <div className="stage-room" ref={room}>
-        {!live3D && <DrawnMap />}
+        {live3D ? <Finder /> : <DrawnMap />}
       </div>
       {children}
+    </div>
+  );
+}
+
+/** A camera's frame around the jaw while it shows how to stand. The page says the same in words. */
+function Finder() {
+  return (
+    <div className="finder" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+      <i />
+      <p>
+        <span>Like this.</span>
+        <span>Not like this.</span>
+      </p>
     </div>
   );
 }

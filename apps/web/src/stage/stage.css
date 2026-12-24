@@ -193,3 +193,71 @@
   line-height: 1.15;
   text-align: center;
 }
+
+/* ---- The camera's frame, while the jaw shows how to stand --------------------------------------- */
+.finder {
+  position: absolute;
+  inset: 0;
+  width: fit-content;
+  height: min(100%, 92cqw);
+  aspect-ratio: 1.06;
+  max-width: 100%;
+  margin: auto;
+  opacity: 0;
+  scale: 1.06;
+  pointer-events: none;
+  transition:
+    opacity 0.4s,
+    scale 0.6s var(--spring);
+}
+.stage-room {
+  container-type: size;
+}
+[data-act="pose"] .finder {
+  opacity: 1;
+}
+[data-framed] .finder {
+  scale: 1;
+}
+.finder i {
+  position: absolute;
+  width: 13%;
+  aspect-ratio: 1;
+  border: 3px solid var(--stage-ink);
+  border-width: 3px 0 0 3px;
+  border-radius: 38% 0 0 0;
+  transition: border-color 0.3s;
+}
+.finder i:nth-of-type(2) {
+  right: 0;
+  rotate: 90deg;
+}
+.finder i:nth-of-type(3) {
+  right: 0;
+  bottom: 0;
+  rotate: 180deg;
+}
+.finder i:nth-of-type(4) {
+  bottom: 0;
+  rotate: 270deg;
+}
+[data-framed] .finder i {
+  border-color: var(--pin);
+}
+.finder p {
+  position: absolute;
+  inset: auto 0 1.5%;
+  display: grid;
+  justify-items: center;
+  font-size: clamp(1rem, 1.5vw, 1.5rem);
+  font-weight: 720;
+  letter-spacing: -0.03em;
+}
+.finder span {
+  grid-area: 1 / 1;
+  transition: opacity 0.25s;
+}
+[data-framed] .finder span:last-child,
+.stage:not([data-framed]) .finder span:first-child {
+  opacity: 0;
+}

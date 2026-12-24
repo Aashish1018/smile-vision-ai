@@ -69,7 +69,7 @@ html.dark:has(.app) {
 .sheet-page {
   max-width: 46rem;
   margin: 0 auto;
-  animation: sheet-in 0.6s var(--ease-out) both;
+  animation: sheet-in 0.6s var(--ease-out) backwards;
 }
 @keyframes sheet-in {
   from {
@@ -387,11 +387,18 @@ html.dark:has(.app) {
     --bar: 4.4rem;
     background: hsl(var(--card));
   }
-  .app[data-act="map"] {
+  .app:is([data-act="map"], [data-act="blow"]) {
     --stage-h: var(--stage-most);
   }
   .app:is([data-act="smile"], [data-act="score"]) {
     --stage-h: 36svh;
+  }
+  /* A page where the stage keeps its height starts right beneath it. */
+  .app:has(.steady):not([data-act="blow"]) {
+    --stage-h: 30svh;
+  }
+  .app:has(.steady) .sheet {
+    padding-top: calc(var(--stage-h) + 0.75rem);
   }
   .app::before,
   .app::after {

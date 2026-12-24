@@ -19,6 +19,7 @@ export type SharedScan = Schemas["SharedScanOut"];
 export type ChatTurn = Schemas["ChatTurn"];
 export type Evidence = Schemas["Evidence"];
 export type Treatment = Schemas["TreatmentOut"];
+export type Article = Schemas["ArticleOut"];
 
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8000";
 
@@ -95,7 +96,10 @@ async function request<T>(
 
 export const api = {
   clinics: () => request<Clinic[]>("/api/clinics", { auth: false }),
-  treatments: () => request<Treatment[]>("/api/treatments", { auth: false }),
+  /** With a clinic, its own prices come along. */
+  treatments: (clinic?: string) =>
+    request<Treatment[]>(`/api/treatments${clinic ? `?clinic=${encodeURIComponent(clinic)}` : ""}`, { auth: false }),
+  articles: () => request<Article[]>("/api/knowledge/articles", { auth: false }),
   scans: () => request<Scan[]>("/api/scans"),
   scan: (id: string) => request<Scan>(`/api/scans/${id}`),
   deleteScan: (id: string) => request<void>(`/api/scans/${id}`, { method: "DELETE" }),

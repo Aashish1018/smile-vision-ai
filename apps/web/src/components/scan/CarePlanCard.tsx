@@ -35,7 +35,7 @@ function Step({ step, name }: { step: PlanStep; name: string }) {
 export function CarePlanCard({ plan, actions }: { plan: Plan; actions?: ReactNode }) {
   const status = PLAN_STATUS[plan.status];
   const alternatives = plan.draft?.alternatives ?? [];
-  const { data: treatments } = useQuery({ queryKey: ["treatments"], queryFn: api.treatments, staleTime: Infinity });
+  const { data: treatments } = useQuery({ queryKey: ["treatments"], queryFn: () => api.treatments(), staleTime: Infinity });
   const nameOf = (code: string) => treatments?.find((t) => t.code === code)?.name ?? code;
   const { estimate } = plan;
   const range = (low: number, high: number) => `${formatMoney(low, estimate!.currency)} – ${formatMoney(high, estimate!.currency)}`;

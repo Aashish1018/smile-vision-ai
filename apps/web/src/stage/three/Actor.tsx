@@ -7,6 +7,7 @@ import { spread } from "@/jaw/spread";
 import { play } from "@/jaw/sound";
 import { keyOf } from "@/jaw/teeth";
 import { CHART_Z, columnX, fitScores, SCORES } from "@/jaw/three/chart";
+import { Bubble } from "@/jaw/three/Bubble";
 import { Columns } from "@/jaw/three/Columns";
 import { JawModel } from "@/jaw/three/JawModel";
 import { inkScreen, jawUniforms } from "@/jaw/three/materials";
@@ -44,11 +45,12 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
   /** Moves the whole jaw so that the teeth being looked at end up in the middle. */
   const shift = useMemo(() => [0, 1, 2].map((): Glider => ({ at: 0, speed: 0 })), []);
   const state = useRef({
-    time: 0, born: -1, yaw: 0, pitch: 0, lookX: 0, lookY: 0, tooth: null as number | null, busyUntil: 0, marks: "", chewed: 0, mood: -1, shade: 0,
+    time: 0, born: -1, yaw: 0, pitch: 0, lookX: 0, lookY: 0, tooth: null as number | null, busyUntil: 0, marks: "", chewed: 0, posed: 0, away: 0, mood: -1, shade: 0,
     keep: { x: 0, z: 0, reach: 40 },
   });
   const ray = useMemo(() => ({ caster: new Raycaster(), at: new Vector2() }), []);
 
+  const stageEl = () => gl.domElement.closest<HTMLElement>(".stage");
   /** 1 when nothing about the jaw should breathe: laid out as a map, standing as a chart, or seen up close. */
   const stillness = useCallback(() => Math.min(1, Math.max(pose.unfold.at, pose.chart.at, pose.noUpper.at, pose.noLower.at)), [pose]);
 
@@ -128,6 +130,18 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
       else glide(pose[f], want[f], act === "talk" && f === "open" ? 16 : 5.2, dt);
       moving ||= !settled(pose[f], want[f]);
     }
+    // Looks away and comes back to face the camera, over and over: this is how to stand for the photo.
+    if (act === "pose" && !calm) {
+      moving = true;
+      const t = (s.time - s.posed) % 7;
+      const away = MathUtils.smoothstep(t, 3.6, 4.3) - MathUtils.smoothstep(t, 5.4, 6.1);
+      s.away += (away - s.away) * Math.min(1, dt * 9);
+    } else {
+      s.posed = s.time;
+      s.away = calm ? 0 : s.away * Math.exp(-dt * 6);
+    }
+    stageEl()?.toggleAttribute("data-framed", act === "pose" && s.away < 0.12 && age > 1.4);
+    if (act === "blow" || live.gum > 0) moving = true;
     if (act === "think") {
       moving = true;
       if (s.time - s.chewed > 0.85) {
@@ -177,8 +191,8 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     const still = calm ? 1 : stillness();
     const float = Math.sin(s.time * 0.8) * 0.05 * (1 - still);
     const lift = (p("open") * 0.5 * (1 - Math.max(p("noUpper"), p("noLower"))) + float) * (1 - unfold) * fit;
-    const rx = p("rx") - s.lookY * 0.2 * p("follow") + s.pitch * free;
-    const ry = p("ry") + s.lookX * 0.42 * p("follow") + s.yaw * free;
+    const rx = p("rx") - s.lookY * 0.2 * p("follow") + s.pitch * free + s.away * 0.2;
+    const ry = p("ry") + s.lookX * 0.42 * p("follow") + s.yaw * free - s.away * 0.7;
     for (const [root, side] of [[model.upper, 1], [model.lower, -1]] as const) {
       root.scale.setScalar(JawModel.scale * fit);
       root.rotation.set(MathUtils.lerp(rx, -side * LYING + rx, unfold), ry, 0);
@@ -232,7 +246,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     }
     if (tooth !== s.tooth) {
       s.tooth = tooth;
-      gl.domElement.closest<HTMLElement>(".stage")?.toggleAttribute("data-on-tooth", tooth !== null);
+      stageEl()?.toggleAttribute("data-on-tooth", tooth !== null);
       if (tooth !== null && unfold < 0.5) model.poke(tooth, s.time, 0.2);
       scene.redraw();
     }
@@ -288,6 +302,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     <>
       <primitive object={model.upper} />
       <primitive object={model.lower} />
+      <Bubble model={model} size={() => live.gum} photo={() => live.photo} />
     </>
   );
 }

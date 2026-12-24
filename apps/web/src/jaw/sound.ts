@@ -113,6 +113,10 @@ export const play = {
     noise({ length: 0.09, gain: 0.7, freq: 1400, q: 0.5 });
     tone(520, { length: 0.1, gain: 0.3, bend: 0.3 });
   },
+  shutter() {
+    noise({ length: 0.035, gain: 0.5, freq: 3200, q: 0.7 });
+    noise({ at: 0.09, length: 0.05, gain: 0.35, freq: 1900, q: 0.8 });
+  },
   card() {
     noise({ length: 0.09, gain: 0.16, freq: 700, q: 0.7 });
   },

@@ -18,6 +18,10 @@ export type Act =
   | "smile"
   /** Five teeth become the columns of the smile score. */
   | "score"
+  /** Showing how to stand for the photo: turns away, comes back, and is framed. */
+  | "pose"
+  /** Blowing bubble gum while a photo is being checked. `live.gum` says how big. */
+  | "blow"
   /** Chewing on something. */
   | "think"
   /** Answering a question. */
@@ -80,6 +84,10 @@ export const live = {
   before: 0.5,
   /** Where the page was scrolled to when a note was pressed. */
   pickedAt: 0,
+  /** Bubble gum: 0 is none, 1 a full bubble, and 2 bursts it. */
+  gum: 0,
+  /** The address of the photo to see inside the bubble. */
+  photo: null as string | null,
 };
 
 /** How the page talks to the 3D scene, which fills these in when it's there. */

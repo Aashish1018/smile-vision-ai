@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { LayoutGrid, ScanFace } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
@@ -70,7 +70,9 @@ export default function PatientLayout() {
       <main className="sheet">
         {/* A new page slides in; the stage beside it doesn't. */}
         <div className="sheet-page" key={pathname}>
-          <Outlet />
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
       <nav className="app-tabs" aria-label="Patient">

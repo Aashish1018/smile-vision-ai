@@ -10,9 +10,8 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   await expect(page).toHaveURL(/\/app\/scan$/);
 
   await page.getByTestId("file-input").setInputFiles(FIXTURE);
-  await page.getByRole("combobox", { name: "Clinic" }).click();
-  await page.getByRole("option", { name: CLINIC }).click();
-  await page.getByRole("button", { name: "Screen photo" }).click();
+  await page.getByRole("radio", { name: CLINIC }).check({ force: true });
+  await page.getByRole("button", { name: "Screen my photo" }).click();
 
   await expect(page).toHaveURL(/\/app\/scans\//);
   await expect(page.getByText("What the screening noticed")).toBeVisible();
