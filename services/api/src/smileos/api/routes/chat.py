@@ -3,11 +3,11 @@ from __future__ import annotations
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sse_starlette import EventSourceResponse
 
 from smileos.api.deps import ContainerDep, RateLimiter
-from smileos.api.schemas import ChatIn, SearchHit
+from smileos.api.schemas import ArticleOut, ChatIn, SearchHit
 from smileos.core.errors import AppError
 from smileos.core.logging import log
 from smileos.core.security import Principal
@@ -46,6 +46,12 @@ async def chat(
             yield {"event": "error", "data": json.dumps({"code": "internal_error", "message": AppError.public_message})}
 
     return EventSourceResponse(events(), ping=15)
+
+
+@router.get("/knowledge/articles", response_model=list[ArticleOut], summary="The library that answers are drawn from")
+async def articles(c: ContainerDep, response: Response) -> list[ArticleOut]:
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return [ArticleOut.of(d) for d in c.articles]
 
 
 @router.get("/knowledge/search", response_model=list[SearchHit], summary="Inspect hybrid retrieval for a query")

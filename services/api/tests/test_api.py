@@ -218,6 +218,28 @@ async def test_dentist_login_requires_known_clinic(client):
     assert r.status_code == 400
 
 
+async def test_treatments_come_with_the_clinics_own_prices(client):
+    plain = {t["code"]: t for t in (await client.get("/api/treatments")).json()}
+    assert plain["BONDING"]["low"] is None
+
+    andheri = {t["code"]: t for t in (await client.get("/api/treatments", params={"clinic": "demo-andheri"})).json()}
+    bandra = {t["code"]: t for t in (await client.get("/api/treatments", params={"clinic": "demo-bandra"})).json()}
+    assert (andheri["BONDING"]["low"], andheri["BONDING"]["high"]) == (5000, 8000)
+    assert bandra["BONDING"]["low"] == 10000
+    assert "spacing" in andheri["BONDING"]["addresses"] and andheri["IMPLANT"]["requires_exam"]
+
+    assert (await client.get("/api/treatments", params={"clinic": "nowhere"})).status_code == 404
+
+
+async def test_every_treatment_has_an_article_with_sources(client):
+    articles = {a["slug"]: a for a in (await client.get("/api/knowledge/articles")).json()}
+    assert len(articles) == 15
+    for t in (await client.get("/api/treatments")).json():
+        article = articles[t["article"]]
+        assert article["sources"] and all(s["text"] for s in article["sections"])
+    assert "What it is" in [s["heading"] for s in articles["dental-bonding"]["sections"]]
+
+
 async def test_health_endpoints(client):
     assert (await client.get("/healthz")).json() == {"status": "ok"}
     ready = (await client.get("/readyz")).json()

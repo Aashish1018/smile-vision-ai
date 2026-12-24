@@ -11,7 +11,8 @@ from pydantic import BaseModel, EmailStr, Field
 from smileos.agents.care_plan import PlanDraft
 from smileos.agents.catalog import CostEstimate
 from smileos.db.models import CarePlan, Scan
-from smileos.vision.schemas import Findings
+from smileos.rag.documents import Document
+from smileos.vision.schemas import Category, Findings
 from smileos.vision.scoring import Deduction, Scores, deductions
 from smileos.vision.triage import Triage
 
@@ -140,6 +141,37 @@ class TreatmentOut(BaseModel):
     name: str
     unit: str
     duration: str
+    addresses: list[Category] = Field(description="The kinds of finding this treatment is for.")
+    requires_exam: bool = Field(description="A dentist has to look first; never chosen from a photo.")
+    article: str = Field(description="Slug of the knowledge article about it.")
+    low: int | None = Field(default=None, description="Lowest price per unit at the clinic asked for, in its currency.")
+    high: int | None = None
+
+
+class ArticleSection(BaseModel):
+    heading: str
+    text: str = Field(description="Markdown.")
+
+
+class ArticleSource(BaseModel):
+    label: str
+    url: str | None
+
+
+class ArticleOut(BaseModel):
+    slug: str
+    title: str
+    sections: list[ArticleSection]
+    sources: list[ArticleSource]
+
+    @classmethod
+    def of(cls, d: Document) -> ArticleOut:
+        return cls(
+            slug=d.slug,
+            title=d.title,
+            sections=[ArticleSection(heading=heading, text=text) for heading, text in d.sections],
+            sources=[ArticleSource(label=s.label, url=s.url) for s in d.sources],
+        )
 
 
 class SearchHit(BaseModel):

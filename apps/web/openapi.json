@@ -128,18 +128,47 @@
      "clinic"
     ],
     "summary": "Treatments",
+    "description": "The whole catalog, with one clinic's own prices when you name it.",
     "operationId": "treatments_api_treatments_get",
+    "parameters": [
+     {
+      "name": "clinic",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Clinic"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {
+         "type": "array",
          "items": {
           "$ref": "#/components/schemas/TreatmentOut"
          },
-         "type": "array",
          "title": "Response Treatments Api Treatments Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -926,6 +955,31 @@
     }
    }
   },
+  "/api/knowledge/articles": {
+   "get": {
+    "tags": [
+     "knowledge"
+    ],
+    "summary": "The library that answers are drawn from",
+    "operationId": "articles_api_knowledge_articles_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ArticleOut"
+         },
+         "type": "array",
+         "title": "Response Articles Api Knowledge Articles Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/knowledge/search": {
    "get": {
     "tags": [
@@ -987,6 +1041,84 @@
  },
  "components": {
   "schemas": {
+   "ArticleOut": {
+    "properties": {
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/ArticleSection"
+      },
+      "type": "array",
+      "title": "Sections"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/ArticleSource"
+      },
+      "type": "array",
+      "title": "Sources"
+     }
+    },
+    "type": "object",
+    "required": [
+     "slug",
+     "title",
+     "sections",
+     "sources"
+    ],
+    "title": "ArticleOut"
+   },
+   "ArticleSection": {
+    "properties": {
+     "heading": {
+      "type": "string",
+      "title": "Heading"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "Markdown."
+     }
+    },
+    "type": "object",
+    "required": [
+     "heading",
+     "text"
+    ],
+    "title": "ArticleSection"
+   },
+   "ArticleSource": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label",
+     "url"
+    ],
+    "title": "ArticleSource"
+   },
    "Body_create_scan_api_scans_post": {
     "properties": {
      "image": {
@@ -1999,6 +2131,47 @@
      "duration": {
       "type": "string",
       "title": "Duration"
+     },
+     "addresses": {
+      "items": {
+       "$ref": "#/components/schemas/Category"
+      },
+      "type": "array",
+      "title": "Addresses",
+      "description": "The kinds of finding this treatment is for."
+     },
+     "requires_exam": {
+      "type": "boolean",
+      "title": "Requires Exam",
+      "description": "A dentist has to look first; never chosen from a photo."
+     },
+     "article": {
+      "type": "string",
+      "title": "Article",
+      "description": "Slug of the knowledge article about it."
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low",
+      "description": "Lowest price per unit at the clinic asked for, in its currency."
+     },
+     "high": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
      }
     },
     "type": "object",
@@ -2006,7 +2179,10 @@
      "code",
      "name",
      "unit",
-     "duration"
+     "duration",
+     "addresses",
+     "requires_exam",
+     "article"
     ],
     "title": "TreatmentOut"
    },

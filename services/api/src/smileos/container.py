@@ -20,7 +20,7 @@ from smileos.core.logging import log
 from smileos.core.security import TokenVerifier
 from smileos.db.session import DbUsageRecorder, make_engine, make_sessionmaker
 from smileos.llm.client import ChatModel, OpenAICompatChatModel
-from smileos.rag.documents import chunk_document, load_documents
+from smileos.rag.documents import Document, chunk_document, load_documents
 from smileos.rag.models import Embedder, FastEmbedEmbedder, FastEmbedReranker, Reranker
 from smileos.rag.retriever import HybridRetriever
 from smileos.rag.store import ChunkStore, PgChunkStore
@@ -37,6 +37,7 @@ class Container:
     store: ChunkStore
     retriever: HybridRetriever
     catalog: Catalog
+    articles: list[Document]
     objects: ObjectStore
     verifier: TokenVerifier
     care_plan_graph: Any
@@ -77,6 +78,7 @@ class Container:
                     store=store,
                     retriever=retriever,
                     catalog=catalog,
+                    articles=load_documents(settings.knowledge_dir / "articles"),
                     objects=LocalObjectStore(settings.data_dir / "objects"),
                     verifier=TokenVerifier(settings),
                     care_plan_graph=graph,
@@ -86,9 +88,8 @@ class Container:
 
 
 async def ingest_knowledge(container: Container) -> int:
-    docs = load_documents(container.settings.knowledge_dir / "articles")
-    chunks = [c for d in docs for c in chunk_document(d)]
+    chunks = [c for d in container.articles for c in chunk_document(d)]
     embeddings = container.embedder.embed_documents([c.contextual_text for c in chunks])
     await container.store.replace_all(chunks, embeddings)
-    log.info("knowledge_ingested", documents=len(docs), chunks=len(chunks))
+    log.info("knowledge_ingested", documents=len(container.articles), chunks=len(chunks))
     return len(chunks)

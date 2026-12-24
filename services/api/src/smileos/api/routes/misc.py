@@ -38,11 +38,17 @@ async def clinics(c: ContainerDep) -> list[ClinicOut]:
 
 
 @router.get("/api/treatments", response_model=list[TreatmentOut], tags=["clinic"])
-async def treatments(c: ContainerDep, response: Response) -> list[TreatmentOut]:
+async def treatments(c: ContainerDep, response: Response, clinic: str | None = None) -> list[TreatmentOut]:
+    """The whole catalog, with one clinic's own prices when you name it."""
+    if clinic and clinic not in c.catalog.clinics:
+        raise NotFound()
+    prices = c.catalog.clinics[clinic].prices if clinic else {}
     response.headers["Cache-Control"] = "public, max-age=3600"
-    return [
-        TreatmentOut(code=t.code, name=t.name, unit=t.unit, duration=t.duration) for t in c.catalog.treatments.values()
-    ]
+    out = []
+    for t in c.catalog.treatments.values():
+        low, high = prices.get(t.code, (None, None))
+        out.append(TreatmentOut(**t.model_dump(exclude={"kb"}), article=t.kb, low=low, high=high))
+    return out
 
 
 @router.get("/api/public/share/{token}", response_model=SharedScanOut, tags=["public"])
