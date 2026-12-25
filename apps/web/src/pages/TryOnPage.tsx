@@ -9,7 +9,6 @@ import { Looking, Mirror } from "@/components/tryon/Mirror";
 import { borrow, meet, open, type Opening, type Person, type Trouble } from "@/components/tryon/person";
 import { Start } from "@/components/tryon/Start";
 import { useWay } from "@/components/tryon/way";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, EXAMPLE } from "@/lib/api";
 import { clearStage, setStage } from "@/stage/store";
@@ -17,8 +16,6 @@ import "@/components/tryon/tryon.css";
 
 type Step =
   | { name: "start"; trouble?: Trouble }
-  /** While we look for the smile, the person answers one question. */
-  | { name: "ask"; photo: Opening; person: Promise<Person | Trouble> }
   | { name: "look"; photo?: Opening }
   | { name: "dentist" }
   | { name: "mirror"; person: Person; own: boolean };
@@ -65,7 +62,8 @@ export default function TryOnPage() {
             trouble={step.trouble}
             onPhoto={(file) => {
               const photo = open(file);
-              setStep({ name: "ask", photo, person: meet(photo) });
+              setStep({ name: "look", photo });
+              void show(meet(photo), true);
             }}
             onBorrow={(name) => {
               if (name === "urgent") return setStep({ name: "dentist" });
@@ -73,28 +71,6 @@ export default function TryOnPage() {
               void show(borrow(name as "gap"), false);
             }}
           />
-        </div>
-      );
-    case "ask":
-      return (
-        <div className="roomy">
-          <Looking photo={step.photo} />
-          <Gummy as="h1" lines={["One question", "before we start"]} className="verdict" />
-          <p className="part-lead">Is anything in your mouth sore, swollen or bleeding, or has a patch or a lump been there for two weeks?</p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Button
-              size="lg"
-              onClick={() => {
-                void show(step.person, true);
-                setStep({ name: "look", photo: step.photo });
-              }}
-            >
-              No, all fine
-            </Button>
-            <Button size="lg" variant="secondary" onClick={() => setStep({ name: "dentist" })}>
-              Yes
-            </Button>
-          </div>
         </div>
       );
     case "look":

@@ -24,9 +24,9 @@ function scanWith(observations: Observation[], over: Partial<Scan> = {}): Scan {
 afterEach(clearStage);
 
 describe("Verdict", () => {
-  it("counts the notes when nothing is urgent", () => {
+  it("starts with what stood out most", () => {
     render(<Verdict scan={scanWith([seen({}), seen({ category: "spacing" })])} />);
-    expect(screen.getByRole("heading", { level: 1, name: /Nothing urgent spotted, two notes/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Discoloration, and one more note" })).toBeInTheDocument();
     expect(screen.getByText(/not a diagnosis/)).toBeInTheDocument();
   });
 
@@ -68,13 +68,13 @@ describe("NoteList", () => {
   it("says that something was measured, not how sure a model is", () => {
     const canine = seen({ category: "misalignment", confidence: 0.9, location: "upper right canine (13)", teeth: [13], measured: true });
     render(<NoteList notes={toNotes(scanWith([canine]).findings)} observations={[canine]} />);
-    expect(screen.getByRole("button", { name: /Misalignment/ })).toHaveTextContent("measured");
+    expect(screen.getByRole("button", { name: /Crooked teeth/ })).toHaveTextContent("measured");
     expect(screen.queryByText(/% sure/)).not.toBeInTheDocument();
   });
 
   it("says so when the tooth map has no place for a note", () => {
     render(<NoteList notes={toNotes({ ...scanWith(observations).findings })} observations={observations} />);
-    const tongue = screen.getByRole("button", { name: /Soft-tissue change/ });
+    const tongue = screen.getByRole("button", { name: /A spot to show a dentist/ });
     expect(tongue).toBeDisabled();
     expect(tongue).toHaveTextContent("not on the tooth map");
   });
@@ -92,7 +92,7 @@ describe("ScoreCard", () => {
     });
     render(<ScoreCard scan={scan} notes={toNotes(scan.findings)} />);
     expect(screen.getByText("Note 1, discoloration: 12 off")).toBeInTheDocument();
-    expect(screen.getByText("Note 2, crowding: 10 off")).toBeInTheDocument();
+    expect(screen.getByText("Note 2, crowded teeth: 10 off")).toBeInTheDocument();
     expect(screen.getAllByText("Full marks")).toHaveLength(3);
   });
 });

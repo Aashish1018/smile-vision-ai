@@ -8,16 +8,16 @@ export const unstopped = (text: string) => text.replace(/^([^.]*)\.$/, "$1");
 
 export const CATEGORY_LABEL: Record<Observation["category"], string> = {
   discoloration: "Discoloration",
-  misalignment: "Misalignment",
-  crowding: "Crowding",
-  spacing: "Gap",
+  misalignment: "Crooked teeth",
+  crowding: "Crowded teeth",
+  spacing: "A gap",
   chipped_or_worn: "Chipped or worn",
   missing_tooth: "Missing tooth",
   gum_inflammation: "Red or puffy gums",
   gum_recession: "Gum recession",
   plaque_or_calculus: "Plaque or tartar",
   visible_decay: "Possible decay",
-  soft_tissue_lesion: "Soft-tissue change",
+  soft_tissue_lesion: "A spot to show a dentist",
 };
 
 export const SCORE_LABEL: Record<Exclude<keyof Scores, "overall">, string> = {

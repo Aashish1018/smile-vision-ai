@@ -18,7 +18,7 @@
     "name": "Comprehensive dental examination",
     "unit": "visit",
     "duration": "1 visit",
-    "addresses": [],
+    "addresses": {},
     "requires_exam": false,
     "phase": 0,
     "article": "prevention-and-aftercare",
@@ -30,9 +30,13 @@
     "name": "In-person soft-tissue examination / specialist referral",
     "unit": "visit",
     "duration": "as soon as possible",
-    "addresses": [
-     "soft_tissue_lesion"
-    ],
+    "addresses": {
+     "soft_tissue_lesion": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 0,
     "article": "mouth-cancer-warning-signs",
@@ -44,11 +48,23 @@
     "name": "Professional cleaning (scale and polish)",
     "unit": "visit",
     "duration": "1 visit",
-    "addresses": [
-     "plaque_or_calculus",
-     "discoloration",
-     "gum_inflammation"
-    ],
+    "addresses": {
+     "plaque_or_calculus": [
+      "mild",
+      "moderate",
+      "marked"
+     ],
+     "discoloration": [
+      "mild",
+      "moderate",
+      "marked"
+     ],
+     "gum_inflammation": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": false,
     "phase": 1,
     "article": "professional-cleaning",
@@ -60,11 +76,18 @@
     "name": "Deep cleaning (scaling and root planing)",
     "unit": "quadrant",
     "duration": "2-4 visits",
-    "addresses": [
-     "gum_inflammation",
-     "gum_recession",
-     "plaque_or_calculus"
-    ],
+    "addresses": {
+     "gum_inflammation": [
+      "moderate",
+      "marked"
+     ],
+     "gum_recession": [
+      "marked"
+     ],
+     "plaque_or_calculus": [
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 1,
     "article": "gum-disease",
@@ -76,9 +99,13 @@
     "name": "Tooth-coloured filling",
     "unit": "tooth",
     "duration": "1 visit",
-    "addresses": [
-     "visible_decay"
-    ],
+    "addresses": {
+     "visible_decay": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 2,
     "article": "fillings-and-tooth-decay",
@@ -90,9 +117,11 @@
     "name": "Root canal treatment",
     "unit": "tooth",
     "duration": "1-3 visits",
-    "addresses": [
-     "visible_decay"
-    ],
+    "addresses": {
+     "visible_decay": [
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 2,
     "article": "root-canal-treatment",
@@ -104,9 +133,13 @@
     "name": "Dentist-supervised home whitening",
     "unit": "course",
     "duration": "2-4 weeks",
-    "addresses": [
-     "discoloration"
-    ],
+    "addresses": {
+     "discoloration": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": false,
     "phase": 4,
     "article": "teeth-whitening",
@@ -118,9 +151,13 @@
     "name": "In-office whitening",
     "unit": "course",
     "duration": "1-2 visits",
-    "addresses": [
-     "discoloration"
-    ],
+    "addresses": {
+     "discoloration": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": false,
     "phase": 4,
     "article": "teeth-whitening",
@@ -132,11 +169,16 @@
     "name": "Composite bonding",
     "unit": "tooth",
     "duration": "1 visit",
-    "addresses": [
-     "chipped_or_worn",
-     "spacing",
-     "discoloration"
-    ],
+    "addresses": {
+     "chipped_or_worn": [
+      "mild",
+      "moderate"
+     ],
+     "spacing": [
+      "mild",
+      "moderate"
+     ]
+    },
     "requires_exam": false,
     "phase": 5,
     "article": "dental-bonding",
@@ -148,11 +190,21 @@
     "name": "Clear aligners",
     "unit": "course",
     "duration": "6-18 months",
-    "addresses": [
-     "misalignment",
-     "crowding",
-     "spacing"
-    ],
+    "addresses": {
+     "misalignment": [
+      "mild",
+      "moderate"
+     ],
+     "crowding": [
+      "mild",
+      "moderate"
+     ],
+     "spacing": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": false,
     "phase": 3,
     "article": "clear-aligners",
@@ -164,11 +216,23 @@
     "name": "Fixed braces",
     "unit": "course",
     "duration": "12-24 months",
-    "addresses": [
-     "misalignment",
-     "crowding",
-     "spacing"
-    ],
+    "addresses": {
+     "misalignment": [
+      "mild",
+      "moderate",
+      "marked"
+     ],
+     "crowding": [
+      "mild",
+      "moderate",
+      "marked"
+     ],
+     "spacing": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": false,
     "phase": 3,
     "article": "braces",
@@ -180,12 +244,22 @@
     "name": "Porcelain veneer",
     "unit": "tooth",
     "duration": "2-3 visits over 2-4 weeks",
-    "addresses": [
-     "discoloration",
-     "chipped_or_worn",
-     "spacing",
-     "misalignment"
-    ],
+    "addresses": {
+     "discoloration": [
+      "marked"
+     ],
+     "chipped_or_worn": [
+      "moderate",
+      "marked"
+     ],
+     "spacing": [
+      "mild",
+      "moderate"
+     ],
+     "misalignment": [
+      "mild"
+     ]
+    },
     "requires_exam": false,
     "phase": 5,
     "article": "porcelain-veneers",
@@ -197,10 +271,14 @@
     "name": "Crown",
     "unit": "tooth",
     "duration": "2 visits",
-    "addresses": [
-     "chipped_or_worn",
-     "visible_decay"
-    ],
+    "addresses": {
+     "chipped_or_worn": [
+      "marked"
+     ],
+     "visible_decay": [
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 5,
     "article": "dental-crowns",
@@ -212,9 +290,13 @@
     "name": "Bridge (per unit)",
     "unit": "tooth",
     "duration": "2 visits",
-    "addresses": [
-     "missing_tooth"
-    ],
+    "addresses": {
+     "missing_tooth": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 5,
     "article": "dental-implants",
@@ -226,9 +308,13 @@
     "name": "Implant with crown",
     "unit": "tooth",
     "duration": "3-6 months",
-    "addresses": [
-     "missing_tooth"
-    ],
+    "addresses": {
+     "missing_tooth": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 5,
     "article": "dental-implants",
@@ -242,7 +328,7 @@
     "name": "Comprehensive dental examination",
     "unit": "visit",
     "duration": "1 visit",
-    "addresses": [],
+    "addresses": {},
     "requires_exam": false,
     "phase": 0,
     "article": "prevention-and-aftercare",
@@ -254,9 +340,13 @@
     "name": "In-person soft-tissue examination / specialist referral",
     "unit": "visit",
     "duration": "as soon as possible",
-    "addresses": [
-     "soft_tissue_lesion"
-    ],
+    "addresses": {
+     "soft_tissue_lesion": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 0,
     "article": "mouth-cancer-warning-signs",
@@ -268,11 +358,23 @@
     "name": "Professional cleaning (scale and polish)",
     "unit": "visit",
     "duration": "1 visit",
-    "addresses": [
-     "plaque_or_calculus",
-     "discoloration",
-     "gum_inflammation"
-    ],
+    "addresses": {
+     "plaque_or_calculus": [
+      "mild",
+      "moderate",
+      "marked"
+     ],
+     "discoloration": [
+      "mild",
+      "moderate",
+      "marked"
+     ],
+     "gum_inflammation": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": false,
     "phase": 1,
     "article": "professional-cleaning",
@@ -284,11 +386,18 @@
     "name": "Deep cleaning (scaling and root planing)",
     "unit": "quadrant",
     "duration": "2-4 visits",
-    "addresses": [
-     "gum_inflammation",
-     "gum_recession",
-     "plaque_or_calculus"
-    ],
+    "addresses": {
+     "gum_inflammation": [
+      "moderate",
+      "marked"
+     ],
+     "gum_recession": [
+      "marked"
+     ],
+     "plaque_or_calculus": [
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 1,
     "article": "gum-disease",
@@ -300,9 +409,13 @@
     "name": "Tooth-coloured filling",
     "unit": "tooth",
     "duration": "1 visit",
-    "addresses": [
-     "visible_decay"
-    ],
+    "addresses": {
+     "visible_decay": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 2,
     "article": "fillings-and-tooth-decay",
@@ -314,9 +427,11 @@
     "name": "Root canal treatment",
     "unit": "tooth",
     "duration": "1-3 visits",
-    "addresses": [
-     "visible_decay"
-    ],
+    "addresses": {
+     "visible_decay": [
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 2,
     "article": "root-canal-treatment",
@@ -328,9 +443,13 @@
     "name": "Dentist-supervised home whitening",
     "unit": "course",
     "duration": "2-4 weeks",
-    "addresses": [
-     "discoloration"
-    ],
+    "addresses": {
+     "discoloration": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": false,
     "phase": 4,
     "article": "teeth-whitening",
@@ -342,9 +461,13 @@
     "name": "In-office whitening",
     "unit": "course",
     "duration": "1-2 visits",
-    "addresses": [
-     "discoloration"
-    ],
+    "addresses": {
+     "discoloration": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": false,
     "phase": 4,
     "article": "teeth-whitening",
@@ -356,11 +479,16 @@
     "name": "Composite bonding",
     "unit": "tooth",
     "duration": "1 visit",
-    "addresses": [
-     "chipped_or_worn",
-     "spacing",
-     "discoloration"
-    ],
+    "addresses": {
+     "chipped_or_worn": [
+      "mild",
+      "moderate"
+     ],
+     "spacing": [
+      "mild",
+      "moderate"
+     ]
+    },
     "requires_exam": false,
     "phase": 5,
     "article": "dental-bonding",
@@ -372,11 +500,21 @@
     "name": "Clear aligners",
     "unit": "course",
     "duration": "6-18 months",
-    "addresses": [
-     "misalignment",
-     "crowding",
-     "spacing"
-    ],
+    "addresses": {
+     "misalignment": [
+      "mild",
+      "moderate"
+     ],
+     "crowding": [
+      "mild",
+      "moderate"
+     ],
+     "spacing": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": false,
     "phase": 3,
     "article": "clear-aligners",
@@ -388,11 +526,23 @@
     "name": "Fixed braces",
     "unit": "course",
     "duration": "12-24 months",
-    "addresses": [
-     "misalignment",
-     "crowding",
-     "spacing"
-    ],
+    "addresses": {
+     "misalignment": [
+      "mild",
+      "moderate",
+      "marked"
+     ],
+     "crowding": [
+      "mild",
+      "moderate",
+      "marked"
+     ],
+     "spacing": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": false,
     "phase": 3,
     "article": "braces",
@@ -404,12 +554,22 @@
     "name": "Porcelain veneer",
     "unit": "tooth",
     "duration": "2-3 visits over 2-4 weeks",
-    "addresses": [
-     "discoloration",
-     "chipped_or_worn",
-     "spacing",
-     "misalignment"
-    ],
+    "addresses": {
+     "discoloration": [
+      "marked"
+     ],
+     "chipped_or_worn": [
+      "moderate",
+      "marked"
+     ],
+     "spacing": [
+      "mild",
+      "moderate"
+     ],
+     "misalignment": [
+      "mild"
+     ]
+    },
     "requires_exam": false,
     "phase": 5,
     "article": "porcelain-veneers",
@@ -421,10 +581,14 @@
     "name": "Crown",
     "unit": "tooth",
     "duration": "2 visits",
-    "addresses": [
-     "chipped_or_worn",
-     "visible_decay"
-    ],
+    "addresses": {
+     "chipped_or_worn": [
+      "marked"
+     ],
+     "visible_decay": [
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 5,
     "article": "dental-crowns",
@@ -436,9 +600,13 @@
     "name": "Bridge (per unit)",
     "unit": "tooth",
     "duration": "2 visits",
-    "addresses": [
-     "missing_tooth"
-    ],
+    "addresses": {
+     "missing_tooth": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 5,
     "article": "dental-implants",
@@ -450,9 +618,13 @@
     "name": "Implant with crown",
     "unit": "tooth",
     "duration": "3-6 months",
-    "addresses": [
-     "missing_tooth"
-    ],
+    "addresses": {
+     "missing_tooth": [
+      "mild",
+      "moderate",
+      "marked"
+     ]
+    },
     "requires_exam": true,
     "phase": 5,
     "article": "dental-implants",
@@ -1151,7 +1323,7 @@
  ],
  "checks": {
   "ran_on": "2026-12-25",
-  "cases": 59,
+  "cases": 62,
   "results": [
    {
     "metric": "retrieval.hybrid_rerank.recall@5",
@@ -1333,7 +1505,7 @@
         "quantity": 1,
         "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
         "citations": [
-         4
+         3
         ]
        },
        {
@@ -1341,7 +1513,7 @@
         "quantity": 1,
         "rationale": "Rebuilds the missing corner, matched to the new shade.",
         "citations": [
-         5
+         4
         ]
        }
       ],
@@ -1349,17 +1521,9 @@
        {
         "code": "WHITEN_OFFICE",
         "quantity": 1,
-        "rationale": "The same change in one or two visits.",
+        "rationale": "For the colour: An even yellow tint, darker between the teeth and along the gum.",
         "citations": [
-         4
-        ]
-       },
-       {
-        "code": "VENEER",
-        "quantity": 1,
-        "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
-        "citations": [
-         7
+         3
         ]
        }
       ],
@@ -1426,14 +1590,6 @@
       },
       {
        "n": 3,
-       "chunk_id": "gum-disease#who-it-suits",
-       "title": "Gum disease (gingivitis and periodontitis)",
-       "heading": "Who it suits",
-       "text": "Treatment is recommended for anyone with bleeding, swollen or receding gums. Smokers and people with diabetes are at higher risk. Gum health should be stabilised **before** orthodontics, whitening or veneers.",
-       "url": "https://www.nhs.uk/conditions/gum-disease/"
-      },
-      {
-       "n": 4,
        "chunk_id": "teeth-whitening#who-it-suits",
        "title": "Teeth whitening",
        "heading": "Who it suits",
@@ -1441,7 +1597,7 @@
        "url": "https://www.nhs.uk/conditions/teeth-whitening/"
       },
       {
-       "n": 5,
+       "n": 4,
        "chunk_id": "dental-bonding#who-it-suits",
        "title": "Composite bonding",
        "heading": "Who it suits",
@@ -1449,15 +1605,7 @@
        "url": "https://www.mouthhealthy.org/"
       },
       {
-       "n": 6,
-       "chunk_id": "dental-crowns#who-it-suits",
-       "title": "Dental crowns",
-       "heading": "Who it suits",
-       "text": "Teeth that are heavily filled, cracked, badly broken or worn, teeth after root canal treatment (especially back teeth), and as the visible part of a dental implant. For purely cosmetic changes on otherwise healthy front teeth, more conservative options such as bonding or veneers are usually considered first.",
-       "url": "https://www.nhs.uk/conditions/dental-treatments/"
-      },
-      {
-       "n": 7,
+       "n": 5,
        "chunk_id": "porcelain-veneers#who-it-suits",
        "title": "Porcelain veneers",
        "heading": "Who it suits",
@@ -1465,7 +1613,7 @@
        "url": "https://www.mouthhealthy.org/"
       },
       {
-       "n": 8,
+       "n": 6,
        "chunk_id": "tooth-discoloration-causes#intrinsic-discolouration",
        "title": "Why teeth change colour",
        "heading": "Intrinsic discolouration",
@@ -1473,7 +1621,7 @@
        "url": "https://www.mouthhealthy.org/"
       },
       {
-       "n": 9,
+       "n": 7,
        "chunk_id": "professional-cleaning#what-it-is",
        "title": "Professional cleaning (scale and polish)",
        "heading": "What it is",
@@ -1481,20 +1629,12 @@
        "url": "https://www.nhs.uk/conditions/dental-treatments/"
       },
       {
-       "n": 10,
+       "n": 8,
        "chunk_id": "porcelain-veneers#risks-and-side-effects",
        "title": "Porcelain veneers",
        "heading": "Risks and side effects",
        "text": "Short-term sensitivity, the possibility of chipping or debonding, and the irreversibility of enamel removal. A night guard may be advised for grinders.",
        "url": "https://www.mouthhealthy.org/"
-      },
-      {
-       "n": 11,
-       "chunk_id": "gum-disease#what-it-is",
-       "title": "Gum disease (gingivitis and periodontitis)",
-       "heading": "What it is",
-       "text": "**Gingivitis** is inflammation of the gums caused by plaque: red, puffy gums that may bleed when brushing. It is reversible. **Periodontitis** is more advanced: the supporting bone and attachment are lost, gums recede, pockets form, and teeth can loosen. Only a dentist can stage gum disease, using probing and X-rays.",
-       "url": "https://www.nhs.uk/conditions/gum-disease/"
       }
      ],
      "path": [
@@ -1535,7 +1675,7 @@
         "quantity": 1,
         "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
         "citations": [
-         4
+         3
         ]
        },
        {
@@ -1543,7 +1683,7 @@
         "quantity": 1,
         "rationale": "Rebuilds the missing corner, matched to the new shade.",
         "citations": [
-         5
+         4
         ]
        }
       ],
@@ -1551,17 +1691,9 @@
        {
         "code": "WHITEN_OFFICE",
         "quantity": 1,
-        "rationale": "The same change in one or two visits.",
+        "rationale": "For the colour: An even yellow tint, darker between the teeth and along the gum.",
         "citations": [
-         4
-        ]
-       },
-       {
-        "code": "VENEER",
-        "quantity": 1,
-        "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
-        "citations": [
-         7
+         3
         ]
        }
       ],
@@ -1628,14 +1760,6 @@
       },
       {
        "n": 3,
-       "chunk_id": "gum-disease#who-it-suits",
-       "title": "Gum disease (gingivitis and periodontitis)",
-       "heading": "Who it suits",
-       "text": "Treatment is recommended for anyone with bleeding, swollen or receding gums. Smokers and people with diabetes are at higher risk. Gum health should be stabilised **before** orthodontics, whitening or veneers.",
-       "url": "https://www.nhs.uk/conditions/gum-disease/"
-      },
-      {
-       "n": 4,
        "chunk_id": "teeth-whitening#who-it-suits",
        "title": "Teeth whitening",
        "heading": "Who it suits",
@@ -1643,7 +1767,7 @@
        "url": "https://www.nhs.uk/conditions/teeth-whitening/"
       },
       {
-       "n": 5,
+       "n": 4,
        "chunk_id": "dental-bonding#who-it-suits",
        "title": "Composite bonding",
        "heading": "Who it suits",
@@ -1651,15 +1775,7 @@
        "url": "https://www.mouthhealthy.org/"
       },
       {
-       "n": 6,
-       "chunk_id": "dental-crowns#who-it-suits",
-       "title": "Dental crowns",
-       "heading": "Who it suits",
-       "text": "Teeth that are heavily filled, cracked, badly broken or worn, teeth after root canal treatment (especially back teeth), and as the visible part of a dental implant. For purely cosmetic changes on otherwise healthy front teeth, more conservative options such as bonding or veneers are usually considered first.",
-       "url": "https://www.nhs.uk/conditions/dental-treatments/"
-      },
-      {
-       "n": 7,
+       "n": 5,
        "chunk_id": "porcelain-veneers#who-it-suits",
        "title": "Porcelain veneers",
        "heading": "Who it suits",
@@ -1667,7 +1783,7 @@
        "url": "https://www.mouthhealthy.org/"
       },
       {
-       "n": 8,
+       "n": 6,
        "chunk_id": "tooth-discoloration-causes#intrinsic-discolouration",
        "title": "Why teeth change colour",
        "heading": "Intrinsic discolouration",
@@ -1675,7 +1791,7 @@
        "url": "https://www.mouthhealthy.org/"
       },
       {
-       "n": 9,
+       "n": 7,
        "chunk_id": "professional-cleaning#what-it-is",
        "title": "Professional cleaning (scale and polish)",
        "heading": "What it is",
@@ -1683,20 +1799,12 @@
        "url": "https://www.nhs.uk/conditions/dental-treatments/"
       },
       {
-       "n": 10,
+       "n": 8,
        "chunk_id": "porcelain-veneers#risks-and-side-effects",
        "title": "Porcelain veneers",
        "heading": "Risks and side effects",
        "text": "Short-term sensitivity, the possibility of chipping or debonding, and the irreversibility of enamel removal. A night guard may be advised for grinders.",
        "url": "https://www.mouthhealthy.org/"
-      },
-      {
-       "n": 11,
-       "chunk_id": "gum-disease#what-it-is",
-       "title": "Gum disease (gingivitis and periodontitis)",
-       "heading": "What it is",
-       "text": "**Gingivitis** is inflammation of the gums caused by plaque: red, puffy gums that may bleed when brushing. It is reversible. **Periodontitis** is more advanced: the supporting bone and attachment are lost, gums recede, pockets form, and teeth can loosen. Only a dentist can stage gum disease, using probing and X-rays.",
-       "url": "https://www.nhs.uk/conditions/gum-disease/"
       }
      ],
      "path": [
@@ -1821,32 +1929,15 @@
         ]
        },
        {
-        "code": "ALIGNERS",
-        "quantity": 1,
-        "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
-        "citations": [
-         3
-        ]
-       }
-      ],
-      "alternatives": [
-       {
         "code": "BRACES",
         "quantity": 1,
-        "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+        "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
         "citations": [
          4
         ]
-       },
-       {
-        "code": "BONDING",
-        "quantity": 2,
-        "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
-        "citations": [
-         5
-        ]
        }
       ],
+      "alternatives": [],
       "patient_summary": "Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
      },
      "estimate": {
@@ -1862,16 +1953,16 @@
         "high": 1000
        },
        {
-        "code": "ALIGNERS",
-        "name": "Clear aligners",
+        "code": "BRACES",
+        "name": "Fixed braces",
         "quantity": 1,
         "unit": "course",
-        "low": 60000,
-        "high": 145000
+        "low": 30000,
+        "high": 96000
        }
       ],
-      "total_low": 60500,
-      "total_high": 146000,
+      "total_low": 30500,
+      "total_high": 97000,
       "unpriced": [],
       "note": "Indicative range for planning only. The clinic confirms the final price after examination."
      },
@@ -1983,32 +2074,15 @@
         ]
        },
        {
-        "code": "ALIGNERS",
-        "quantity": 1,
-        "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
-        "citations": [
-         3
-        ]
-       }
-      ],
-      "alternatives": [
-       {
         "code": "BRACES",
         "quantity": 1,
-        "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+        "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
         "citations": [
          4
         ]
-       },
-       {
-        "code": "BONDING",
-        "quantity": 2,
-        "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
-        "citations": [
-         5
-        ]
        }
       ],
+      "alternatives": [],
       "patient_summary": "Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
      },
      "estimate": {
@@ -2024,16 +2098,16 @@
         "high": 1500
        },
        {
-        "code": "ALIGNERS",
-        "name": "Clear aligners",
+        "code": "BRACES",
+        "name": "Fixed braces",
         "quantity": 1,
         "unit": "course",
         "low": 75000,
-        "high": 250000
+        "high": 120000
        }
       ],
       "total_low": 76000,
-      "total_high": 251500,
+      "total_high": 121500,
       "unpriced": [],
       "note": "Indicative range for planning only. The clinic confirms the final price after examination."
      },
@@ -2145,9 +2219,9 @@
       {
        "category": "visible_decay",
        "location": "upper left lateral incisor and canine near the gum line",
-       "severity": "moderate",
-       "confidence": 0.78,
-       "evidence": "Two dark brown spots close to the gum.",
+       "severity": "marked",
+       "confidence": 0.86,
+       "evidence": "Two big dark brown spots close to the gum, where the tooth looks eaten away.",
        "measured": false,
        "teeth": [
         22,
@@ -2191,7 +2265,7 @@
     "triage": {
      "level": "see_dentist",
      "reasons": [
-      "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+      "What looks like deep decay (upper left lateral incisor and canine near the gum line) should be treated first."
      ]
     },
     "teeth": null,
@@ -2210,14 +2284,14 @@
        {
         "code": "EXAM",
         "quantity": 1,
-        "rationale": "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work.",
+        "rationale": "What looks like deep decay (upper left lateral incisor and canine near the gum line) should be treated first.",
         "citations": [
          1
         ]
        }
       ],
       "alternatives": [],
-      "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+      "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. What looks like deep decay (upper left lateral incisor and canine near the gum line) should be treated first."
      },
      "estimate": null,
      "evidence": [
@@ -2247,14 +2321,14 @@
        {
         "code": "EXAM",
         "quantity": 1,
-        "rationale": "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work.",
+        "rationale": "What looks like deep decay (upper left lateral incisor and canine near the gum line) should be treated first.",
         "citations": [
          1
         ]
        }
       ],
       "alternatives": [],
-      "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+      "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. What looks like deep decay (upper left lateral incisor and canine near the gum line) should be treated first."
      },
      "estimate": null,
      "evidence": [

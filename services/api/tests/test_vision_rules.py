@@ -2,6 +2,7 @@
 
 import pytest
 
+from smileos.vision.schemas import Severity
 from smileos.vision.scoring import WEIGHTS, deductions, score_findings
 from smileos.vision.triage import TriageLevel, triage
 
@@ -46,10 +47,36 @@ def test_poor_photo_is_not_scored(findings_factory):
     assert triage(findings_factory(quality="poor")).level == TriageLevel.RETAKE
 
 
-def test_soft_tissue_lesion_escalates_even_at_low_confidence(findings_factory):
-    result = triage(findings_factory(("soft_tissue_lesion", "mild", 0.35)))
-    assert result.level == TriageLevel.SEE_DENTIST
-    assert "examined in person" in result.reasons[0]
+@pytest.mark.parametrize("category", ["soft_tissue_lesion", "visible_decay", "gum_inflammation"])
+def test_only_an_extreme_case_comes_before_everything_else(findings_factory, category):
+    assert triage(findings_factory((category, "marked", 0.8))).level == TriageLevel.SEE_DENTIST
+    for severity, confidence in (("marked", 0.6), ("moderate", 0.95), ("mild", 0.95)):
+        assert triage(findings_factory((category, severity, confidence))).level == TriageLevel.ROUTINE
+
+
+def test_a_spot_that_a_small_model_made_up_hides_nothing(findings_factory):
+    """What a local model really said about a healthy lip. It used to hide every treatment, price and preview."""
+    findings = findings_factory(("soft_tissue_lesion", "mild", 0.6), ("gum_recession", "mild", 0.7))
+    findings.observations[0].location = "Inner aspect of the lower lip"
+    findings.observations[0].evidence = "There is a small area that appears slightly different in color."
+    assert triage(findings).level == TriageLevel.ROUTINE
+    assert score_findings(findings)
+
+
+def test_the_same_thing_in_several_places_is_one_note(findings_factory):
+    findings = findings_factory(*[("plaque_or_calculus", "moderate", 0.9)] * 3, ("discoloration", "mild", 0.8))
+    places = ("upper right teeth", "upper left teeth", "upper right teeth", "upper front teeth")
+    for o, place in zip(findings.observations, places, strict=True):
+        o.location = place
+    findings.observations[1].severity = Severity.MARKED
+    plaque, colour = findings.seen().observations
+    assert (plaque.severity, plaque.location) == ("marked", "upper left teeth, upper right teeth")
+    assert {16, 26} <= set(plaque.teeth) and colour.category == "discoloration"
+
+
+def test_a_guess_is_not_a_note(findings_factory):
+    findings = findings_factory(("soft_tissue_lesion", "marked", 0.4), ("discoloration", "mild", 0.5)).seen()
+    assert [o.category for o in findings.observations] == ["discoloration"]
 
 
 @pytest.mark.parametrize(
@@ -68,12 +95,6 @@ def test_an_observation_that_nothing_was_seen_is_not_a_note(findings_factory, lo
     seen = findings.seen()
     assert [o.category for o in seen.observations] == ["discoloration"]
     assert triage(seen).level == TriageLevel.ROUTINE
-
-
-def test_low_confidence_mild_decay_stays_routine(findings_factory):
-    assert triage(findings_factory(("visible_decay", "mild", 0.9))).level == TriageLevel.ROUTINE
-    assert triage(findings_factory(("visible_decay", "moderate", 0.3))).level == TriageLevel.ROUTINE
-    assert triage(findings_factory(("visible_decay", "moderate", 0.6))).level == TriageLevel.SEE_DENTIST
 
 
 def test_cosmetic_findings_are_routine(findings_factory):

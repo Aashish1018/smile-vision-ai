@@ -44,12 +44,12 @@ async def create_scan(
 
 
 async def look_again(c: Container, principal: Principal, scan_id: uuid.UUID, on_stage: StageCallback) -> Scan:
-    """For a scan that ended without the model. The photo and what was measured on it are still there."""
+    """The same photo once more. It's still there, and so is what was measured on it."""
     scan = await get_scan(c, principal, scan_id)
     if scan.owner_id != principal.sub:
         raise NotFound()
-    if not scan.unseen:
-        raise Conflict("This photo has already been looked at.")
+    if scan.plan is not None:
+        raise Conflict("There's already a plan for this photo, so please start a new scan.")
     measured = Measured.model_validate(scan.teeth) if scan.teeth else None
     return await _screen(c, scan, await c.objects.get(scan.original_key), measured, on_stage)
 

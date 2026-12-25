@@ -6,6 +6,7 @@ import { Grow } from "@/components/Grow";
 import { Evidence } from "@/components/scan/Evidence";
 import { NoteList } from "@/components/scan/NoteList";
 import { toNotes } from "@/components/scan/notes";
+import { fits } from "@/components/solutions/options";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useKeys } from "@/hooks/useKeys";
@@ -148,7 +149,7 @@ export function Case({ scan, clinic, treatments, onBusy, onDone }: {
           menu={menuFor(scan, treatments)}
           currency={serious ? null : clinic.currency}
           onChange={setDraft}
-          noteFor={(t) => notes.find((_, i) => t?.addresses.includes(observations[i].category))?.n ?? null}
+          noteFor={(t) => notes.find((_, i) => t && fits(t, observations[i]))?.n ?? null}
         />
 
         <div className="case-words">

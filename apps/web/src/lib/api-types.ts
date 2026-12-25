@@ -933,9 +933,11 @@ export interface components {
             duration: string;
             /**
              * Addresses
-             * @description The kinds of finding this treatment is for.
+             * @description The kinds of finding this treatment is for, and how serious each may be for it to fit.
              */
-            addresses: components["schemas"]["Category"][];
+            addresses: {
+                [key: string]: components["schemas"]["Severity"][];
+            };
             /**
              * Requires Exam
              * @description A dentist has to look first; never chosen from a photo.

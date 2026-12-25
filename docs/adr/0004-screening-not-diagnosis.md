@@ -1,6 +1,6 @@
 # 4. Screening, not diagnosis
 
-**Status:** accepted
+**Status:** accepted. The threshold for escalation is replaced by [ADR 7](0007-only-extreme-cases-come-first.md).
 
 ## Context
 The original idea included "oral tumor detection". A consumer photo plus a general-purpose vision model cannot

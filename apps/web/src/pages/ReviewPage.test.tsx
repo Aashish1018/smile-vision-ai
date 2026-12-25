@@ -8,7 +8,7 @@ import ReviewPage from "./ReviewPage";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const treatment = (code: string, name: string, phase: number, unit: string, low: number, addresses: string[] = []) => ({
-  code, name, phase, unit, addresses, low, high: low * 2, article: "a", duration: "1 visit", requires_exam: false,
+  code, name, phase, unit, addresses: Object.fromEntries(addresses.map((c) => [c, ["mild", "moderate", "marked"]])), low, high: low * 2, article: "a", duration: "1 visit", requires_exam: false,
 });
 const TREATMENTS = [
   treatment("EXAM", "Dental examination", 0, "visit", 500),

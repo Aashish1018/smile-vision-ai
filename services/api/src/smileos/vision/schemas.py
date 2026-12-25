@@ -19,7 +19,9 @@ from smileos.vision.teeth import teeth_at
 
 EVIDENCE_MAX = 240
 SUMMARY_MAX = 600
+LOCATION_MAX = 120
 OBSERVATIONS_MAX = 12
+MIN_CONFIDENCE = 0.5  # below that a model is guessing, and a guess isn't worth anybody's worry
 
 # Small models fill in what they don't see: a "soft_tissue_lesion" at "None observed", because of "No visible sores,
 # patches, or lumps". It only counts as nothing if the place is no place and the evidence says no more than "no".
@@ -51,6 +53,10 @@ class Severity(StrEnum):
     MILD = "mild"
     MODERATE = "moderate"
     MARKED = "marked"
+
+    @property
+    def rank(self) -> int:
+        return list(Severity).index(self)
 
 
 class ImageQuality(StrEnum):
@@ -91,6 +97,19 @@ class Observation(BaseModel):
         return bool(nothing) and not _BUT.search(self.evidence)
 
 
+def _joined(observations: list[Observation]) -> list[Observation]:
+    """The same thing in several places is one note: plaque isn't four problems because the mouth has four corners."""
+    notes: dict[Category, Observation] = {}
+    for o in sorted(observations, key=lambda o: -o.severity.rank):
+        first = notes.setdefault(o.category, o)
+        if first is not o and o.location.lower() not in first.location.lower():
+            both = f"{first.location}, {o.location}"
+            if len(both) <= LOCATION_MAX:
+                notes[o.category] = first.model_copy(update={"location": both})
+    order = [o.category for o in observations]
+    return sorted(notes.values(), key=lambda o: order.index(o.category))
+
+
 class Findings(BaseModel):
     image_quality: ImageQuality
     quality_issues: list[str] = Field(default_factory=list, description="e.g. 'blurry', 'teeth not visible'.")
@@ -99,9 +118,13 @@ class Findings(BaseModel):
     summary: str = Field(max_length=SUMMARY_MAX, description="Two or three neutral, plain-language sentences.")
 
     def seen(self) -> Findings:
-        """What a model told us, without the observations that only say that nothing was seen. In doubt, one stays."""
-        told = [o.model_copy(update={"measured": False}) for o in self.observations if not o.says_nothing_was_seen()]
-        return self.model_copy(update={"observations": told})
+        """What a model told us, without its guesses and without what only says that nothing was seen."""
+        told = [
+            o.model_copy(update={"measured": False})
+            for o in self.observations
+            if o.confidence >= MIN_CONFIDENCE and not o.says_nothing_was_seen()
+        ]
+        return self.model_copy(update={"observations": _joined(told)})
 
     def in_screening_language(self) -> Findings:
         """A copy whose model-written text never states a diagnosis. Run it before anything reads the findings."""
@@ -121,11 +144,21 @@ class Findings(BaseModel):
             }
         )
 
-    def describe(self, min_confidence: float = 0.0) -> str:
+    def worst(self) -> dict[Category, Observation]:
+        """The most serious observation of every kind, in the order in which the kinds were noticed."""
+        worst: dict[Category, Observation] = {}
+        for o in self.observations:
+            if o.confidence >= MIN_CONFIDENCE and (
+                o.category not in worst or o.severity.rank > worst[o.category].severity.rank
+            ):
+                worst[o.category] = o
+        return worst
+
+    def describe(self) -> str:
         """One line per observation, for prompts. Never includes the patient's identity."""
         lines = [
             f"- {o.category.value} ({o.severity.value}, {o.how_sure()}) at {o.location}: {o.evidence}"
             for o in self.observations
-            if o.confidence >= min_confidence
+            if o.confidence >= MIN_CONFIDENCE
         ]
         return "\n".join(lines) or "- No notable observations."

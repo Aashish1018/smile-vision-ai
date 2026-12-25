@@ -90,7 +90,7 @@ describe("ScansPage", () => {
     expect(within(list).getAllByRole("link")).toHaveLength(3);
     fireEvent.focus(within(list).getAllByRole("link")[2]);
     expect(actOf(useStage.getState())).toBe("map");
-    expect(notesOf(useStage.getState())[0]).toMatchObject({ title: "Gap", teeth: [11, 21] });
+    expect(notesOf(useStage.getState())[0]).toMatchObject({ title: "A gap", teeth: [11, 21] });
     fireEvent.pointerLeave(list);
     expect(actOf(useStage.getState())).toBe("chart");
 

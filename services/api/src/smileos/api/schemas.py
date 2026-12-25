@@ -14,7 +14,7 @@ from smileos.db.models import CarePlan, Scan
 from smileos.guardrails.safety import screening_text
 from smileos.rag.documents import Document
 from smileos.vision.measured import Measured
-from smileos.vision.schemas import Category, Findings
+from smileos.vision.schemas import Category, Findings, Severity
 from smileos.vision.scoring import Deduction, Scores, deductions
 from smileos.vision.triage import Triage
 
@@ -156,7 +156,9 @@ class TreatmentOut(BaseModel):
     name: str
     unit: str
     duration: str
-    addresses: list[Category] = Field(description="The kinds of finding this treatment is for.")
+    addresses: dict[Category, list[Severity]] = Field(
+        description="The kinds of finding this treatment is for, and how serious each may be for it to fit."
+    )
     requires_exam: bool = Field(description="A dentist has to look first; never chosen from a photo.")
     phase: int = Field(description="Where it belongs in a plan: 0 is checks, then in clinical order.")
     article: str = Field(description="Slug of the knowledge article about it.")

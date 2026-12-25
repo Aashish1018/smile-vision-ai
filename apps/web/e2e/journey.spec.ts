@@ -40,7 +40,7 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   // Everything that could help with these notes, at this clinic's prices. The jaw acts out the one you press.
   const scanUrl = page.url();
   await page.getByRole("link", { name: "See every option" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Two notes, six ways to help" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Two notes, four ways to help" })).toBeVisible();
   const whitening = page.getByRole("button", { name: /In-office whitening/ });
   await expect(whitening).toContainText("In your draft plan");
   await expect(whitening).toContainText("₹");

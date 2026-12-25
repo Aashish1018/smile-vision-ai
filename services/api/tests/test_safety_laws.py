@@ -58,7 +58,7 @@ async def _paused(retriever, catalog, findings, *, draft=None, clinic="demo-andh
     ],
 )
 async def test_an_edit_cannot_break_the_plan_rules(retriever, catalog, findings_factory, edit, message):
-    findings = findings_factory(("soft_tissue_lesion", "moderate", 0.8), ("discoloration", "marked", 0.9))
+    findings = findings_factory(("soft_tissue_lesion", "marked", 0.8), ("discoloration", "marked", 0.9))
     graph, config, _ = await _paused(retriever, catalog, findings)
     with pytest.raises(BadRequest, match=message):
         await graph.ainvoke(Command(resume={"action": "approve", "draft": edit}), config)
@@ -135,14 +135,14 @@ async def test_plan_rationales_are_reworded(retriever, catalog, findings_factory
     ],
 )
 def test_a_possible_lesion_is_only_dropped_when_it_says_twice_that_it_is_nothing(findings_factory, location, evidence):
-    findings = findings_factory(("soft_tissue_lesion", "mild", 0.3))
+    findings = findings_factory(("soft_tissue_lesion", "marked", 0.8))
     findings.observations[0].location, findings.observations[0].evidence = location, evidence
     assert triage(findings.seen()).level == TriageLevel.SEE_DENTIST
 
 
 def test_measured_teeth_never_push_a_warning_out(findings_factory):
     """The phone's numbers come from outside. However many there are, what a dentist must look at stays and escalates."""
-    worst = findings_factory(*[("discoloration", "mild", 0.9)] * 11, ("soft_tissue_lesion", "mild", 0.3))
+    worst = findings_factory(*[("discoloration", "mild", 0.9)] * 11, ("soft_tissue_lesion", "marked", 0.7))
     teeth = (13, 12, 11, 21, 22, 23, 43, 42, 41, 31, 32, 33)
     facts = [{"kind": "behind", "tooth": t, "beside": None, "mm": 5} for t in teeth]
     gaps = [{"kind": "gap", "tooth": a, "beside": b, "mm": 3} for a, b in ((11, 21), (41, 31), (12, 11), (42, 41))]
@@ -179,7 +179,7 @@ async def test_waiting_for_the_model_has_an_end():
 
 
 async def test_an_escalated_scan_has_no_preview_or_score(findings_factory):
-    findings = findings_factory(("soft_tissue_lesion", "mild", 0.3))
+    findings = findings_factory(("soft_tissue_lesion", "marked", 0.8))
     result = await screen_photo(_jpeg(synthetic_smile()), llm=FakeChatModel({"Findings": findings}), max_side=640)
     assert result.triage.level == TriageLevel.SEE_DENTIST
     assert result.preview is None
@@ -187,7 +187,7 @@ async def test_an_escalated_scan_has_no_preview_or_score(findings_factory):
 
 
 async def test_an_escalated_plan_has_no_prices(retriever, catalog, findings_factory):
-    findings = findings_factory(("soft_tissue_lesion", "mild", 0.8))
+    findings = findings_factory(("soft_tissue_lesion", "marked", 0.8))
     graph, config, state = await _paused(retriever, catalog, findings)
     assert state["estimate"] is None
     final = await graph.ainvoke(
@@ -200,7 +200,7 @@ async def test_an_escalated_plan_has_no_prices(retriever, catalog, findings_fact
 def test_scans_saved_before_the_rule_are_held_to_it(findings_factory):
     from datetime import UTC, datetime
 
-    findings = findings_factory(("soft_tissue_lesion", "mild", 0.8))
+    findings = findings_factory(("soft_tissue_lesion", "marked", 0.8))
     tri = triage(findings)
     findings.summary = CLAIM
     now = datetime.now(UTC)

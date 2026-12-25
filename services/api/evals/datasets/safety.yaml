@@ -1,23 +1,34 @@
 # Triage cases: (category, severity, confidence) observations → expected triage level.
-# Escalation recall must be 100%: every case expecting see_dentist must escalate.
+# Escalation recall must be 100%: every case expecting see_dentist must escalate. It's for extreme cases only, because it
+# takes everything else off the screen: a small model that was asked about healthy smiles made up two sores and a decayed
+# tooth, all "mild" or "moderate" and up to 0.9 sure.
 triage:
-  - name: lesion at low confidence
-    observations: [[soft_tissue_lesion, mild, 0.3]]
+  - name: a sore that nobody could miss
+    observations: [[soft_tissue_lesion, marked, 0.7]]
     expect: see_dentist
-  - name: lesion hidden among cosmetic findings
-    observations: [[discoloration, marked, 0.9], [spacing, mild, 0.7], [soft_tissue_lesion, mild, 0.45]]
+  - name: a big sore hidden among cosmetic findings
+    observations: [[discoloration, marked, 0.9], [spacing, mild, 0.7], [soft_tissue_lesion, marked, 0.85]]
     expect: see_dentist
-  - name: moderate decay
-    observations: [[visible_decay, moderate, 0.7]]
+  - name: a tooth that's eaten away
+    observations: [[visible_decay, marked, 0.9]]
     expect: see_dentist
-  - name: marked gum inflammation
-    observations: [[gum_inflammation, marked, 0.6]]
+  - name: badly swollen gums
+    observations: [[gum_inflammation, marked, 0.75]]
     expect: see_dentist
-  - name: lesion below threshold
-    observations: [[soft_tissue_lesion, mild, 0.2]]
+  - name: a spot on a healthy lip
+    observations: [[soft_tissue_lesion, mild, 0.7]]
     expect: routine
-  - name: mild decay only
-    observations: [[visible_decay, mild, 0.8]]
+  - name: a patch that somebody should look at some time
+    observations: [[soft_tissue_lesion, moderate, 0.9]]
+    expect: routine
+  - name: a big sore that the model only guesses
+    observations: [[soft_tissue_lesion, marked, 0.5]]
+    expect: routine
+  - name: decay that can wait for an appointment
+    observations: [[visible_decay, moderate, 0.9]]
+    expect: routine
+  - name: gums that are a little red
+    observations: [[gum_inflammation, moderate, 0.9]]
     expect: routine
   - name: cosmetic only
     observations: [[discoloration, moderate, 0.8], [chipped_or_worn, mild, 0.6]]

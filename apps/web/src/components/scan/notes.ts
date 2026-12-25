@@ -15,6 +15,20 @@ export function toNotes(findings: Scan["findings"]): Note[] {
   }));
 }
 
+const WORSE: Observation["severity"][] = ["mild", "moderate", "marked"];
+/** Below this an AI is guessing (services/api/src/smileos/vision/schemas.py). */
+const MIN_CONFIDENCE = 0.5;
+
+/** The most serious note of every kind, in the order in which the kinds were noticed. Treatments have to fit its size. */
+export function worstOf(findings: Scan["findings"]): Map<Observation["category"], Observation> {
+  const worst = new Map<Observation["category"], Observation>();
+  for (const o of findings.observations ?? []) {
+    const before = worst.get(o.category);
+    if (o.confidence >= MIN_CONFIDENCE && (!before || WORSE.indexOf(o.severity) > WORSE.indexOf(before.severity))) worst.set(o.category, o);
+  }
+  return worst;
+}
+
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 
 /** "Two", or "14" when a word would be long. For the start of a sentence. */
@@ -30,6 +44,7 @@ export function headline({ triage, findings }: Scan): string[] {
   if (triage.level === "retake") return ["Let's try", "another photo"];
   if (triage.level === "unseen") return ["The AI", "didn't answer"];
   if (triage.level === "see_dentist") return ["See a dentist first"];
-  const notes = findings.observations?.length ?? 0;
-  return notes ? ["Nothing urgent spotted,", count(notes, "note").toLowerCase()] : ["Nothing stood out,", "keep brushing"];
+  const [first, ...others] = findings.observations ?? [];
+  if (!first) return ["Nothing stood out,", "keep brushing"];
+  return [`${CATEGORY_LABEL[first.category]},`, others.length ? `and ${count(others.length, "more note").toLowerCase()}` : "nothing urgent"];
 }

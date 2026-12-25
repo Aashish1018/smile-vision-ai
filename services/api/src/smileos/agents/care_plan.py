@@ -9,7 +9,8 @@
 what a search finds on the observations. Only `draft` uses the LLM. Everything clinically load-bearing is deterministic
 code the model can't override: triage gating, allowed treatment codes, citation checks, clinical sequencing (stabilise →
 restore → align → whiten → cosmetic), least-invasive pruning and costs.
-`validate` sends the draft back to `draft` with concrete errors, up to `MAX_DRAFTS` attempts.
+`validate` sends the draft back to `draft` with concrete errors, up to `MAX_DRAFTS` attempts. `by_rule` adds whatever
+was noticed and the draft forgot. It also writes the whole plan when the model doesn't answer.
 `review` pauses the graph until a dentist approves, edits or rejects the plan. An edit is held to
 the same rules as a draft by `check_edit`. An escalated plan carries no prices.
 """
@@ -17,7 +18,7 @@ the same rules as a draft by `check_edit`. An escalated plan carries no prices.
 from __future__ import annotations
 
 import operator
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from itertools import chain, zip_longest
 from typing import Annotated, Any, Literal, TypedDict
@@ -27,23 +28,24 @@ from langgraph.types import interrupt
 from pydantic import BaseModel, Field
 
 from smileos.agents.catalog import Catalog, Treatment
-from smileos.core.errors import BadRequest
+from smileos.core.errors import BadRequest, ModelUnavailable
+from smileos.core.logging import log
 from smileos.guardrails.safety import screening_text
 from smileos.llm.client import ChatModel
 from smileos.rag.documents import Chunk
 from smileos.rag.retriever import HybridRetriever
-from smileos.vision.schemas import Category, Findings
+from smileos.vision.schemas import Category, Findings, Observation
 from smileos.vision.triage import Triage, TriageLevel
 
 PLAN_PROMPT_VERSION = "care-plan-v4"
 MAX_DRAFTS = 2
-MIN_CONFIDENCE = 0.4
 MAX_FOUND = 4  # passages on the observations, on top of one for every treatment
 RATIONALE_MAX = 300
 PATIENT_SUMMARY_MAX = 900
 
 # Clinical sequencing: disease control before cosmetics; whitening before bonding/veneers so
 # restorations can be shade-matched to the final tooth colour.
+STEPS_MAX = 6
 PHASE: dict[str, int] = {
     "EXAM": 0, "SPECIALIST_REFERRAL": 0,
     "CLEAN": 1, "SRP": 1,
@@ -72,7 +74,7 @@ class PlanStep(BaseModel):
 
 
 class PlanDraft(BaseModel):
-    steps: list[PlanStep] = Field(min_length=1, max_length=6)
+    steps: list[PlanStep] = Field(min_length=1, max_length=STEPS_MAX)
     alternatives: list[PlanStep] = Field(default_factory=list, max_length=3)
     patient_summary: str = Field(
         max_length=PATIENT_SUMMARY_MAX, description="Plain-language explanation for the patient."
@@ -127,12 +129,8 @@ def gentlest_first(catalog: Catalog) -> list[Treatment]:
     return sorted(catalog.treatments.values(), key=lambda t: (rank.get(t.code, -1), PHASE.get(t.code, 9)))
 
 
-def _observed(findings: Findings) -> set[Category]:
-    return {o.category for o in findings.observations if o.confidence >= MIN_CONFIDENCE}
-
-
 def prune_redundant(
-    steps: list[PlanStep], catalog: Catalog, observed: set[Category]
+    steps: list[PlanStep], catalog: Catalog, noticed: Mapping[Category, Observation]
 ) -> tuple[list[PlanStep], list[PlanStep]]:
     """Least-invasive set cover over the observed findings. Returns (kept, moved_to_alternatives)."""
     rank = {code: i for i, code in enumerate(INVASIVENESS)}
@@ -141,17 +139,27 @@ def prune_redundant(
         if step.code in NEVER_PRUNED:
             kept.append(step)
             continue
-        adds = (set(catalog.treatments[step.code].addresses) & observed) - covered
+        adds = _helps(step, catalog, noticed) - covered
         if adds:
             covered |= adds
             kept.append(step)
         else:
             moved.append(step)
+    # Something stronger may be needed anyway, and then it does a gentler one's work too: braces also close the gap.
+    for step in [s for s in kept if s.code not in NEVER_PRUNED]:
+        others = [_helps(s, catalog, noticed) for s in kept if s is not step and s.code not in NEVER_PRUNED]
+        if _helps(step, catalog, noticed) <= set().union(*others):
+            kept.remove(step)
+            moved.append(step)
     return kept, moved
 
 
+def _helps(step: PlanStep, catalog: Catalog, noticed: Mapping[Category, Observation]) -> set[Category]:
+    return catalog.treatments[step.code].helps_with(noticed)
+
+
 def _allowed_codes(catalog: Catalog, findings: Findings) -> list[str]:
-    codes = {"EXAM", "CLEAN"} | {t.code for t in catalog.for_categories(_observed(findings))}
+    codes = {"EXAM", "CLEAN"} | {t.code for t in catalog.helping_with(findings.worst())}
     codes.discard("SPECIALIST_REFERRAL")  # only the escalation path refers
     return sorted(codes, key=lambda c: (PHASE.get(c, 9), c))
 
@@ -160,6 +168,68 @@ def _exam_step(valid_refs: set[int]) -> PlanStep:
     return PlanStep(
         code="EXAM", quantity=1, rationale="Confirm screening findings in person.", citations=[min(valid_refs)]
     )
+
+
+_THING: dict[Category, str] = {
+    Category.DISCOLORATION: "the colour",
+    Category.MISALIGNMENT: "teeth that are out of line",
+    Category.CROWDING: "teeth that are out of line",
+    Category.SPACING: "the gap",
+    Category.CHIPPED_OR_WORN: "the chipped or worn tooth",
+    Category.MISSING_TOOTH: "the missing tooth",
+    Category.GUM_INFLAMMATION: "the gums",
+    Category.GUM_RECESSION: "the gums",
+    Category.PLAQUE_OR_CALCULUS: "plaque and tartar",
+    Category.VISIBLE_DECAY: "the dark spot",
+}
+
+
+def _settle(
+    steps: Iterable[PlanStep], others: Iterable[PlanStep], catalog: Catalog, noticed: Mapping[Category, Observation]
+) -> tuple[list[PlanStep], list[PlanStep]]:
+    """The plan and what's offered next to it. Nothing twice, in clinical order, and no more than one plan can hold.
+
+    An alternative does the whole job of a step. What didn't fit into the plan is offered too: health goes first."""
+    kept, moved = prune_redundant(list(steps), catalog, noticed)
+    ordered = sorted(kept, key=lambda s: PHASE.get(s.code, 9))
+    plan, later = ordered[:STEPS_MAX], ordered[STEPS_MAX:]
+    jobs = [job for s in plan if (job := _helps(s, catalog, noticed))]
+    instead = [s for s in [*moved, *others] if any(job <= _helps(s, catalog, noticed) for job in jobs)]
+    codes = {s.code for s in plan}
+    return plan, list({s.code: s for s in [*later, *instead] if s.code not in codes}.values())[:3]
+
+
+def by_rule(findings: Findings, catalog: Catalog, evidence: list[dict[str, Any]]) -> PlanDraft:
+    """The plan that the rules alone would make: for everything that was noticed, what stops it from getting worse and
+    the gentlest treatment of the right size. The next gentlest is the alternative."""
+    source = {e["chunk_id"]: e["n"] for e in evidence}
+    noticed = findings.worst()
+    steps: dict[str, PlanStep] = {}
+    others: dict[str, PlanStep] = {}
+
+    def add(to: dict[str, PlanStep], t: Treatment, why: str, quantity: int = 1) -> None:
+        step = PlanStep(code=t.code, quantity=quantity, rationale=why[:RATIONALE_MAX], citations=[source[t.source_id]])
+        to.setdefault(t.code, step)
+
+    for category, o in noticed.items():
+        fitting = [t for t in gentlest_first(catalog) if t.helps_with({category: o}) and t.source_id in source]
+        care = [t for t in fitting if t.code in NEVER_PRUNED][:1]
+        looks = [t for t in fitting if t.code in INVASIVENESS]
+        for chosen, treatments in ((steps, [*care, *looks[:1]]), (others, looks[1:2])):
+            for t in treatments:
+                add(
+                    chosen, t, f"For {_THING[category]}: {o.evidence}", max(1, len(o.teeth)) if t.unit == "tooth" else 1
+                )
+    if not steps:
+        add(steps, catalog.treatments["CLEAN"], "Keeps healthy teeth that way.")
+
+    plan, beside = _settle(steps.values(), others.values(), catalog, noticed)
+    said = ["It starts with a check-up, where a dentist looks at what this photo can't show."]
+    for step in plan:
+        name = catalog.treatments[step.code].name
+        things = dict.fromkeys(_THING[c] for c in noticed if c in _helps(step, catalog, noticed))
+        said.append(f"For {' and '.join(things) or 'teeth that stay healthy'} there's {name[:1].lower()}{name[1:]}.")
+    return PlanDraft(steps=plan, alternatives=beside, patient_summary=" ".join(said)[:PATIENT_SUMMARY_MAX])
 
 
 def check_edit(
@@ -253,7 +323,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         menu = {c.id: c for c in await passages_on(_allowed_codes(catalog, findings))}
         # Where in the mouth it is doesn't help the search: the library sorts by problem, not by tooth.
         queries = [
-            f"what causes {category.value.replace('_', ' ')} and what helps" for category in sorted(_observed(findings))
+            f"what causes {category.value.replace('_', ' ')} and what helps" for category in sorted(findings.worst())
         ] or ["everyday prevention and professional cleaning"]  # healthy smile: maintenance guidance
         hits = [await deps.retriever.retrieve(q, k=3) for q in queries]
         ranked = [h.chunk for h in chain.from_iterable(zip_longest(*hits)) if h]  # the best on each finding first
@@ -265,17 +335,21 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         findings = Findings.model_validate(state["findings"])
         allowed = _allowed_codes(catalog, findings)
         menu = "\n".join(f"- {c}: {catalog.treatments[c].name} (per {catalog.treatments[c].unit})" for c in allowed)
-        observations = findings.describe(MIN_CONFIDENCE)
+        observations = findings.describe()
         evidence = "\n\n".join(f"[{e['n']}] {e['title']} › {e['heading']}\n{e['text']}" for e in state["evidence"])
         user = f"Observations:\n{observations}\n\nAllowed treatment codes:\n{menu}\n\nEvidence:\n{evidence}"
         if state.get("errors"):
             user += "\n\nYour previous draft was rejected for these reasons; fix them:\n" + "\n".join(
                 f"- {e}" for e in state["errors"]
             )
-        result = await deps.llm.structured(
-            operation="care_plan.draft", system=DRAFT_SYSTEM, user=user, schema=PlanDraft
-        )
-        return {"path": ["draft"], "draft": result.model_dump(), "attempts": state.get("attempts", 0) + 1}
+        try:
+            plan = await deps.llm.structured(
+                operation="care_plan.draft", system=DRAFT_SYSTEM, user=user, schema=PlanDraft
+            )
+        except ModelUnavailable as exc:
+            log.warning("planned_by_rule", error=str(exc))
+            plan = by_rule(findings, catalog, state["evidence"])
+        return {"path": ["draft"], "draft": plan.model_dump(), "attempts": state.get("attempts", 0) + 1}
 
     def validate(state: CarePlanState) -> CarePlanState:
         findings = Findings.model_validate(state["findings"])
@@ -299,20 +373,28 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
                     kept.append(s)
             return kept
 
-        kept, redundant = prune_redundant(_clean(plan.steps, "Plan"), catalog, _observed(findings))
-        plan.steps = sorted(kept, key=lambda s: PHASE.get(s.code, 9))
-        plan.alternatives = [
-            a
-            for a in [*redundant, *_clean(plan.alternatives, "Alternative")]
-            if a.code not in {s.code for s in plan.steps}
-        ][:3]
-        if not any(s.code == "EXAM" for s in plan.steps):
-            plan.steps.insert(0, _exam_step(valid_refs))
-        plan = plan.in_screening_language()
+        noticed = findings.worst()
+        kept = _clean(plan.steps, "Plan")
+        others = _clean(plan.alternatives, "Alternative")
 
         # Ask for a redraft only if the errors removed every real treatment step.
-        retry = len(plan.steps) <= 1 and errors and state.get("attempts", 0) < MAX_DRAFTS
-        return {"path": ["validate"], "draft": plan.model_dump(), "errors": errors if retry else []}
+        if not any(s.code != "EXAM" for s in kept) and errors and state.get("attempts", 0) < MAX_DRAFTS:
+            return {"path": ["validate"], "draft": plan.model_dump(), "errors": errors}
+
+        # What was noticed has to be in the plan, whether the model thought of it or not.
+        ours = by_rule(findings, catalog, state["evidence"])
+        if all(s.code == "EXAM" for s in kept):
+            kept = list(ours.steps)
+        for step in ours.steps:
+            # A cleaning helps the colour a little, but it isn't what somebody who wants whiter teeth came for.
+            alike = [s for s in kept if (s.code in NEVER_PRUNED) == (step.code in NEVER_PRUNED)]
+            helped = set().union(*(_helps(s, catalog, noticed) for s in alike))
+            if step.code not in {s.code for s in kept} and _helps(step, catalog, noticed) - helped:
+                kept.append(step)
+        if not any(s.code == "EXAM" for s in kept):
+            kept.append(_exam_step(valid_refs))
+        plan.steps, plan.alternatives = _settle(kept, [*others, *ours.alternatives], catalog, noticed)
+        return {"path": ["validate"], "draft": plan.in_screening_language().model_dump(), "errors": []}
 
     def after_validate(state: CarePlanState) -> Literal["draft", "estimate"]:
         return "draft" if state.get("errors") else "estimate"

@@ -1,6 +1,6 @@
 {
   "ran_on": "2026-12-25",
-  "cases": 59,
+  "cases": 62,
   "results": [
     {
       "metric": "retrieval.hybrid_rerank.recall@5",

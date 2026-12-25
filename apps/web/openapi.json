@@ -2486,12 +2486,18 @@
       "title": "Duration"
      },
      "addresses": {
-      "items": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/components/schemas/Severity"
+       },
+       "type": "array"
+      },
+      "propertyNames": {
        "$ref": "#/components/schemas/Category"
       },
-      "type": "array",
+      "type": "object",
       "title": "Addresses",
-      "description": "The kinds of finding this treatment is for."
+      "description": "The kinds of finding this treatment is for, and how serious each may be for it to fit."
      },
      "requires_exam": {
       "type": "boolean",

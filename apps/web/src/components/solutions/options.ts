@@ -1,4 +1,4 @@
-import { count, toNotes } from "@/components/scan/notes";
+import { count, toNotes, worstOf } from "@/components/scan/notes";
 import type { Note } from "@/stage/store";
 import type { Observation, Scan, Treatment } from "@/lib/api";
 import { CATEGORY_LABEL, formatMoney } from "@/lib/labels";
@@ -29,6 +29,10 @@ const AIMS: { key: string; title: string; codes: string[] }[] = [
   { key: "gap", title: "A gap filled", codes: ["BRIDGE", "IMPLANT"] },
 ];
 
+/** Is this treatment for that, and the right size for it? */
+export const fits = (treatment: Treatment, { category, severity }: Pick<Observation, "category" | "severity">) =>
+  treatment.addresses[category]?.includes(severity) ?? false;
+
 /** The part of a name that fits on one line: no brackets, no second name after a slash. */
 const short = (name: string) => name.replace(/\s*\(.*?\)|\s*\/.*$/g, "");
 
@@ -57,9 +61,8 @@ function byAim(treatments: Treatment[]): Group[] {
  * (services/api/src/smileos/agents/care_plan.py, `escalate`). Everything else is `rest`: on hold until then.
  */
 export function sortOut(treatments: Treatment[], scan?: Scan): { groups: Group[]; rest: Group[] } {
-  const seen = new Map<Observation["category"], Note[]>();
   const notes = scan ? toNotes(scan.findings) : [];
-  scan?.findings.observations?.forEach(({ category }, i) => seen.set(category, [...(seen.get(category) ?? []), notes[i]]));
+  const seen = scan ? worstOf(scan.findings) : new Map<Observation["category"], Observation>();
   // Seeing a specialist is only for a change that was noticed. Nobody else needs that worry.
   const offered = treatments.filter((t) => t.code !== "SPECIALIST_REFERRAL" || seen.has("soft_tissue_lesion"));
 
@@ -67,7 +70,15 @@ export function sortOut(treatments: Treatment[], scan?: Scan): { groups: Group[]
     const visit = (t: Treatment) => ["EXAM", "SPECIALIST_REFERRAL"].includes(t.code);
     return { groups: group("first", "First of all", offered.filter(visit)), rest: byAim(offered.filter((t) => !visit(t))) };
   }
-  const groups = [...seen].flatMap(([category, about]) => group(category, CATEGORY_LABEL[category], offered.filter((t) => t.addresses.includes(category)), about));
+  // Only what's the right size: nobody needs a deep cleaning for a little plaque, or veneers for badly crowded teeth.
+  const groups = [...seen].flatMap(([category, { severity }]) =>
+    group(
+      category,
+      CATEGORY_LABEL[category],
+      offered.filter((t) => fits(t, { category, severity })),
+      notes.filter((_, i) => scan!.findings.observations![i].category === category),
+    ),
+  );
   if (!groups.length) return { groups: byAim(offered), rest: [] };
   const shown = codesOf(groups);
   return { groups, rest: group("rest", "Everything else", offered.filter((t) => !shown.has(t.code))) };

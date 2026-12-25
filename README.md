@@ -38,10 +38,11 @@ answer is worse than no answer**. So the core design rule is:
 | Concern | Who decides | Where |
 |---|---|---|
 | What's visible in the photo | Vision LLM (structured output, confidence per finding) | `vision/` |
-| Whether to escalate to an in-person exam | **Rules**, with a low threshold for possible lesions | `vision/triage.py` |
-| Which treatments may be proposed | **Closed catalog**, filtered by findings | `agents/catalog.py` |
+| Whether a visit comes before everything else | **Rules**, for extreme cases only ([why](docs/adr/0007-only-extreme-cases-come-first.md)) | `vision/triage.py` |
+| Which treatments may be proposed | **Closed catalog**, filtered by what was noticed and how serious it is | `agents/catalog.py` |
+| That nothing noticed is forgotten | **Rules** add it to the plan, and write the whole plan if no model answers | `agents/care_plan.py` |
 | Treatment order (stabilise → restore → align → whiten → cosmetic) | **Code** | `agents/care_plan.py` |
-| Two treatments for the same problem | **Least-invasive set cover**; the extra one becomes an alternative | `agents/care_plan.py` |
+| Two treatments for the same problem | **Least-invasive set cover**; one that does the whole job of another becomes its alternative | `agents/care_plan.py` |
 | Every plan step is backed by a source | **Validator**; uncited steps are dropped or sent back for a redraft | `agents/care_plan.py` |
 | Cost | **Clinic price sheet**, never the model; an unlisted price is shown as unknown | `knowledge/catalog.yaml` |
 | Final say | **The dentist** (graph interrupt + resume) | `services/plans.py` |
@@ -92,7 +93,7 @@ flowchart LR
 stateDiagram-v2
   [*] --> gate
   gate --> retake: poor photo
-  gate --> escalate: possible lesion / decay
+  gate --> escalate: extreme cases only
   gate --> retrieve: routine
   retrieve --> draft: evidence
   draft --> validate
@@ -245,7 +246,8 @@ docs/                  ROADMAP.md (where this is going) · landing-page.md · ad
   needs a face from the front with teeth showing. The lower teeth stay as they are, and it can't mend a chip or fill a
   gap where a tooth is missing. Where it can't tell the teeth apart, it says so and moves nothing.
 - **Findings are only as good as the vision model.** Small local models miss subtle issues; that's why
-  everything is framed as screening, with low escalation thresholds and dentist review.
+  everything is framed as screening, and a dentist reviews every plan. A real sore that a model calls mild is a note on the
+  list and stops nobody.
 - **The knowledge base is a curated set of summaries** written for this project, citing NHS, NIDCR, ADA, AAO and
   AAP pages. It is not a clinical guideline corpus.
 - The rate limiter is in-process (single replica). Swap in Redis to run several replicas.
