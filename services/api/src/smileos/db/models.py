@@ -48,6 +48,11 @@ class Scan(Base):
     share_token: Mapped[str | None] = mapped_column(String(64), unique=True)
     shared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    @property
+    def escalated(self) -> bool:
+        """Needs an in-person look first, so no scores, previews or prices are shown."""
+        return self.triage.get("level") == "see_dentist"
+
     plan: Mapped[CarePlan | None] = relationship(back_populates="scan", cascade="all, delete-orphan", uselist=False)
 
 

@@ -16,7 +16,7 @@ the stub-backed demo.
 ---
 
 > **Where this is going:** SmileOS is being reimagined as the lifelong record of one mouth. This README describes
-> what runs today. See [the plan](docs/ROADMAP.md), including the known gaps it closes first, and the
+> what runs today. See [the plan](docs/ROADMAP.md), the safety gaps it has already closed, and the
 > [clickable prototype](docs/prototype/index.html).
 
 ## Why it's built this way
@@ -35,7 +35,7 @@ answer is worse than no answer**. So the core design rule is:
 | Treatment order (stabilise → restore → align → whiten → cosmetic) | **Code** | `agents/care_plan.py` |
 | Two treatments for the same problem | **Least-invasive set cover**; the extra one becomes an alternative | `agents/care_plan.py` |
 | Every plan step is backed by a source | **Validator**; uncited steps are dropped or sent back for a redraft | `agents/care_plan.py` |
-| Cost | **Clinic price sheet**, never the model | `knowledge/catalog.yaml` |
+| Cost | **Clinic price sheet**, never the model; an unlisted price is shown as unknown | `knowledge/catalog.yaml` |
 | Final say | **The dentist** (graph interrupt + resume) | `services/plans.py` |
 | Diagnostic wording ("you have…") | **Guardrail** rewrites it to screening language | `guardrails/safety.py` |
 
@@ -101,12 +101,12 @@ stateDiagram-v2
 - **LLMOps.** Eval harness with CI gates, OpenTelemetry spans with GenAI attributes, per-call usage records
   (latency, tokens, schema-repair rate), and an in-app metrics dashboard.
 - **MCP server.** The clinic tools (`search_knowledge`, `estimate_cost`, `pending_reviews`,
-  `review_care_plan`) are exposed to any MCP client, such as Claude Desktop or IDE agents, through the same
-  service layer as the REST API.
+  `list_treatments`) are exposed to any MCP client, such as Claude Desktop or IDE agents, through the same
+  service layer as the REST API. They read and never approve: only a signed-in dentist reviews a plan.
 - **Privacy by default.** Photos are re-encoded (EXIF/GPS stripped), stored privately, and served only to
   their owner or their clinic. PII is redacted before any model call. Share links are opt-in, need explicit
   consent, expose only images and scores, and can be revoked.
-- **Production hygiene.** Strict typing (pyright, TS `strict`), 65 backend tests at 92% coverage, a Playwright
+- **Production hygiene.** Strict typing (pyright, TS `strict`), 83 backend tests at 93% coverage, a Playwright
   journey test, Alembic migrations, multi-stage non-root images with baked-in model weights, SBOM and
   provenance attestations, CodeQL and Dependabot.
 

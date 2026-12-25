@@ -26,6 +26,9 @@ class Principal(BaseModel):
     sub: str
     role: Role = "patient"
     clinic: str | None = None
+    # True for software acting on a clinic's behalf, such as the MCP server. It can read and draft,
+    # but never confirm: see `require_clinician`.
+    is_agent: bool = False
 
 
 class TokenVerifier:

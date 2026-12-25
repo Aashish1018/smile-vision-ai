@@ -1,6 +1,6 @@
 """Grounded question answering with numbered citations.
 
-Flow: redact PII → retrieve → build a prompt with numbered sources → stream the answer →
+Flow: redact PII (question and history) → retrieve → build a prompt with numbered sources → stream the answer →
 post-check (citations, diagnostic-language guardrail). Tokens stream as they arrive. If the
 post-check changes the text, a final `replace` event carries the corrected answer, so the UI
 never keeps showing unsafe wording.
@@ -75,6 +75,7 @@ async def answer_stream(
 ) -> AsyncIterator[tuple[str, object]]:
     """Yield (event, payload) pairs: `citations`, `token`*, optional `replace`, then `done`."""
     question = redact(question).text
+    history = [{**turn, "content": redact(turn["content"]).text} for turn in history]
     hits = await retriever.retrieve(question, k=top_k)
     cites = citations_for(hits)
     yield "citations", [asdict(c) for c in cites]

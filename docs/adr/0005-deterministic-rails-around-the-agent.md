@@ -24,3 +24,9 @@ test reproduces the case.
 ## Consequences
 - Small local models become usable, because failures are caught by code rather than by the patient.
 - Clinical rules live in reviewable code and tests rather than in prompt wording.
+
+## Update, December 2026
+The rails applied only to the model's draft. A dentist's edit skipped them, so a direct API call could approve
+uncited or out-of-menu steps, even on an escalated case. `check_edit` now holds edits to the same menu, sources, order
+and wording. Two differences are deliberate: a broken rule is reported to the dentist instead of being fixed silently,
+and overlapping treatments (rule 2) are left to the dentist's judgement.

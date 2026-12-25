@@ -377,6 +377,8 @@ export interface components {
             total_low: number;
             /** Total High */
             total_high: number;
+            /** Unpriced */
+            unpriced?: components["schemas"]["UnpricedItem"][];
             /**
              * Note
              * @default Indicative range for planning only. The clinic confirms the final price after examination.
@@ -725,6 +727,18 @@ export interface components {
          * @enum {string}
          */
         TriageLevel: "retake" | "routine" | "see_dentist";
+        /**
+         * UnpricedItem
+         * @description A treatment this clinic hasn't listed a price for. Shown as unknown, and not in the totals.
+         */
+        UnpricedItem: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */

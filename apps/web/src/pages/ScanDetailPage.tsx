@@ -71,11 +71,13 @@ export default function ScanDetailPage() {
             <section className="dv-panel rounded-3xl p-6 space-y-3">
               <h2 className="text-lg font-bold">Care plan</h2>
               <p className="text-sm dv-muted">
-                An AI agent retrieves relevant guidance, drafts a sequenced plan with costs, and sends it to your
-                dentist for approval.
+                {scan.triage.level === "see_dentist"
+                  ? "Ask your clinic for an in-person examination. Treatment options and prices wait until a dentist has looked."
+                  : "An AI agent retrieves relevant guidance, drafts a sequenced plan with costs, and sends it to your dentist for approval."}
               </p>
               <Button onClick={() => plan.mutate()} disabled={plan.isPending}>
-                {plan.isPending ? <Loader2 className="animate-spin" size={16} /> : <Wand2 size={16} />} Draft my plan
+                {plan.isPending ? <Loader2 className="animate-spin" size={16} /> : <Wand2 size={16} />}{" "}
+                {scan.triage.level === "see_dentist" ? "Request an examination" : "Draft my plan"}
               </Button>
             </section>
           ) : null}

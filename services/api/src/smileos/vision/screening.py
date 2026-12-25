@@ -1,4 +1,7 @@
-"""Photo screening pipeline: normalize → vision findings → scores → triage → preview."""
+"""Photo screening pipeline: normalize → vision findings → triage → scores → preview.
+
+Scores and the preview are cosmetic, so only a routine photo gets them.
+"""
 
 from __future__ import annotations
 
@@ -41,20 +44,22 @@ async def screen_photo(
     photo = await asyncio.to_thread(normalize_photo, raw, max_side=max_side)
 
     await on_stage("screening")
-    findings = await llm.structured(
+    raw_findings = await llm.structured(
         operation="vision.findings",
         system=FINDINGS_SYSTEM,
         user=FINDINGS_USER,
         schema=Findings,
         images=[photo],
     )
+    findings = raw_findings.in_screening_language()
 
     await on_stage("scoring")
-    scores = score_findings(findings)
     tri = triage(findings)
+    routine = tri.level == TriageLevel.ROUTINE
+    scores = score_findings(findings) if routine else None
 
     preview = None
-    if tri.level != TriageLevel.RETAKE:
+    if routine:
         await on_stage("preview")
         preview = await asyncio.to_thread(whiten, photo)
 

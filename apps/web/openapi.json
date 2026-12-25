@@ -1129,6 +1129,13 @@
       "type": "integer",
       "title": "Total High"
      },
+     "unpriced": {
+      "items": {
+       "$ref": "#/components/schemas/UnpricedItem"
+      },
+      "type": "array",
+      "title": "Unpriced"
+     },
      "note": {
       "type": "string",
       "title": "Note",
@@ -1994,6 +2001,30 @@
      "see_dentist"
     ],
     "title": "TriageLevel"
+   },
+   "UnpricedItem": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "quantity": {
+      "type": "integer",
+      "title": "Quantity"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "quantity"
+    ],
+    "title": "UnpricedItem",
+    "description": "A treatment this clinic hasn't listed a price for. Shown as unknown, and not in the totals."
    },
    "ValidationError": {
     "properties": {

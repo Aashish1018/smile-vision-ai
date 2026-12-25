@@ -99,7 +99,7 @@ async def set_sharing(c: Container, principal: Principal, scan_id: uuid.UUID, en
         scan = await session.get(Scan, scan_id)
         if scan is None or scan.owner_id != principal.sub:
             raise NotFound()
-        if enabled and not scan.preview_applied:
+        if enabled and (scan.escalated or not scan.preview_applied):
             raise BadRequest("This scan has no preview to share.")
         scan.share_token = secrets.token_urlsafe(16) if enabled else None
         scan.shared_at = datetime.now(UTC) if enabled else None
@@ -109,7 +109,7 @@ async def set_sharing(c: Container, principal: Principal, scan_id: uuid.UUID, en
 async def get_shared(c: Container, token: str) -> Scan:
     async with c.sessionmaker() as session:
         scan = (await session.execute(select(Scan).where(Scan.share_token == token))).scalar_one_or_none()
-    if scan is None:
+    if scan is None or scan.escalated:
         raise NotFound()
     return scan
 
@@ -118,3 +118,10 @@ def require_dentist(principal: Principal) -> str:
     if principal.role != "dentist" or not principal.clinic:
         raise Forbidden()
     return principal.clinic
+
+
+def require_clinician(principal: Principal) -> str:
+    """For decisions only a signed-in person may make. An agent acting for a clinic is refused."""
+    if principal.is_agent:
+        raise Forbidden("Only a signed-in dentist can review a care plan.")
+    return require_dentist(principal)

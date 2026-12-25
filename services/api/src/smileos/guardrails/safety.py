@@ -5,6 +5,7 @@ deterministically, so a prompt regression can't quietly turn the product into a 
 
 * `find_diagnostic_claims` flags definitive disease statements ("you have oral cancer").
 * `enforce_screening_language` rewrites them and appends the escalation notice.
+* `screening_text` does the same for one field, and keeps it within the field's length limit.
 """
 
 from __future__ import annotations
@@ -49,3 +50,16 @@ def enforce_screening_language(text: str) -> tuple[str, bool]:
     if modified and ESCALATION_NOTICE not in out:
         out = f"{out.rstrip()}\n\n{ESCALATION_NOTICE}"
     return out, modified
+
+
+def screening_text(text: str, *, limit: int | None = None, notice: bool = False) -> str:
+    """Reword one model-written field. Rewording makes text longer, so `limit` trims the wording,
+    never the escalation notice, to stay inside the field's schema limit."""
+    out, modified = enforce_screening_language(text)
+    if not modified:
+        return text
+    tail = f"\n\n{ESCALATION_NOTICE}" if notice else ""
+    body = out.removesuffix(ESCALATION_NOTICE).rstrip()
+    if limit is not None and len(body) + len(tail) > limit:
+        body = body[: limit - len(tail) - 1].rstrip() + "…"
+    return body + tail

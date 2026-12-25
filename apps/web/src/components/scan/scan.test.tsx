@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import type { Plan, Scan } from "@/lib/api";
 import { CarePlanCard } from "./CarePlanCard";
 import { ChatPanel } from "./ChatPanel";
-import { FindingsList, TriageBanner } from "./ScreeningPanels";
+import { BeforeAfter, FindingsList, TriageBanner } from "./ScreeningPanels";
 
 function sseResponse(events: [string, unknown][]) {
   const body = events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join("");
@@ -105,7 +105,31 @@ describe("CarePlanCard", () => {
   });
 });
 
+describe("unknown prices", () => {
+  it("lists a treatment without a price instead of hiding it from the total", () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json([]));
+    const estimate = { ...plan.estimate!, unpriced: [{ code: "VENEER", name: "Porcelain veneer", quantity: 8 }] };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CarePlanCard plan={{ ...plan, estimate }} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("row", { name: /Porcelain veneer × 8 Price not listed/ })).toBeInTheDocument();
+    expect(screen.getByText("Total without unlisted prices")).toBeInTheDocument();
+    expect(screen.getByText(/real total will be higher/)).toBeInTheDocument();
+  });
+});
+
 describe("screening panels", () => {
+  it("an escalated scan explains why there is no whitening preview", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new Blob(["x"]), { status: 200 }));
+    URL.createObjectURL = vi.fn(() => "blob:photo");
+    URL.revokeObjectURL = vi.fn();
+    const scan = { id: "s1", preview_available: false, triage: { level: "see_dentist", reasons: [] } } as unknown as Scan;
+    render(<BeforeAfter scan={scan} />);
+    expect(await screen.findByText(/looked at in person first/)).toBeInTheDocument();
+  });
+
   it("escalation banner lists the reasons", () => {
     render(<TriageBanner triage={{ level: "see_dentist", reasons: ["Possible soft-tissue change (tongue)."] }} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Please see a dentist");
