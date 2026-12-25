@@ -82,9 +82,8 @@ def _mask_image(mask: np.ndarray) -> Image.Image:
     return Image.fromarray((mask * 255).astype(np.uint8), mode="L")
 
 
-def _label(mask: np.ndarray, *, connectivity8: bool = False) -> tuple[np.ndarray, int]:
-    structure = np.ones((3, 3)) if connectivity8 else None
-    return cast(tuple[np.ndarray, int], ndimage.label(mask, structure=structure))
+def _label(mask: np.ndarray) -> tuple[np.ndarray, int]:
+    return cast(tuple[np.ndarray, int], ndimage.label(mask))
 
 
 def _box(labels: np.ndarray, index: int) -> tuple[slice, slice]:
@@ -204,5 +203,6 @@ def whiten(jpeg_bytes: bytes, *, strength: float = 1.0) -> PreviewResult:
     out[box] = lab_to_rgb(lab + (target - lab) * soft * strength)
 
     buf = io.BytesIO()
-    Image.fromarray(out.astype(np.uint8)).save(buf, format="JPEG", quality=90)
+    # Rounded, not cut off: the trip through Lab lands a hair below some values, which darkened the lips by a shade.
+    Image.fromarray(np.rint(out).astype(np.uint8)).save(buf, format="JPEG", quality=90)
     return PreviewResult(image=buf.getvalue(), applied=True, mask_coverage=round(coverage, 4))

@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from PIL import Image, ImageDraw
+from scipy import ndimage
 
 from smileos.core.errors import BadRequest
 from smileos.imaging.normalize import normalize_photo
@@ -92,6 +93,18 @@ def test_whitening_keeps_the_shade_in_the_shade():
     bright, dark = teeth & (before[..., 0] > 70), teeth & (before[..., 0] < 20)
     assert lifted[bright].mean() > 4
     assert lifted[dark].mean() < 2
+
+
+@pytest.mark.parametrize("photo", sorted(f.stem for f in MOUTHS.glob("*.webp")))
+def test_whitening_leaves_everything_but_the_teeth_exactly_as_it_was(photo):
+    original = Image.open(MOUTHS / f"{photo}.webp").convert("RGB")
+    untouched, whitened = io.BytesIO(), whiten((MOUTHS / f"{photo}.webp").read_bytes())
+    original.save(untouched, format="JPEG", quality=90)
+    before, after = (np.asarray(Image.open(io.BytesIO(b))).astype(int) for b in (untouched.getvalue(), whitened.image))
+    # A JPEG is made of 16 pixel blocks, so a block without any tooth in or beside it has to come out the same.
+    from_teeth = ndimage.distance_transform_edt(~tooth_mask(np.asarray(original, dtype=np.float64)))
+    assert whitened.applied
+    assert not (before != after).any(-1)[from_teeth > 24].any()
 
 
 def test_whitening_reduces_yellow_only_inside_mask():
