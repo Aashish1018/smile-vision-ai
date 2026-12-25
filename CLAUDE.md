@@ -36,9 +36,9 @@ When two designs both work, take the one that:
 | A try-on happens on the phone. The photo isn't uploaded for it. | Step 4 |
 | Every picture of a future smile says that it's an example, not a prediction. | Now |
 | A treatment that can't be undone says so wherever it's offered. | Step 7 |
-| Clinics never pay for a patient and are never ranked by what they pay. | Step 17 |
-| A clinic sees a patient's photo or contact only after that patient said yes to that clinic, and can take it back. | Step 18 |
-| Never alter a picture of a real person in a story, and never show a minor. | Step 21 |
+| Clinics never pay for a patient and are never ranked by what they pay. | Step 18 |
+| A clinic sees a patient's photo or contact only after that patient said yes to that clinic, and can take it back. | Step 19 |
+| Never alter a picture of a real person in a story, and never show a minor. | Step 17 |
 
 If a task needs one of these broken, stop and ask.
 

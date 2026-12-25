@@ -7,8 +7,8 @@ import { shown } from "../director";
 import { live } from "../store";
 import { backdropUniforms } from "./backdropUniforms";
 
-/** What a dentist asks you to say, as one long seamless strip. */
-function aaah(): CanvasTexture {
+/** What a photographer asks you to say, as one long seamless strip. */
+function cheese(): CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
   canvas.height = 384;
@@ -18,7 +18,7 @@ function aaah(): CanvasTexture {
   g.fillStyle = "#fff";
   g.textBaseline = "alphabetic";
   g.font = '900 430px "Google Sans Flex Variable", system-ui, sans-serif';
-  const word = "AAAAAAH";
+  const word = "CHEEEESE";
   g.scale(1920 / g.measureText(word).width, 1);
   g.fillText(word, 0, 342);
   const texture = new CanvasTexture(canvas);
@@ -52,15 +52,15 @@ const EXTRA = /* glsl */ `
     c = mix(c, vec3(1.0, 0.995, 0.97), uLamp * min(1.0, bulbs));
   }`;
 
-/** The satin behind the page, which can also say "AAAAAAH" or show the dentist's lamp. */
+/** The satin behind the page, which can also say "CHEEEESE" or show the dentist's lamp. */
 export function Backdrop() {
   // Drawn once the page's own font is there, or the letters would come out in the fallback one.
   useEffect(() => {
     let texture: CanvasTexture | null = null;
     let gone = false;
-    void document.fonts.load('900 100px "Google Sans Flex Variable"', "AH").then(() => {
+    void document.fonts.load('900 100px "Google Sans Flex Variable"', "CHES").then(() => {
       if (gone) return;
-      backdropUniforms.uWords.value = texture = aaah();
+      backdropUniforms.uWords.value = texture = cheese();
     });
     return () => {
       gone = true;

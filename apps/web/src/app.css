@@ -30,7 +30,7 @@
 }
 html:has(.app) {
   background: #f4a49f;
-  font-size: clamp(15.5px, 0.42vw + 10.2px, 18.5px);
+  font-size: var(--app);
 }
 html.dark:has(.app) {
   background: #3a0f19;

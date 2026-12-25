@@ -12,7 +12,7 @@
   --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   --edge: clamp(1.1rem, 3.4vw, 3.6rem);
   /* Where the menu ends: the name, and the sections under it. */
-  --bar: calc(clamp(0.9rem, 2vh, 1.5rem) + max(2.75rem, 2.48 * var(--text)) + 1.45rem + 1.38 * var(--text));
+  --bar: calc(clamp(0.9rem, 2vh, 1.5rem) + max(2.75rem, 1.5 * var(--brand)) + 1.45rem + 1.58 * var(--text));
   position: relative;
   color: var(--ink);
   /* Close to what the 3D scene paints, so nothing flashes when that arrives. */
@@ -264,16 +264,16 @@ html.on-tooth body {
   position: relative;
   display: inline-flex;
   list-style: none;
-  margin: 0.35rem 0 0 -0.95rem;
+  margin: 0.35rem 0 0 -1.35rem;
   padding: 0;
 }
 .l-pills a {
   position: relative;
   display: block;
-  padding: 0.55rem 0.95rem;
+  padding: 0.55rem 1.35rem;
   border-radius: 999px;
   color: inherit;
-  font-size: 0.92em;
+  font-size: 1.05em;
   font-weight: 640;
   letter-spacing: -0.012em;
   text-decoration: none;
@@ -423,8 +423,8 @@ html.on-tooth body {
   height: 100svh;
   min-height: 34rem;
   display: flex;
-  align-items: flex-end;
-  padding: 0 var(--edge) clamp(1.6rem, 6vh, 4.4rem);
+  align-items: safe center; /* in the space under the menu, level with the jaw */
+  padding: var(--bar) var(--edge) 0;
   pointer-events: none;
 }
 .l-hero a {

@@ -20,9 +20,9 @@ export function Visit() {
         </div>
         <div className="l-inside" data-show={step === 3 || undefined}>
           <p>
-            Best seat
+            What your
             <br />
-            in the mouth.
+            dentist sees.
           </p>
           <p>Mirror. Light. No needles.</p>
         </div>
