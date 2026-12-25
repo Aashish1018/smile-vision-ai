@@ -6,7 +6,7 @@ import { TOOTH } from "./tooth";
 type Loaded = ReturnType<typeof useApiImage>;
 
 /** A tooth on a stick, half before and half after, like the shade guides dentists hold up to a smile. */
-function Handle() {
+export function Handle() {
   return (
     <span className="grid h-full w-[3px] place-content-center bg-[#fff7ee]" aria-hidden="true">
       <svg viewBox="-6 -5.5 36 36" className="size-16 drop-shadow-lg">

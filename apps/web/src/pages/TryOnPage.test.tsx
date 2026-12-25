@@ -9,6 +9,8 @@ import TryOnPage from "./TryOnPage";
 // Finding a face and moving teeth takes a real browser and a real picture. Here it's about what a person gets to read.
 vi.mock("@/components/tryon/person", () => ({ open: async () => null, meet: vi.fn(), borrow: vi.fn() }));
 vi.mock("@/tryon/finder", () => ({ getReady: async () => {} }));
+/** The part that costs money has tests of its own. Here it only says which prices it gets. */
+vi.mock("@/components/paint/Painted", () => ({ Painted: ({ treatments = [] }: { treatments?: { low: number }[] }) => <p>Painted {treatments.map((t) => `₹${t.low}`)}</p> }));
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
 const treatment = (code: string, name: string, low: number | null, high: number | null, duration: string) => ({
@@ -68,7 +70,7 @@ describe("somebody who needs a dentist gets nothing to try on and no price, only
     expect(screen.getByText(/emergency department if swelling/)).toBeVisible();
     expect(screen.queryByRole("slider")).toBeNull();
     expect(screen.queryByTestId("own-photo")).toBeNull();
-    expect(document.body.textContent).not.toMatch(/₹|whiter|straight|braces|aligners|cleaned/i);
+    expect(document.body.textContent).not.toMatch(/₹|whiter|straight|braces|aligners|cleaned|painted/i);
   };
 
   it("after a scan that was flagged", async () => {
@@ -108,6 +110,7 @@ describe("the looks", () => {
   it("come with what they cost, how long they take and what they can't do", async () => {
     await choose(person());
       expect(await screen.findByRole("heading", { level: 1, name: "This is you, today" })).toBeVisible();
+    expect(await screen.findByText(/Painted ₹1000/)).toBeVisible();
     const row = async (name: string) => (await screen.findByText(name)).closest("li")!;
     expect(await row("Professional cleaning")).toHaveTextContent("1 visit₹1,000 to ₹2,000");
     expect(await row("Fixed braces")).toHaveTextContent("12 to 24 months₹30,000 to ₹90,000");

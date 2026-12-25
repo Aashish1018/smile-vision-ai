@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Gummy } from "@/components/Gummy";
 import { PageError } from "@/components/PageError";
+import { Painted } from "@/components/paint/Painted";
 import { lastWord } from "@/components/scan/notes";
 import { DentistFirst } from "@/components/tryon/DentistFirst";
 import { Looks } from "@/components/tryon/Looks";
@@ -119,6 +120,7 @@ function InTheMirror({ person, own, onAgain }: { person: Person; own: boolean; o
         onClinic={setChosen}
         onAgain={onAgain}
       />
+      {!EXAMPLE && <Painted photo={person.photo} own={own} treatments={treatments.isPlaceholderData ? undefined : treatments.data} clinic={clinic} />}
     </div>
   );
 }
