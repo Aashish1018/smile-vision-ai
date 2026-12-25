@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { saveAiChoice } from "@/lib/ai";
 import { live, useStage } from "@/stage/store";
 import NewScanPage from "./NewScanPage";
 
@@ -21,13 +22,17 @@ const MEASURED = {
 const photo = new File(["x"], "smile.jpg", { type: "image/jpeg" });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
+const MODELS = { models: [{ id: "flash", name: "Flash", thinks: false, inr: 0.92, inr_thinking: null }], start_with: null, here: true, prices_from: null };
+
 let sent: FormData | undefined;
+let headers: Headers | undefined;
 let signal: AbortSignal | null | undefined;
 /** How the API takes the photo in this test. */
 let answer: () => Promise<Response>;
 
 beforeEach(() => {
-  sent = signal = undefined;
+  sent = signal = headers = undefined;
+  localStorage.clear();
   examine.mockReset().mockResolvedValue(MEASURED);
   redraw.mockReset().mockImplementation(async (file: File) => new File([file], "redrawn.jpg", { type: "image/jpeg" }));
   vi.stubGlobal("scrollTo", () => {});
@@ -37,6 +42,8 @@ beforeEach(() => {
     if (url.endsWith("/api/clinics")) return json([{ slug: "a", name: "Clinic A", currency: "INR" }, { slug: "b", name: "Clinic B", currency: "INR" }]);
     if (url.includes("/api/treatments")) return json([{ code: "EXAM", low: url.endsWith("=a") ? 500 : 1000 }]);
     if (url.endsWith("/api/auth/dev-login")) return json({ access_token: "t" });
+    if (url.endsWith("/api/models")) return json(MODELS);
+    headers = new Headers(init!.headers);
     sent = init!.body as FormData;
     signal = init!.signal;
     return answer();
@@ -90,6 +97,19 @@ describe("NewScanPage", () => {
     expect(await screen.findByText("The result", {}, { timeout: 2000 })).toBeInTheDocument();
     expect(live.gum).toBe(0);
     expect(useStage.getState().act).toBe("hello");
+  });
+
+  it("sends it to the AI that was picked, says where that is, and waits for a key first", async () => {
+    answer = async () => json({ error: { code: "ai_credit", message: "There's no credit left for this key." } }, 402);
+    saveAiChoice({ provider: "google", model: "flash", think: false });
+    await open();
+    await userEvent.upload(screen.getByTestId("file-input"), photo);
+    expect(screen.getByRole("button", { name: "Screen my photo" })).toBeDisabled();
+    act(() => saveAiChoice({ provider: "google", model: "flash", key: "AQ.mine", think: false }));
+    expect(await screen.findByText("Your photo then goes to Google, for about ₹0.90")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Screen my photo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("There's no credit left for this key.");
+    expect([headers!.get("X-AI-Provider"), headers!.get("X-AI-Model"), headers!.get("X-AI-Key")]).toEqual(["google", "flash", "AQ.mine"]);
   });
 
   it("finds the teeth on the device, says how many, and sends only what it measured", async () => {

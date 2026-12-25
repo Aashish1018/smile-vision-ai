@@ -2,6 +2,7 @@
  * Typed client for the SmileOS API. Types are generated from the FastAPI OpenAPI spec
  * (`pnpm gen:api`), so a backend contract change surfaces as a compile error here.
  */
+import { aiHeaders, type AiChoice } from "./ai";
 import type { components } from "./api-types";
 import { chosenClinic, sessionToken, sideOf, type Side } from "./session";
 import { parseSSE } from "./sse";
@@ -21,6 +22,7 @@ export type ChatTurn = Schemas["ChatTurn"];
 export type Evidence = Schemas["Evidence"];
 export type Treatment = Schemas["TreatmentOut"];
 export type Article = Schemas["ArticleOut"];
+export type SeeingModel = Schemas["SeeingModel"];
 
 /**
  * Where the API is. "/" is the page's own address, which works on this computer and on a phone alike: whoever serves the page
@@ -121,7 +123,10 @@ export const api = {
   deleteScan: (id: string) => request<void>(`/api/scans/${id}`, { method: "DELETE" }),
   share: (id: string, enabled: boolean, consent: boolean) =>
     request<Scan>(`/api/scans/${id}/share`, { method: "PUT", json: { enabled, consent } }),
-  createPlan: (id: string) => request<Plan>(`/api/scans/${id}/plan`, { method: "POST" }),
+  createPlan: (id: string) => request<Plan>(`/api/scans/${id}/plan`, { method: "POST", headers: aiHeaders() }),
+  /** The models that can look at a photo: on the computer the API runs on, or at a company with this key. */
+  models: ({ provider, key }: Pick<AiChoice, "provider" | "key">) =>
+    request<Schemas["SeeingModels"]>("/api/models", { headers: { "X-AI-Provider": provider, ...(key && { "X-AI-Key": key }) } }),
   reviewQueue: () => request<Scan[]>("/api/clinic/reviews"),
   /** `draft` is what the dentist made of the plan. Leave it out to approve the draft as it is. */
   review: (planId: string, answer: { action: "approve" | "reject"; notes: string | null; draft?: PlanDraft }) =>
@@ -140,7 +145,7 @@ export async function fetchPhoto(path: string, { auth = true } = {}): Promise<Bl
 /** The same as an object URL, because an <img> tag can't send headers. */
 export const fetchImage = async (path: string, options?: { auth?: boolean }) => URL.createObjectURL(await fetchPhoto(path, options));
 
-/** POST and consume a server-sent event stream; `onEvent` receives parsed JSON payloads. */
+/** POST to the AI that was picked and consume a server-sent event stream; `onEvent` receives parsed JSON payloads. */
 export async function streamPost(
   path: string,
   body: FormData | object,
@@ -150,7 +155,7 @@ export async function streamPost(
   const isForm = body instanceof FormData;
   const res = await sendWithSession(path, {
     method: "POST",
-    headers: isForm ? undefined : { "Content-Type": "application/json" },
+    headers: { ...aiHeaders(), ...(!isForm && { "Content-Type": "application/json" }) },
     body: isForm ? body : JSON.stringify(body),
     signal,
   });

@@ -240,6 +240,49 @@ html:has(.camera:modal) {
   opacity: 0;
 }
 
+/* ---- Which AI looks ------------------------------------------------------------------------------ */
+.ai-ways {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+.ai-more {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  margin-top: 1.2rem;
+}
+.ai-more .ask {
+  width: min(30rem, 100%);
+}
+.ai-more form {
+  width: 100%;
+}
+.ai-company {
+  padding: 0.5rem 1.1rem 0.55rem;
+  border-radius: 99px;
+  background: hsl(var(--secondary) / 0.75);
+  font-weight: 600;
+  transition: background-color 0.25s;
+}
+.ai-company:hover {
+  background: hsl(var(--secondary));
+}
+.ai-company[aria-pressed="true"] {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.ai-link {
+  display: inline-block;
+  margin-left: 0.9rem;
+  color: hsl(var(--mark));
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.ai-more .pick select {
+  max-width: min(26rem, 68vw);
+}
+
 /* ---- Waiting ------------------------------------------------------------------------------------ */
 @media (max-aspect-ratio: 9/10) {
   .checks {
