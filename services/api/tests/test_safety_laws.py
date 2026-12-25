@@ -4,9 +4,11 @@ import asyncio
 import uuid
 from datetime import UTC, datetime
 
+import numpy as np
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
+from scipy import ndimage
 
 from smileos.agents.care_plan import AgentDeps, AgentRun, PlanDraft, build_care_plan_graph
 from smileos.api.schemas import ScanOut
@@ -17,6 +19,8 @@ from smileos.db.models import CarePlan, Scan
 from smileos.guardrails.safety import find_diagnostic_claims
 from smileos.llm.providers import HOSTS, AIs, Choice
 from smileos.observability.usage import MemoryUsageRecorder
+from smileos.painting.canvas import OtherPicture, paint
+from smileos.painting.looks import Look
 from smileos.rag.answer import answer_stream
 from smileos.services import plans
 from smileos.vision.measured import Measured, add_measured
@@ -25,6 +29,7 @@ from smileos.vision.triage import TriageLevel, triage
 from tests.conftest import FakeChatModel
 from tests.hosts import FakeHosts, all_logs, fails_with
 from tests.test_imaging import _jpeg, synthetic_smile
+from tests.test_painting import KEY, FakePainter, colour, lighter, mouth, moved, painted, teeth_of
 
 CLAIM = "You have oral cancer."
 
@@ -230,6 +235,38 @@ def test_scans_saved_before_the_rule_are_held_to_it(findings_factory, catalog):
     assert (out.scores, out.preview_available, out.share_token) == (None, False, None)
     assert out.plan and out.plan.estimate is None
     assert not find_diagnostic_claims(out.model_dump_json())
+
+
+# --- A painter decides nothing ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("name", "look"), [("gap", Look.STRAIGHT), ("urgent", Look.VENEERS), ("coffee", Look.CLEANED)])
+async def test_only_the_teeth_can_change(name, look):
+    before, _, covers = await painted(name, look, lambda photo, mask: photo + 3)
+    teeth = teeth_of(name, before.shape)
+    far = np.asarray(ndimage.distance_transform_edt(~teeth)) > before.shape[1] * 0.05
+    assert not covers[far].any()  # the lips' other side, the skin, everything
+    if look != Look.VENEERS:
+        assert (covers[teeth] > 0.9).mean() > 0.95
+        assert covers.max() == 1
+
+
+@pytest.mark.parametrize(
+    ("name", "look", "by"),
+    [("coffee", Look.STRAIGHT, 14), ("gap", Look.CLOSED, 14), ("urgent", Look.STRAIGHT, -8)],
+)
+async def test_moving_teeth_doesnt_change_their_colour(name, look, by):
+    before, after, _ = await painted(name, look, lighter(by, less_yellow=by / 2))
+    teeth = teeth_of(name, before.shape)
+    assert np.linalg.norm(colour(after, teeth) - colour(before, teeth)) < 1.5  # nobody can see that
+
+
+@pytest.mark.parametrize(("name", "look"), [("coffee", Look.CLEANED), ("gap", Look.WHITER), ("urgent", Look.CLEANED)])
+async def test_a_new_colour_doesnt_move_teeth(name, look):
+    photo, teeth = mouth(name)
+    with pytest.raises(OtherPicture):
+        await paint(photo, teeth, look, FakePainter(moved(0.03)), KEY)
+    await paint(photo, teeth, look, FakePainter(lighter(8, less_yellow=6)), KEY)
 
 
 # --- Personal details never reach the model -----------------------------------------------------

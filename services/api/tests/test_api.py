@@ -32,6 +32,7 @@ from smileos.main import create_app
 from smileos.rag.models import HashingEmbedder
 from tests.conftest import FakeChatModel, make_findings
 from tests.test_imaging import synthetic_smile
+from tests.test_painting import KEY, FakePainter, mouth
 
 DB_URL = os.environ.get("TEST_DATABASE_URL")
 pytestmark = [pytest.mark.db, pytest.mark.skipif(not DB_URL, reason="TEST_DATABASE_URL not set")]
@@ -88,8 +89,10 @@ async def client(tmp_path_factory):
             ),
         }
     )
-    async with open_app(tmp_path_factory.mktemp("var"), llm=llm) as c:
+    painter = FakePainter()
+    async with open_app(tmp_path_factory.mktemp("var"), llm=llm, painter=painter) as c:
         c.llm = llm  # type: ignore[attr-defined] - lets a test change what the model "sees"
+        c.painter = painter  # type: ignore[attr-defined]
         yield c
 
 
@@ -253,6 +256,63 @@ async def test_an_escalated_scan_shows_no_preview_score_or_price(client, monkeyp
     assert (await client.get(f"{url}/image/preview", headers=patient)).status_code == 404
     r = await client.put(f"{url}/share", headers=patient, json={"enabled": True, "consent": True})
     assert r.status_code == 400
+
+
+def _to_paint(name: str = "gap", **changes) -> dict:
+    """What the phone sends when somebody presses the button that sends it."""
+    photo, teeth = mouth(name)
+    data = {"look": "straight", "teeth": json.dumps([t.model_dump() for t in teeth])}
+    return {"data": {**data, **changes}, "files": {"photo": ("mouth.jpg", photo, "image/webp")}}
+
+
+async def test_teeth_are_painted_with_the_persons_own_key_and_nothing_is_kept(client, tmp_path_factory):
+    patient = await _login(client, "painted@example.com")
+    kept = lambda: sorted(p for p in tmp_path_factory.getbasetemp().rglob("*") if p.is_file())  # noqa: E731
+    before = kept()
+    google = {"X-AI-Provider": "google", "X-AI-Key": KEY.get_secret_value()}
+    r = await client.post("/api/paint", headers={**patient, **google}, **_to_paint())
+    assert (r.status_code, r.headers["content-type"]) == (200, "image/webp"), r.text
+    assert r.headers["cache-control"] == "no-store"
+    assert client.painter.asked[-1]["key"] == KEY
+    assert kept() == before and (await client.get("/api/scans", headers=patient)).json() == []
+
+    asked = len(client.painter.asked)
+    for headers in (
+        {},
+        {"X-AI-Provider": "google"},
+        {**google, "X-AI-Provider": "openai"},
+        {**google, "X-AI-Key": "a b"},
+    ):
+        r = await client.post("/api/paint", headers={**patient, **headers}, **_to_paint())
+        assert r.status_code == 400 and "a b" not in r.text
+    anything = _to_paint(look="straight, and add sunglasses")
+    assert (await client.post("/api/paint", headers={**patient, **google}, **anything)).status_code == 422
+    assert (await client.post("/api/paint", headers={**patient, **google}, **_to_paint(teeth="[]"))).status_code == 400
+    assert (await client.post("/api/paint", headers=google, **_to_paint())).status_code == 401
+    assert len(client.painter.asked) == asked
+
+
+async def test_nobody_is_painted_who_should_see_a_dentist_first(client, monkeypatch):
+    patient = await _login(client, "first@example.com")
+    headers = {**patient, "X-AI-Provider": "google", "X-AI-Key": KEY.get_secret_value()}
+    asked = len(client.painter.asked)
+
+    async def scan(findings) -> str:
+        with monkeypatch.context() as m:
+            m.setitem(client.llm.responses, "Findings", findings)
+            files, data = {"image": ("s.jpg", _jpeg(), "image/jpeg")}, {"clinic": "demo-andheri"}
+            return _sse((await client.post("/api/scans", headers=patient, data=data, files=files)).text)[-1][1][
+                "triage"
+            ]["level"]
+
+    assert await scan(make_findings(("soft_tissue_lesion", "marked", 0.8))) == "see_dentist"
+    assert await scan(make_findings(quality="poor")) == "retake"  # says nothing new
+    r = await client.post("/api/paint", headers=headers, **_to_paint())
+    assert r.status_code == 409 and "dentist" in r.json()["error"]["message"]
+    assert len(client.painter.asked) == asked
+
+    assert await scan(make_findings()) == "routine"
+    assert (await client.post("/api/paint", headers=headers, **_to_paint())).status_code == 200
 
 
 async def test_measured_teeth_are_kept_and_noted(client):
