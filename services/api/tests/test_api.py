@@ -231,8 +231,43 @@ async def test_treatments_come_with_the_clinics_own_prices(client):
     assert (await client.get("/api/treatments", params={"clinic": "nowhere"})).status_code == 404
 
 
+async def test_a_dentist_can_change_the_draft_before_approving(client):
+    patient = await _login(client, "edit@example.com")
+    dentist = await _login(client, "doc@example.com", "dentist", "demo-andheri")
+
+    async def drafted():
+        files = {"image": ("smile.jpg", _jpeg(), "image/jpeg")}
+        r = await client.post("/api/scans", headers=patient, data={"clinic": "demo-andheri"}, files=files)
+        sid = next(d for e, d in _sse(r.text) if e == "scan")["id"]
+        return (await client.post(f"/api/scans/{sid}/plan", headers=patient)).json()
+
+    async def approve(plan, draft):
+        body = {"action": "approve", "draft": draft}
+        return await client.post(f"/api/clinic/plans/{plan['id']}/review", headers=dentist, json=body)
+
+    plan = await drafted()
+    exam = plan["draft"]["steps"][0]
+    bonding = {"code": "BONDING", "quantity": 2, "rationale": "Added by your dentist", "citations": []}
+    changed = {**plan["draft"], "steps": [exam, bonding]}
+    assert (await approve(plan, {**changed, "steps": [{**bonding, "code": "GOLD_TOOTH"}]})).status_code == 400
+    assert (await approve(plan, {**changed, "steps": []})).status_code == 422
+
+    done = (await approve(plan, changed)).json()
+    assert done["edited"] is True and done["draft"] == changed
+    prices = {t["code"]: t for t in (await client.get("/api/treatments", params={"clinic": "demo-andheri"})).json()}
+    assert done["estimate"]["total_low"] == prices["EXAM"]["low"] + 2 * prices["BONDING"]["low"]
+    seen = (await client.get(f"/api/scans/{plan['scan_id']}", headers=patient)).json()
+    assert seen["plan"]["edited"] is True
+
+    plan = await drafted()
+    assert (await approve(plan, plan["draft"])).json()["edited"] is False
+
+
 async def test_treatments_are_listed_gentlest_first(client):
-    codes = [t["code"] for t in (await client.get("/api/treatments")).json()]
+    treatments = (await client.get("/api/treatments")).json()
+    phase = {t["code"]: t["phase"] for t in treatments}
+    assert phase["EXAM"] < phase["CLEAN"] < phase["WHITEN_HOME"] < phase["BONDING"]  # and where each belongs in a plan
+    codes = [t["code"] for t in treatments]
     assert codes[0] == "EXAM" and codes[-1] == "IMPLANT"
     for gentler, harsher in [("CLEAN", "SRP"), ("WHITEN_HOME", "BONDING"), ("BONDING", "VENEER"), ("FILLING", "CROWN")]:
         assert codes.index(gentler) < codes.index(harsher)

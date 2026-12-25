@@ -95,6 +95,7 @@ async def review_plan(
     async with c.sessionmaker.begin() as session:
         plan = await session.get(CarePlan, plan_id)
         assert plan is not None
+        plan.edited = action == "approve" and edited_draft is not None and edited_draft != plan.draft
         plan.status = state["status"]
         plan.draft = state.get("draft")
         plan.estimate = state.get("estimate")

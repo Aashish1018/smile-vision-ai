@@ -633,6 +633,11 @@ export interface components {
             /** Review Notes */
             review_notes: string | null;
             /**
+             * Edited
+             * @description The dentist changed the draft before approving it.
+             */
+            edited: boolean;
+            /**
              * Updated At
              * Format: date-time
              */
@@ -796,6 +801,11 @@ export interface components {
              * @description A dentist has to look first; never chosen from a photo.
              */
             requires_exam: boolean;
+            /**
+             * Phase
+             * @description Where it belongs in a plan: 0 is checks, then in clinical order.
+             */
+            phase: number;
             /**
              * Article
              * @description Slug of the knowledge article about it.

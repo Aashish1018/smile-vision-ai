@@ -7,7 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Response
 from sqlalchemy import text
 
-from smileos.agents.care_plan import gentlest_first
+from smileos.agents.care_plan import PHASE, gentlest_first
 from smileos.api.deps import ContainerDep, PrincipalDep
 from smileos.api.schemas import ClinicOut, DevLoginIn, MeOut, SharedScanOut, TokenOut, TreatmentOut
 from smileos.core.errors import BadRequest, Forbidden, NotFound
@@ -48,7 +48,8 @@ async def treatments(c: ContainerDep, response: Response, clinic: str | None = N
     out = []
     for t in gentlest_first(c.catalog):
         low, high = prices.get(t.code, (None, None))
-        out.append(TreatmentOut(**t.model_dump(exclude={"kb"}), article=t.kb, low=low, high=high))
+        phase = PHASE.get(t.code, 9)
+        out.append(TreatmentOut(**t.model_dump(exclude={"kb"}), phase=phase, article=t.kb, low=low, high=high))
     return out
 
 

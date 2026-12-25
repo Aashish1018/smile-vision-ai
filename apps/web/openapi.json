@@ -1757,6 +1757,11 @@
       ],
       "title": "Review Notes"
      },
+     "edited": {
+      "type": "boolean",
+      "title": "Edited",
+      "description": "The dentist changed the draft before approving it."
+     },
      "updated_at": {
       "type": "string",
       "format": "date-time",
@@ -1773,6 +1778,7 @@
      "evidence",
      "path",
      "review_notes",
+     "edited",
      "updated_at"
     ],
     "title": "PlanOut"
@@ -2145,6 +2151,11 @@
       "title": "Requires Exam",
       "description": "A dentist has to look first; never chosen from a photo."
      },
+     "phase": {
+      "type": "integer",
+      "title": "Phase",
+      "description": "Where it belongs in a plan: 0 is checks, then in clinical order."
+     },
      "article": {
       "type": "string",
       "title": "Article",
@@ -2182,6 +2193,7 @@
      "duration",
      "addresses",
      "requires_exam",
+     "phase",
      "article"
     ],
     "title": "TreatmentOut"

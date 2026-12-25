@@ -63,6 +63,7 @@ class CarePlan(Base):
     path: Mapped[list[Any]] = mapped_column(default=list)
     reviewer_id: Mapped[str | None] = mapped_column(String(64))
     review_notes: Mapped[str | None] = mapped_column(Text)
+    edited: Mapped[bool] = mapped_column(Boolean, default=False)  # the dentist approved something other than the draft
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 

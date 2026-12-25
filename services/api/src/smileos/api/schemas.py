@@ -35,6 +35,7 @@ class PlanOut(BaseModel):
     evidence: list[Evidence]
     path: list[str]
     review_notes: str | None
+    edited: bool = Field(description="The dentist changed the draft before approving it.")
     updated_at: datetime
 
     @classmethod
@@ -48,6 +49,7 @@ class PlanOut(BaseModel):
             evidence=[Evidence.model_validate(e) for e in p.evidence],
             path=p.path,
             review_notes=p.review_notes,
+            edited=p.edited,
             updated_at=p.updated_at,
         )
 
@@ -143,6 +145,7 @@ class TreatmentOut(BaseModel):
     duration: str
     addresses: list[Category] = Field(description="The kinds of finding this treatment is for.")
     requires_exam: bool = Field(description="A dentist has to look first; never chosen from a photo.")
+    phase: int = Field(description="Where it belongs in a plan: 0 is checks, then in clinical order.")
     article: str = Field(description="Slug of the knowledge article about it.")
     low: int | None = Field(default=None, description="Lowest price per unit at the clinic asked for, in its currency.")
     high: int | None = None
