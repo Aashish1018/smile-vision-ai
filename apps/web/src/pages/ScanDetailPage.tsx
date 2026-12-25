@@ -21,7 +21,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApiImage } from "@/hooks/useApiImage";
 import { MouthMap } from "@/jaw/MouthMap";
-import { api, ApiError, type Scan } from "@/lib/api";
+import { api, ApiError, EXAMPLE, type Scan } from "@/lib/api";
 import { formatDate, SCORE_PARTS } from "@/lib/labels";
 import { clearStage, setStage, usePrint } from "@/stage/store";
 import { useAct } from "@/stage/useAct";
@@ -118,11 +118,15 @@ function Results({ scan }: { scan: Scan }) {
       <Part
         id="ask"
         act="talk"
-        title={["Ask anything"]}
-        lead="Answers come only from our cited dental library. Personal details are removed before anything reaches the model"
+        title={[EXAMPLE ? "Ask away" : "Ask anything"]}
+        lead={
+          EXAMPLE
+            ? "There's no AI online to read a question of your own. These come with a passage from our cited dental library, word for word"
+            : "Answers come only from our cited dental library. Personal details are removed before anything reaches the model"
+        }
       >
         <div className="mt-8">
-          <ChatPanel scanId={scan.id} />
+          <ChatPanel scanId={scan.id} serious={serious} />
         </div>
       </Part>
 
@@ -131,7 +135,11 @@ function Results({ scan }: { scan: Scan }) {
           id="share"
           act={scan.share_token ? "print" : "hello"}
           title={["Show someone"]}
-          lead="A public link with your two photos and the score, without the notes or your details. Switch it off any time"
+          lead={
+            EXAMPLE
+              ? "A link with the two photos and the score, without the notes. Online, it only opens in this browser"
+              : "A public link with your two photos and the score, without the notes or your details. Switch it off any time"
+          }
         >
           <div className="mt-6">
             <ShareControl scan={scan} />
@@ -165,7 +173,10 @@ function PlanPart({ scan }: { scan: Scan }) {
       lead={
         serious
           ? "Treatments and prices wait until a dentist has looked"
-          : !scan.plan && "AI drafts the steps, the prices are your clinic's own, and a dentist has the last word"
+          : !scan.plan &&
+            (EXAMPLE
+              ? "We wrote the steps where an AI would, and the prices are the clinic's own. The last word is yours if you switch to the dentist's side"
+              : "AI drafts the steps, the prices are your clinic's own, and a dentist has the last word")
       }
     >
       {scan.plan && (

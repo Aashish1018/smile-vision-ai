@@ -23,8 +23,11 @@ export type Article = Schemas["ArticleOut"];
 
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8000";
 
-/** A finished build that was never told where the API is, such as the one on Vercel. Its pages say that there's no server. */
-export const NO_SERVER = import.meta.env.PROD && !import.meta.env.VITE_API_URL;
+/**
+ * A finished build that was never told where the API is, such as the one on Vercel. It works with three people that we made
+ * up, and example/server.ts answers in the API's place. `pnpm dev --mode example` shows it while you work on it.
+ */
+export const EXAMPLE = import.meta.env.MODE === "example" || (import.meta.env.PROD && !import.meta.env.VITE_API_URL);
 
 export class ApiError extends Error {
   constructor(
@@ -38,7 +41,7 @@ export class ApiError extends Error {
 
 /** `fetch` that reports an unreachable server as an ApiError (status 0) the pages can explain. */
 async function send(path: string, init?: RequestInit): Promise<Response> {
-  if (NO_SERVER) throw new ApiError(0, "unreachable", "This online copy has no server yet");
+  if (EXAMPLE) return (await import("@/example/server")).answer(path, init);
   try {
     return await fetch(`${API_URL}${path}`, init);
   } catch (e) {

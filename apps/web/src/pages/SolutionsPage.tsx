@@ -13,7 +13,7 @@ import { Sources } from "@/components/solutions/Sources";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBrushTimer } from "@/hooks/useBrushTimer";
-import { api, type Article, type Clinic, type Scan, type Treatment } from "@/lib/api";
+import { api, EXAMPLE, type Article, type Clinic, type Scan, type Treatment } from "@/lib/api";
 import { formatDate, unstopped } from "@/lib/labels";
 import { reducedMotion } from "@/lib/motion";
 import { clearStage, setStage } from "@/stage/store";
@@ -105,7 +105,7 @@ function Solutions({ scan, treatments, articles, clinics, clinic, onClinic }: {
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {!scan && (
                 <Button asChild size="lg">
-                  <Link to="/app/scan">Take a photo</Link>
+                  <Link to="/app/scan">{EXAMPLE ? "Borrow a smile" : "Take a photo"}</Link>
                 </Button>
               )}
               <Button size="lg" variant="secondary" onClick={brush}>
@@ -159,9 +159,14 @@ function Solutions({ scan, treatments, articles, clinics, clinic, onClinic }: {
         </Part>
       )}
 
-      <Part id="ask" act="talk" title={["Not sure yet?"]} lead="Ask about any of them. Answers come only from our cited dental library">
+      <Part
+        id="ask"
+        act="talk"
+        title={["Not sure yet?"]}
+        lead={EXAMPLE ? "Pick a question, and our cited dental library answers it word for word" : "Ask about any of them. Answers come only from our cited dental library"}
+      >
         <div className="mt-8">
-          <ChatPanel scanId={scan?.id} />
+          <ChatPanel scanId={scan?.id} serious={serious} />
         </div>
       </Part>
     </div>

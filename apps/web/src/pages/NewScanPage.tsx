@@ -8,7 +8,8 @@ import { SmileDrawing } from "@/components/capture/Smile";
 import { Gummy } from "@/components/Gummy";
 import { PageError } from "@/components/PageError";
 import { Button } from "@/components/ui/button";
-import { api, ApiError, streamPost, type Clinic, type Scan } from "@/lib/api";
+import { Mouths } from "@/example/Mouths";
+import { api, ApiError, EXAMPLE, streamPost, type Clinic, type Scan } from "@/lib/api";
 import { formatMoney } from "@/lib/labels";
 import { redraw } from "@/lib/photo";
 import { advice, checkPhoto } from "@/lib/photoCheck";
@@ -17,11 +18,11 @@ import "@/components/capture/capture.css";
 
 /** What the API is doing, in the order it does it, and how big the jaw's bubble is by then. */
 const STEPS = [
-  { key: "normalizing", label: "Taking off location data", gum: 0.3 },
-  { key: "screening", label: "A vision model looks at your teeth", gum: 0.55 },
+  { key: "normalizing", label: EXAMPLE ? "Getting the photo ready" : "Taking off location data", gum: 0.3 },
+  { key: "screening", label: EXAMPLE ? "Reading our notes, where an AI would look" : "A vision model looks at your teeth", gum: 0.55 },
   { key: "scoring", label: "Fixed rules work out the score", gum: 1.35 },
   { key: "preview", label: "Trying a brighter shade", gum: 1.45 },
-  { key: "saving", label: "Saving it for you and your clinic", gum: 1.55 },
+  { key: "saving", label: EXAMPLE ? "Saving it in this browser" : "Saving it for you and your clinic", gum: 1.55 },
 ] as const;
 /** Browsers only offer the camera on https and on this computer itself. */
 const hasCamera = () => Boolean(navigator.mediaDevices?.getUserMedia);
@@ -137,11 +138,15 @@ export default function NewScanPage() {
 
   return (
     <div className="steady">
-      <Gummy as="h1" lines={["Show us your smile"]} className="verdict" />
-      <p className="part-lead">One photo, straight on, teeth showing</p>
+      <Gummy as="h1" lines={[EXAMPLE ? "Borrow a smile" : "Show us your smile"]} className="verdict" />
+      <p className="part-lead">
+        {EXAMPLE ? "Online there's no server that could look at yours, so here are three people we made up" : "One photo, straight on, teeth showing"}
+      </p>
 
       <div className="mt-7">
-        {camera ? (
+        {EXAMPLE ? (
+          <Mouths chosen={photo?.url} onChoose={setPhoto} />
+        ) : camera ? (
           <Camera onPhoto={take} onClose={() => setCamera(false)} />
         ) : photo ? (
           <Chosen url={photo.url} onRemove={() => setPhoto(null)} />
@@ -167,10 +172,10 @@ export default function NewScanPage() {
       )}
       <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button size="lg" onClick={submit} disabled={!photo || !clinic}>
-          Screen my photo
+          {EXAMPLE ? "Screen this smile" : "Screen my photo"}
         </Button>
         <p className="max-w-[40ch] text-sm text-muted-foreground">
-          Nothing is sent until you press this, and location data never leaves your device
+          {EXAMPLE ? "Nothing leaves this browser" : "Nothing is sent until you press this, and location data never leaves your device"}
           <span className="mt-1 block">A screening, not a diagnosis</span>
         </p>
       </div>
@@ -272,7 +277,9 @@ function Waiting({ step, onStop }: { step: Step; onStop: () => void }) {
           </li>
         ))}
       </ol>
-      <p className="mt-8 max-w-[44ch] text-sm text-muted-foreground">A few seconds with a big model, up to a minute on a small computer</p>
+      <p className="mt-8 max-w-[44ch] text-sm text-muted-foreground">
+        {EXAMPLE ? "A recording, played back about as fast as a big model works" : "A few seconds with a big model, up to a minute on a small computer"}
+      </p>
       <Button variant="secondary" className="mt-5" onClick={onStop} disabled={step === "done"}>
         Stop
       </Button>

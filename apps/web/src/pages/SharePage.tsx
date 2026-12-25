@@ -10,7 +10,7 @@ import { Part } from "@/components/shell/Part";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApiImage } from "@/hooks/useApiImage";
-import { api, ApiError, type SharedScan } from "@/lib/api";
+import { api, ApiError, EXAMPLE, type SharedScan } from "@/lib/api";
 import { formatDate, SCORE_PARTS } from "@/lib/labels";
 import { clearStage, usePrint } from "@/stage/store";
 import { useAct } from "@/stage/useAct";
@@ -29,7 +29,11 @@ export default function SharePage() {
 
   if (error instanceof ApiError && error.status === 404)
     return (
-      <Missing what="link" title={["This link", "is switched off"]} lead="Whoever sent it may have stopped sharing, or a letter got lost on the way">
+      <Missing
+        what="link"
+        title={["This link", "is switched off"]}
+        lead={EXAMPLE ? "Online, a link only opens in the browser that made it" : "Whoever sent it may have stopped sharing, or a letter got lost on the way"}
+      >
         <TryIt variant="secondary" />
       </Missing>
     );
@@ -71,7 +75,7 @@ function Smile({ shared: { scores, clinic_name, created_at }, from }: { shared: 
           <ScoreParts scores={scores} />
         </Part>
       )}
-      <Part id="you" act="pose" title={["Now you"]} lead="One photo from your phone is enough, and there's no account to make">
+      <Part id="you" act="pose" title={["Now you"]} lead={EXAMPLE ? "Borrow a smile, there's no account to make" : "One photo from your phone is enough, and there's no account to make"}>
         <div className="mt-8">
           <TryIt />
         </div>

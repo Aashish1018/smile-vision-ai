@@ -50,6 +50,7 @@ describe("ScanDetailPage", () => {
     expect(screen.getByRole("heading", { name: "91 out of 100" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Draft my plan" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See every option" })).toHaveAttribute("href", "/app/solutions?scan=s1");
+    expect(screen.getByRole("button", { name: "How long does whitening last?" })).toBeInTheDocument();
     expect(useStage.getState().serious).toBe(false);
   });
 
@@ -62,6 +63,9 @@ describe("ScanDetailPage", () => {
     expect(screen.getByRole("button", { name: "Ask for an examination" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "See every option" })).not.toBeInTheDocument();
     expect(screen.queryByText(/out of 100/)).not.toBeInTheDocument();
+    // Not even as something to ask about.
+    expect(screen.getByRole("button", { name: "When can't it wait?" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /whitening|bonding|veneers|aligners/i })).not.toBeInTheDocument();
     expect(useStage.getState().serious).toBe(true);
   });
 });
