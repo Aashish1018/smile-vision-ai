@@ -1,7 +1,8 @@
 # Treatment catalog: the closed vocabulary the care-plan agent must choose from.
 # `addresses` links treatments to screening categories (see smileos/vision/schemas.py).
 # `requires_exam` treatments are never proposed as cosmetic-only options.
-# `kb` is the slug of the knowledge article that explains the treatment.
+# `kb` is the slug of the knowledge article that explains the treatment, and `passage` the section of it that a plan
+# cites ("Who it suits" if it isn't named).
 
 treatments:
   EXAM:
@@ -9,6 +10,7 @@ treatments:
     addresses: []
     unit: visit
     kb: prevention-and-aftercare
+    passage: check-ups
     duration: 1 visit
   CLEAN:
     name: Professional cleaning (scale and polish)
@@ -99,6 +101,7 @@ treatments:
     addresses: [soft_tissue_lesion]
     unit: visit
     kb: mouth-cancer-warning-signs
+    passage: warning-signs-to-get-checked
     duration: as soon as possible
     requires_exam: true
 

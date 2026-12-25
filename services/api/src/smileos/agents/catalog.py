@@ -20,8 +20,14 @@ class Treatment(BaseModel):
     addresses: list[Category]
     unit: str
     kb: str
+    passage: str = "who-it-suits"
     duration: str
     requires_exam: bool = False
+
+    @property
+    def source_id(self) -> str:
+        """The passage of the library that a plan cites for this treatment."""
+        return f"{self.kb}#{self.passage}"
 
 
 class Clinic(BaseModel):

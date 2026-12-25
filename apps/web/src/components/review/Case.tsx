@@ -171,7 +171,7 @@ export function Case({ scan, clinic, treatments, onBusy, onDone }: {
               <li key={i}>{DID[step] ?? step}</li>
             ))}
           </ol>
-          <Evidence of={plan} />
+          <Evidence passages={plan.evidence} />
         </details>
 
         <div className="case-bar">

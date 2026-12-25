@@ -31,6 +31,9 @@ export function CarePlanCard({ plan }: { plan: Plan }) {
   const alternatives = plan.draft?.alternatives ?? [];
   const { data: treatments } = useQuery({ queryKey: ["treatments"], queryFn: () => api.treatments(), staleTime: Infinity });
   const nameOf = (code: string) => treatments?.find((t) => t.code === code)?.name ?? code;
+  // The AI was handed more than it used. A patient only needs what the plan relies on.
+  const cited = new Set([...(plan.draft?.steps ?? []), ...alternatives].flatMap((s) => s.citations));
+  const sources = plan.evidence.filter((e) => cited.has(e.n));
   const { estimate } = plan;
   const unpriced = estimate?.unpriced ?? [];
   const range = (low: number, high: number) => `${formatMoney(low, estimate!.currency)} – ${formatMoney(high, estimate!.currency)}`;
@@ -104,10 +107,10 @@ export function CarePlanCard({ plan }: { plan: Plan }) {
         </div>
       )}
 
-      {plan.evidence.length > 0 && (
+      {sources.length > 0 && (
         <details className="group">
-          <summary className="cursor-pointer font-bold tracking-[-0.02em]">Where this comes from ({plan.evidence.length})</summary>
-          <Evidence of={plan} />
+          <summary className="cursor-pointer font-bold tracking-[-0.02em]">Where this comes from ({sources.length})</summary>
+          <Evidence passages={sources} />
         </details>
       )}
     </div>

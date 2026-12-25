@@ -49,7 +49,9 @@ async def treatments(c: ContainerDep, response: Response, clinic: str | None = N
     for t in gentlest_first(c.catalog):
         low, high = prices.get(t.code, (None, None))
         phase = PHASE.get(t.code, 9)
-        out.append(TreatmentOut(**t.model_dump(exclude={"kb"}), phase=phase, article=t.kb, low=low, high=high))
+        out.append(
+            TreatmentOut(**t.model_dump(exclude={"kb", "passage"}), phase=phase, article=t.kb, low=low, high=high)
+        )
     return out
 
 

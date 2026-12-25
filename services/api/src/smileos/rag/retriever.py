@@ -8,7 +8,7 @@ chunk together, which is too slow for the whole corpus but much more precise.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from smileos.guardrails.injection import looks_like_injection
@@ -48,6 +48,12 @@ class HybridRetriever:
         self.embedder = embedder
         self.reranker = reranker
         self.candidates = candidates
+
+    async def passages(self, ids: Iterable[str]) -> list[Chunk]:
+        """Passages by id, in that order and without repeats. One that a search would drop is missing here too."""
+        wanted = list(dict.fromkeys(ids))
+        chunks = await self.store.get(wanted)
+        return [chunks[i] for i in wanted if i in chunks and not looks_like_injection(chunks[i].text)]
 
     async def retrieve(self, query: str, k: int = 5) -> list[Retrieved]:
         dense = await self.store.vector_search(self.embedder.embed_query(query), self.candidates)

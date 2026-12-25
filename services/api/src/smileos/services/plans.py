@@ -17,7 +17,6 @@ from smileos.container import Container
 from smileos.core.errors import BadRequest, Conflict, NotFound
 from smileos.core.security import Principal
 from smileos.db.models import CarePlan, Scan
-from smileos.rag.documents import chunk_document
 from smileos.services.scans import get_scan, require_clinician, require_dentist
 
 
@@ -68,26 +67,27 @@ async def pending_reviews(c: Container, principal: Principal) -> list[CarePlan]:
         return list((await session.execute(stmt)).scalars())
 
 
-def _with_sources(
+async def _with_sources(
     c: Container, draft: dict[str, Any], evidence: list[dict[str, Any]]
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """A step that the dentist added comes without a source. The library's article on that treatment becomes one."""
+    """A step that the dentist added comes without a source. The library's passage on that treatment becomes one."""
     evidence = list(evidence)
-    articles = {a.slug: a for a in c.articles}
+    numbers = {e["chunk_id"]: e["n"] for e in evidence}
 
-    def _cite(step: dict[str, Any]) -> dict[str, Any]:
+    async def _cite(step: dict[str, Any]) -> dict[str, Any]:
         treatment = c.catalog.treatments.get(step["code"])
-        if step["citations"] or treatment is None or treatment.kb not in articles:
+        if step["citations"] or treatment is None:
             return step
-        found = next((e for e in evidence if e["chunk_id"].split("#")[0] == treatment.kb), None)
-        if found is None:
-            chunks = chunk_document(articles[treatment.kb])
-            chunk = next((k for k in chunks if k.heading == "Who it suits"), chunks[0])
-            found = evidence_from(max((e["n"] for e in evidence), default=0) + 1, chunk)
-            evidence.append(found)
-        return {**step, "citations": [found["n"]]}
+        source = treatment.source_id
+        if source not in numbers:
+            passages = await c.retriever.passages([source])
+            if not passages:
+                return step
+            numbers[source] = max(numbers.values(), default=0) + 1
+            evidence.append(evidence_from(numbers[source], passages[0]))
+        return {**step, "citations": [numbers[source]]}
 
-    parts = {part: [_cite(s) for s in draft.get(part, [])] for part in ("steps", "alternatives")}
+    parts = {part: [await _cite(s) for s in draft.get(part, [])] for part in ("steps", "alternatives")}
     return {**draft, **parts}, evidence
 
 
@@ -109,7 +109,7 @@ async def review_plan(
     _require_prices(c, plan.scan)
     evidence = plan.evidence
     if edited_draft is not None:
-        edited_draft, evidence = _with_sources(c, edited_draft, evidence)
+        edited_draft, evidence = await _with_sources(c, edited_draft, evidence)
         # Checked before resuming, so a refused edit leaves the review open for another try.
         check_edit(
             edited_draft,
