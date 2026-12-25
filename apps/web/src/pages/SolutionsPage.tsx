@@ -111,7 +111,7 @@ function Solutions({ scan, treatments, articles, clinics, clinic, onClinic }: {
               <Button size="lg" variant="secondary" onClick={brush}>
                 Brush with me, 2:00
               </Button>
-              <label className="prices">
+              <label className="pick">
                 Prices at
                 <select value={clinic.slug} onChange={(e) => onClinic(e.target.value)}>
                   {clinics.map((c) => (

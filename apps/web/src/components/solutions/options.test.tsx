@@ -6,7 +6,7 @@ import { SHOWS, stepAt, teethFor } from "@/stage/fixes";
 import { inWords, priceOf, solutionLines, sortOut, type Group } from "./options";
 
 const treatment = (code: string, addresses: Observation["category"][], over: Partial<Treatment> = {}): Treatment => ({
-  code, name: code, addresses, unit: "tooth", duration: "1 visit", requires_exam: false, article: "a", low: 1000, high: 2000, ...over,
+  code, name: code, addresses, unit: "tooth", duration: "1 visit", requires_exam: false, phase: 1, article: "a", low: 1000, high: 2000, ...over,
 });
 /** Gentlest first, as the API lists them. */
 const CATALOG = [

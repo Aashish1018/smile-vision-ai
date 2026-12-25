@@ -37,7 +37,7 @@ const FIELDS = Object.keys(HELLO) as (keyof Pose)[];
 const v = new Vector3();
 const w = new Vector3();
 
-/** The jaw on the patient's screens. Reads what the page asks for and glides there. */
+/** The jaw on the app's screens. Reads what the page asks for and glides there. */
 export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { current: boolean } }) {
   const model = useJaw();
   const dark = useTheme().theme === "dark";
@@ -106,8 +106,13 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
       if (note) pick(note.n);
       scene.redraw();
     };
+    scene.cheer = () => {
+      model.chomp();
+      for (const fdi of [11, 41]) model.poke(fdi, state.current.time + 0.45, 1.2);
+      scene.redraw();
+    };
     return () => {
-      scene.tap = () => {};
+      scene.tap = scene.cheer = () => {};
     };
   }, [model]);
 

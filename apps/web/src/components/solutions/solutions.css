@@ -148,31 +148,6 @@
   }
 }
 
-/* Whose prices: a menu inside the sentence. */
-.prices {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-weight: 600;
-}
-.prices select {
-  appearance: none;
-  max-width: 100%;
-  padding: 0.62rem 2.5rem 0.68rem 1.15rem;
-  border-radius: 99px;
-  background:
-    linear-gradient(45deg, transparent 50%, currentColor 50%) calc(100% - 1.32rem) 55% / 0.4rem 0.4rem no-repeat,
-    linear-gradient(-45deg, transparent 50%, currentColor 50%) calc(100% - 0.96rem) 55% / 0.4rem 0.4rem no-repeat,
-    hsl(var(--secondary));
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.prices option {
-  background: hsl(var(--card));
-  color: hsl(var(--foreground));
-}
-
 /* ---- Go brush: a mouth that opens around the clock ------------------------------------------------ */
 .go {
   --row: 8.4cqw; /* about as tall as real teeth are for this width */

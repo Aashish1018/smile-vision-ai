@@ -1,6 +1,5 @@
-import { Fragment, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight } from "lucide-react";
+import { Cites, Evidence } from "@/components/scan/Evidence";
 import { api, type Plan, type PlanStep } from "@/lib/api";
 import { formatMoney, PLAN_STATUS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -20,19 +19,14 @@ function Step({ step, name }: { step: PlanStep; name: string }) {
         {step.quantity > 1 && <span className="font-normal text-muted-foreground"> × {step.quantity}</span>}
       </p>
       <p className="mt-1 max-w-[56ch] text-muted-foreground">
-        {step.rationale}{" "}
-        {step.citations.map((n) => (
-          <a key={n} href={`#evidence-${n}`} className="font-semibold text-mark hover:underline">
-            [{n}]
-          </a>
-        ))}
+        {step.rationale} <Cites numbers={step.citations} />
       </p>
     </div>
   );
 }
 
-/** A drafted plan with its costs and sources. The dentist's page adds its own controls as `actions`. */
-export function CarePlanCard({ plan, actions }: { plan: Plan; actions?: ReactNode }) {
+/** A drafted plan with its costs and sources, as the patient sees it. */
+export function CarePlanCard({ plan }: { plan: Plan }) {
   const status = PLAN_STATUS[plan.status];
   const alternatives = plan.draft?.alternatives ?? [];
   const { data: treatments } = useQuery({ queryKey: ["treatments"], queryFn: () => api.treatments(), staleTime: Infinity });
@@ -43,7 +37,10 @@ export function CarePlanCard({ plan, actions }: { plan: Plan; actions?: ReactNod
   return (
     <div className="space-y-9">
       <div className="space-y-4">
-        <span className={cn("inline-block rounded-full px-4 py-1.5 text-sm font-semibold", TONE[status.tone])}>{status.label}</span>
+        <span className={cn("inline-block rounded-full px-4 py-1.5 text-sm font-semibold", TONE[status.tone])}>
+          {status.label}
+          {plan.edited && ", with changes"}
+        </span>
         {plan.review_notes && (
           <blockquote className="rounded-3xl bg-mark p-5 text-lg text-card">
             <span className="block text-sm font-semibold opacity-80">Your dentist says</span>
@@ -99,25 +96,9 @@ export function CarePlanCard({ plan, actions }: { plan: Plan; actions?: ReactNod
       {plan.evidence.length > 0 && (
         <details className="group">
           <summary className="cursor-pointer font-bold tracking-[-0.02em]">Where this comes from ({plan.evidence.length})</summary>
-          <dl className="mt-3 space-y-4 text-sm">
-            {plan.evidence.map((e) => (
-              <Fragment key={e.n}>
-                <dt id={`evidence-${e.n}`} className="scroll-mt-[50svh] font-semibold">
-                  [{e.n}] {e.title}: {e.heading}
-                  {e.url && (
-                    <a href={e.url} target="_blank" rel="noreferrer" className="ml-1.5 inline-flex text-mark" aria-label={`Open the source of ${e.title}`}>
-                      <ArrowUpRight size={15} />
-                    </a>
-                  )}
-                </dt>
-                <dd className="!mt-1 line-clamp-3 max-w-[64ch] text-muted-foreground">{e.text}</dd>
-              </Fragment>
-            ))}
-          </dl>
+          <Evidence of={plan} />
         </details>
       )}
-
-      {actions}
     </div>
   );
 }

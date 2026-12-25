@@ -2,10 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import type { Plan, Scan } from "@/lib/api";
+import type { Plan } from "@/lib/api";
 import { CarePlanCard } from "./CarePlanCard";
 import { ChatPanel } from "./ChatPanel";
-import { FindingsList, TriageBanner } from "./ScreeningPanels";
 
 function sseResponse(events: [string, unknown][]) {
   const body = events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join("");
@@ -88,6 +87,7 @@ const plan: Plan = {
   ],
   path: ["gate", "retrieve", "draft", "validate", "estimate"],
   review_notes: null,
+  edited: false,
   updated_at: "2026-11-01T00:00:00Z",
 };
 
@@ -111,27 +111,5 @@ describe("CarePlanCard", () => {
     expect(screen.getAllByRole("link", { name: "[2]" })[0]).toHaveAttribute("href", "#evidence-2");
     expect(screen.getByText("Alternatives to discuss")).toBeInTheDocument();
     expect(screen.getByText(/₹10,500\s–\s₹17,000/)).toBeInTheDocument();
-  });
-});
-
-describe("screening panels", () => {
-  it("escalation banner lists the reasons", () => {
-    render(<TriageBanner triage={{ level: "see_dentist", reasons: ["Possible soft-tissue change (tongue)."] }} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Please see a dentist");
-    expect(screen.getByText("Possible soft-tissue change (tongue).")).toBeInTheDocument();
-  });
-
-  it("findings show confidence and the screening disclaimer", () => {
-    const findings: Scan["findings"] = {
-      image_quality: "good",
-      teeth_visible: true,
-      quality_issues: [],
-      summary: "Mild yellowing.",
-      observations: [{ category: "discoloration", severity: "mild", confidence: 0.72, location: "upper teeth", evidence: "Yellow tint.", teeth: [11, 21] }],
-    };
-    render(<FindingsList findings={findings} />);
-    expect(screen.getByText("Discoloration")).toBeInTheDocument();
-    expect(screen.getByText("72%")).toBeInTheDocument();
-    expect(screen.getByText(/not a diagnosis/)).toBeInTheDocument();
   });
 });

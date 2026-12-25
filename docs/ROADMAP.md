@@ -85,7 +85,11 @@ infra/             docker compose (postgres+pgvector, api, web, optional langfus
   - [x] My scans: every score is a tooth in a row, and each scan's own map while you point at it
   - [x] Solutions: every treatment acted out on the jaw, sorted by the photo's notes, gentlest first, with the clinic's
         prices, and two minutes of brushing together. A photo that needs a dentist only gets the visit
-  - [ ] Clinic review, AI metrics, share page
+  - [x] Clinic review: a pile of cases, each with the photo, its notes and a draft the dentist can change line by line,
+        with live costs, before a stamp signs it off. Shortcuts for the whole desk
+  - [ ] AI metrics, share page
+- [ ] The care-plan prompt has no eval suite. Version 4 no longer asks the model to call its text a draft, because the
+  app shows the plan's status itself and an approved plan still said "draft". Only checked with the stand-in model
 - [ ] The screening prompt never says whose left and right it means. `vision/teeth.py` assumes the patient's own, so
   a mirrored answer lands on the wrong side of the map. Needs a new prompt version and an eval run on a real vision model
 - [ ] Sign-in, before the app is hosted with real photos
@@ -97,7 +101,6 @@ infra/             docker compose (postgres+pgvector, api, web, optional langfus
 | Presidio PII redaction | Pattern-based redactor with the same interface | Deterministic, no spaCy model download; Presidio can be swapped in |
 | Self-hosted Langfuse | Generic OTLP export (Jaeger profile in compose) + in-app metrics | Langfuse v3 needs ClickHouse/Redis/MinIO; OTLP works with Langfuse, Jaeger or Honeycomb unchanged |
 | MediaPipe mouth landmarks | Lab-colour segmentation + lip connected components | No heavy CV dependency; declines when unsure. Limitations documented in the README |
-| Dentist can edit drafts in the UI | API and agent support edited drafts; the UI offers approve/reject with notes | Scope; the edit path is covered by an agent test |
 | Supabase Storage for photos | Private local/volume object store behind an `ObjectStore` protocol | Works offline; an S3/Supabase implementation would use signed URLs |
 
 ## Found and fixed by testing against reality

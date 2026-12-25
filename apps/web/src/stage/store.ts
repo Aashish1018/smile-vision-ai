@@ -9,7 +9,7 @@ export interface Note extends Mark {
   sure: string;
 }
 
-/** What the jaw on the patient's screens is doing. Each page, or part of a page, asks for one. */
+/** What the jaw on the app's screens is doing. Each page, or part of a page, asks for one. */
 export type Act =
   /** Facing you, following the pointer. */
   | "hello"
@@ -114,4 +114,6 @@ export const scene = {
   redraw: () => {},
   /** The stage was clicked. */
   tap: () => {},
+  /** Something went well: a wave runs through the teeth. */
+  cheer: () => {},
 };

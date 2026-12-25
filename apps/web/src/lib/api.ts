@@ -107,8 +107,9 @@ export const api = {
     request<Scan>(`/api/scans/${id}/share`, { method: "PUT", json: { enabled, consent } }),
   createPlan: (id: string) => request<Plan>(`/api/scans/${id}/plan`, { method: "POST" }),
   reviewQueue: () => request<Scan[]>("/api/clinic/reviews"),
-  review: (planId: string, action: "approve" | "reject", notes: string | null) =>
-    request<Plan>(`/api/clinic/plans/${planId}/review`, { method: "POST", json: { action, notes } }),
+  /** `draft` is what the dentist made of the plan. Leave it out to approve the draft as it is. */
+  review: (planId: string, answer: { action: "approve" | "reject"; notes: string | null; draft?: PlanDraft }) =>
+    request<Plan>(`/api/clinic/plans/${planId}/review`, { method: "POST", json: answer }),
   metrics: () => request<Metrics>("/api/clinic/metrics"),
   shared: (token: string) => request<SharedScan>(`/api/public/share/${token}`, { auth: false }),
 };

@@ -6,10 +6,10 @@ import { pick, setStage, useStage, type Note } from "@/stage/store";
 const sentence = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** The numbered notes. Point at one and it lights up on the jaw; press it and the jaw turns to show you the tooth. */
-export function NoteList({ notes, observations }: { notes: Note[]; observations: Observation[] }) {
+export function NoteList({ notes, observations, small }: { notes: Note[]; observations: Observation[]; small?: boolean }) {
   const picked = useStage((s) => s.picked);
   return (
-    <ol className="space-y-2.5">
+    <ol className={small ? "notes-small space-y-2" : "space-y-2.5"}>
       {notes.map((note, i) => {
         const o = observations[i];
         const on = picked === note.n;
@@ -31,16 +31,18 @@ export function NoteList({ notes, observations }: { notes: Note[]; observations:
               <span className="min-w-0">
                 <strong className="block text-xl font-bold leading-tight tracking-[-0.025em]">{note.title}</strong>
                 <span className="note-soft block text-sm">
-                  {[sentence(o.location), o.severity, !onMap && "not on the tooth map"].filter(Boolean).join(", ")}
+                  {[sentence(o.location), o.severity, !onMap && "not on the tooth map", small && note.sure].filter(Boolean).join(", ")}
                 </span>
                 <span className="mt-1.5 block max-w-[52ch]">{unstopped(o.evidence)}</span>
               </span>
-              <span className="note-sure" aria-label={note.sure}>
-                <span className="note-meter">
-                  <i style={{ width: `${o.confidence * 100}%` }} />
+              {!small && (
+                <span className="note-sure" aria-label={note.sure}>
+                  <span className="note-meter">
+                    <i style={{ width: `${o.confidence * 100}%` }} />
+                  </span>
+                  {note.sure}
                 </span>
-                {note.sure}
-              </span>
+              )}
             </button>
           </li>
         );

@@ -61,16 +61,27 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   await stranger.context().close();
 
   await page.getByRole("group", { name: "View as" }).getByRole("link", { name: "dentist" }).click();
-  await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
-  await page.getByTestId(`queue-${scanId}`).click();
-  await page.getByLabel("Review notes").fill("Let's start with a cleaning next week.");
+  await expect(page.getByRole("heading", { level: 1, name: /plans? to sign off/ })).toBeVisible();
+  // With more than one plan waiting, there's a row of photos to choose from.
+  const print = page.getByTestId(`queue-${scanId}`);
+  if (await print.count()) await print.click();
+  // The dentist changes the draft before stamping it.
+  const total = page.locator(".case-bar strong");
+  const before = await total.innerText();
+  await page.getByRole("button", { name: "More: Composite bonding" }).click();
+  await expect(total).not.toHaveText(before);
+  await expect(page.getByText("4 steps, changed by you")).toBeVisible();
+  await page.getByLabel("And a line from you").fill("Let's start with a cleaning next week.");
   await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.locator(".stamp")).toContainText("Approved");
   await expect(page.getByText("Plan approved and shared with the patient")).toBeVisible();
-  await expect(page.getByTestId(`queue-${scanId}`)).toHaveCount(0);
+  await expect(print).toHaveCount(0);
+  await expect(page.locator(".stamp")).toHaveCount(0);
   await page.getByRole("link", { name: "AI metrics" }).click();
   await expect(page.getByText("vision.findings")).toBeVisible();
 
   await page.goto(scanUrl);
-  await expect(page.getByText("Approved by your dentist")).toBeVisible();
+  await expect(page.getByText("Approved by your dentist, with changes")).toBeVisible();
+  await expect(page.locator(".plan-steps > li").last()).toContainText("Composite bonding × 2");
   await expect(page.getByText("Let's start with a cleaning next week.")).toBeVisible();
 });

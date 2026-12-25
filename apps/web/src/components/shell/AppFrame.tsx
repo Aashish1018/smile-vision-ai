@@ -1,32 +1,44 @@
 import { Suspense, useEffect, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { LayoutGrid, ScanFace, Smile } from "lucide-react";
+import { ClipboardCheck, Gauge, LayoutGrid, ScanFace, Smile } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { Toaster } from "@/components/ui/sonner";
 import { useTheme } from "@/contexts/ThemeContext";
+import { sideOf } from "@/lib/session";
 import { Stage } from "@/stage/Stage";
 import { actOf, useStage } from "@/stage/store";
 import { SideSwitch, SoundToggle, ThemeToggle } from "./Tools";
 import "@/app.css";
 
-const LINKS = [
-  { to: "/app", label: "My scans", icon: LayoutGrid, at: /^\/app(\/scans\/.*)?$/ },
-  { to: "/app/scan", label: "New scan", icon: ScanFace, at: /^\/app\/scan$/ },
-  { to: "/app/solutions", label: "Solutions", icon: Smile, at: /^\/app\/solutions$/ },
-];
+const MENU = {
+  patient: [
+    { to: "/app", label: "My scans", icon: LayoutGrid, at: /^\/app(\/scans\/.*)?$/ },
+    { to: "/app/scan", label: "New scan", icon: ScanFace, at: /^\/app\/scan$/ },
+    { to: "/app/solutions", label: "Solutions", icon: Smile, at: /^\/app\/solutions$/ },
+  ],
+  dentist: [
+    { to: "/clinic", label: "Review queue", icon: ClipboardCheck, at: /^\/clinic$/ },
+    { to: "/clinic/metrics", label: "AI metrics", icon: Gauge, at: /^\/clinic\/metrics$/ },
+  ],
+};
 
-function Links() {
+function Menu({ className }: { className: string }) {
   const { pathname } = useLocation();
-  return LINKS.map(({ to, label, icon: Icon, at }) => (
-    <Link key={to} to={to} aria-current={at.test(pathname) ? "page" : undefined}>
-      <Icon aria-hidden="true" />
-      {label}
-    </Link>
-  ));
+  const side = sideOf(pathname);
+  return (
+    <nav className={className} aria-label={side === "dentist" ? "Clinic" : "Patient"}>
+      {MENU[side].map(({ to, label, icon: Icon, at }) => (
+        <Link key={to} to={to} aria-current={at.test(pathname) ? "page" : undefined}>
+          <Icon aria-hidden="true" />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
-/** The patient's screens. The stage outlives page changes, so the jaw carries on from one page to the next. */
-export default function PatientLayout() {
+/** Every screen of the app, on both sides. The stage outlives page changes, so the jaw carries on from one to the next. */
+export default function AppFrame() {
   const { theme } = useTheme();
   const { pathname } = useLocation();
   const root = useRef<HTMLDivElement>(null);
@@ -52,13 +64,11 @@ export default function PatientLayout() {
 
   return (
     <div className="app" ref={root}>
-      <Toaster position="top-center" />
+      <Toaster />
       <Stage>
         <header className="app-top">
           <Brand />
-          <nav className="app-links" aria-label="Patient">
-            <Links />
-          </nav>
+          <Menu className="app-links" />
         </header>
         <div className="app-tools">
           <SideSwitch />
@@ -74,9 +84,7 @@ export default function PatientLayout() {
           </Suspense>
         </div>
       </main>
-      <nav className="app-tabs" aria-label="Patient">
-        <Links />
-      </nav>
+      <Menu className="app-tabs" />
     </div>
   );
 }

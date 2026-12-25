@@ -5,13 +5,12 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ApiError } from "@/lib/api";
 import LandingPage from "@/pages/LandingPage";
 
-// The landing page and the app never load each other's code: 3D stays out of the app, and vice versa.
-const AppLayout = lazy(() => import("@/components/AppLayout"));
-const ClinicPage = lazy(() => import("@/pages/ClinicPage"));
+// The landing page and the app never load each other's code. What both need lives in src/jaw and src/components.
+const AppFrame = lazy(() => import("@/components/shell/AppFrame"));
 const MetricsPage = lazy(() => import("@/pages/MetricsPage"));
 const NewScanPage = lazy(() => import("@/pages/NewScanPage"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
-const PatientLayout = lazy(() => import("@/components/shell/PatientLayout"));
+const ReviewPage = lazy(() => import("@/pages/ReviewPage"));
 const ScanDetailPage = lazy(() => import("@/pages/ScanDetailPage"));
 const ScansPage = lazy(() => import("@/pages/ScansPage"));
 const SharePage = lazy(() => import("@/pages/SharePage"));
@@ -35,14 +34,12 @@ export default function App() {
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/share/:token" element={<SharePage />} />
-              <Route element={<PatientLayout />}>
+              <Route element={<AppFrame />}>
                 <Route path="/app" element={<ScansPage />} />
                 <Route path="/app/scan" element={<NewScanPage />} />
                 <Route path="/app/scans/:id" element={<ScanDetailPage />} />
                 <Route path="/app/solutions" element={<SolutionsPage />} />
-              </Route>
-              <Route element={<AppLayout />}>
-                <Route path="/clinic" element={<ClinicPage />} />
+                <Route path="/clinic" element={<ReviewPage />} />
                 <Route path="/clinic/metrics" element={<MetricsPage />} />
               </Route>
               {/* There's no sign-in any more; old links land in the app. */}

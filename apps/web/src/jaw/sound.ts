@@ -117,6 +117,11 @@ export const play = {
     noise({ length: 0.035, gain: 0.5, freq: 3200, q: 0.7 });
     noise({ at: 0.09, length: 0.05, gain: 0.35, freq: 1900, q: 0.8 });
   },
+  /** A rubber stamp coming down on paper. */
+  stamp() {
+    noise({ length: 0.06, gain: 0.7, freq: 420, q: 0.6 });
+    tone(96, { length: 0.16, gain: 0.5, bend: 0.45 });
+  },
   card() {
     noise({ length: 0.09, gain: 0.16, freq: 700, q: 0.7 });
   },

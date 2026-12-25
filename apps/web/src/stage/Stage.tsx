@@ -11,7 +11,7 @@ import "./stage.css";
 const Scene3D = lazy(() => import("./three/Scene3D"));
 
 /**
- * Where the jaw lives on the patient's screens. It stays put while pages change, so the jaw simply turns
+ * Where the jaw lives on the app's screens. It stays put while pages change, so the jaw simply turns
  * to its next job. Without a graphics card it's a drawing of the mouth map instead.
  */
 export function Stage({ children }: { children?: ReactNode }) {
