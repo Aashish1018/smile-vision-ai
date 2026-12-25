@@ -117,6 +117,11 @@ html:has(.camera:modal) {
 .camera:not(:modal) .camera-guide {
   width: 46%;
 }
+.camera .camera-guide-face {
+  width: auto;
+  height: 76%;
+  max-width: 88%;
+}
 .camera-shade {
   fill: rgb(36 8 15 / 0.42);
 }

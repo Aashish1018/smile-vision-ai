@@ -23,6 +23,9 @@
 [data-ready] .stage-canvas {
   opacity: 1;
 }
+[data-act="mirror"] :is(.stage-canvas, .stage-room > svg) {
+  opacity: 0;
+}
 .stage-room {
   position: absolute;
   pointer-events: none;

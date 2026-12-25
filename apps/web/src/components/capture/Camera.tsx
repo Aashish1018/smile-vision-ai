@@ -11,14 +11,21 @@ const TROUBLE = {
   missing: "No camera found, choose a photo instead",
 };
 
-/** The camera with an outline to fit a smile in. It fills the screen on phones. Nothing leaves the device from here. */
-export function Camera({ onPhoto, onClose }: { onPhoto: (photo: File) => void; onClose: () => void }) {
+/** What has to fit in the picture: the smile on its own, or the whole face around it. */
+const GUIDES = {
+  smile: { box: "0 0 100 48", line: SMILE, hint: "Fit your smile in the outline" },
+  face: { box: "0 0 100 130", line: "M50 2C78 2 95 24 95 56s-18 72-45 72S5 88 5 56 22 2 50 2Z", hint: "Fit your face in the outline, and show your teeth" },
+};
+
+/** The camera with an outline to fit in. It fills the screen on phones. Nothing leaves the device from here. */
+export function Camera({ guide = "smile", onPhoto, onClose }: { guide?: keyof typeof GUIDES; onPhoto: (photo: File) => void; onClose: () => void }) {
+  const { box: viewBox, line, hint: first } = GUIDES[guide];
   const box = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const shutter = useRef<HTMLButtonElement>(null);
   const [on, setOn] = useState(false);
   const [trouble, setTrouble] = useState<keyof typeof TROUBLE | null>(null);
-  const [hint, setHint] = useState<string | null>("Fit your smile in the outline");
+  const [hint, setHint] = useState<string | null>(first);
 
   // On small screens it fills the screen, above everything else.
   useEffect(() => {
@@ -75,9 +82,9 @@ export function Camera({ onPhoto, onClose }: { onPhoto: (photo: File) => void; o
     <dialog ref={box} className="camera" aria-label="Camera" onCancel={onClose}>
       <video ref={video} autoPlay muted playsInline onLoadedData={() => setOn(true)} data-on={on || undefined} />
       {on && (
-        <svg className="camera-guide" viewBox="0 0 100 48" aria-hidden="true">
-          <path className="camera-shade" fillRule="evenodd" d={`M-500-500H600V548H-500Z${SMILE}`} />
-          <path className={cn("camera-line", !hint && "camera-line-good")} d={SMILE} />
+        <svg className={cn("camera-guide", guide === "face" && "camera-guide-face")} viewBox={viewBox} aria-hidden="true">
+          <path className="camera-shade" fillRule="evenodd" d={`M-500-500H600V648H-500Z${line}`} />
+          <path className={cn("camera-line", !hint && "camera-line-good")} d={line} />
         </svg>
       )}
       <p className="camera-hint" role="status">

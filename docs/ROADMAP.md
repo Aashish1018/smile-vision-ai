@@ -16,7 +16,11 @@ mentions a price beside it, the months in between, or a score.
 - [x] **1. Everything so far, online.** The new landing page and app, on Vercel
 - [x] **2. Landing page fixes.** Bigger menu and logo, the hero text higher, two new lines
 - [x] **3. Example mouths.** Three made-up people with our own 3D teeth, so every page works online without a server
-- [ ] **4. Try-on from a photo.** Cleaned, whiter, straight and metal braces, each with its price
+- [x] **4. Try-on from a photo.** Your own teeth, cleaned, straight and whiter, as you scroll from today to ideal. Each with
+  its price. A dim room or an old camera is fine, and the photo stays on your phone
+- [ ] **4b. Three photos.** From the front and from both sides, with help to take them, and what they show of how the jaw
+  lines up. What can't be seen is "not seen"
+- [ ] **4c. Metal braces** on your own teeth, and lower teeth that move too
 - [ ] **5. A score out of 10.** For now and for after, with stricter rules
 - [x] **6. Six safety gaps closed.** See below
 - [ ] **7. The other looks.** Gap closed, chip fixed, veneers, aligners, ceramic braces. Two side by side, favourites
@@ -45,12 +49,14 @@ For clinics and for everybody (see [who gets what](#who-gets-what)):
 
 ## How the try-on works
 
-The phone finds 478 points on the face with [MediaPipe][mediapipe], cuts out the mouth, and either recolours the
-person's own teeth (cleaned, whiter) or draws our 3D teeth in their place, at the same angle, in the same light and in
-the person's own colour (straight, braces, veneers). **The photo never leaves the phone.**
+The phone finds 478 points on the face with [MediaPipe][mediapipe], cuts out the mouth and finds the lines between the
+upper teeth. Then it recolours the person's own teeth (cleaned, whiter) or moves them (straight). For what isn't in the
+photo, such as veneers, our 3D teeth will be drawn at the same angle and in the same light. **The photo never leaves the
+phone.**
 
 An AI-generated picture could look more like a real photograph. But it makes teeth up, and it usually needs the photo on
-a server. Ours looks like a very good filter, and every part of it can be explained.
+a server. Ours looks like a very good filter, and every part of it can be explained
+([decision](adr/0006-a-try-on-changes-your-own-teeth.md)).
 
 ## The score
 
@@ -103,7 +109,8 @@ One limit is deliberate: an edit can only use treatments that match something no
 
 ## Before any real patient uses it
 
-- **Sign-in.** Anyone can open the clinic side today, so the online version must not take real photos.
+- **Sign-in.** Anyone can open the clinic side today, so no real photo may be sent to a server of ours. The online try-on
+  sends nothing.
 - **It would probably be regulated.** FDA guidance from January 2026 leaves software that analyses a medical image to
   produce findings [as a device][fda], and India's regulator [finalised its own software guidance in 2026][cdsco].
   Calling it "screening" does not settle this.

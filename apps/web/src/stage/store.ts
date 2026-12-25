@@ -35,7 +35,9 @@ export type Act =
   /** An instant camera: a print of `live.photo` slides out between the teeth. */
   | "print"
   /** A front tooth has fallen out. */
-  | "lost";
+  | "lost"
+  /** Out of sight: the page shows a person's own smile in its place, see `OnStage`. */
+  | "mirror";
 
 /** The tooth that falls out: one of the two front teeth, because nobody misses that. */
 export const LOST = 21;

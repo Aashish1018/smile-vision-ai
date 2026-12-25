@@ -7,7 +7,7 @@ const url = "http://localhost:4173";
 export default defineConfig({
   ...base,
   testIgnore: [],
-  testMatch: "online.spec.ts",
+  testMatch: ["online.spec.ts", "try-on.spec.ts"],
   fullyParallel: true, // every test has a browser of its own, and that is where everything is kept
   use: { ...base.use, baseURL: url },
   webServer: { command: "pnpm build && pnpm preview --port 4173 --strictPort", url, env: { VITE_API_URL: "" }, timeout: 120_000 },

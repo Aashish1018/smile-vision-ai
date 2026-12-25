@@ -24,7 +24,8 @@ the stub-backed demo.
 ---
 
 > **Where this is going:** trying treatments on your own face, with the price, the time and a score out of 10 for each.
-> This README describes what runs today. [The plan](docs/ROADMAP.md) has the steps.
+> A cleaning, straighter teeth and whitening already work, on your own photo and without uploading it. This README describes
+> what runs today. [The plan](docs/ROADMAP.md) has the steps.
 
 ## Why it's built this way
 
@@ -48,14 +49,15 @@ answer is worse than no answer**. So the core design rule is:
 
 ## Online, without a server
 
-The website has no server and no AI, because there is no sign-in yet and it shouldn't take real photos. You borrow the
-smile of one of [three people made up on a computer](apps/web/scripts/people/README.md) instead. Every page works, on
-both sides: screen it, draft a plan, switch to the dentist, change the plan and stamp it. Nothing leaves your browser.
+The website has no server and no language model, because there is no sign-in yet and it shouldn't be sent real photos.
+**Try it on** works with a photo of your own, because all of it happens on your device. For everything else you borrow the
+smile of one of [three people made up on a computer](apps/web/scripts/people/README.md). Every page works, on both sides:
+screen it, draft a plan, switch to the dentist, change the plan and stamp it. Nothing leaves your browser.
 
 The notes and drafts are written by hand where the AI's would be. Everything after that is recorded from the real code:
 triage, scores, the agent's rules, sources, prices and the whitening. `src/example/server.ts` plays it back and applies
 the server's rules when a dentist changes a plan, and tests hold it to what the server really answered. Run SmileOS on
-your computer to use your own photo and a real model.
+your computer to screen your own photo with a real model.
 
 ## Architecture
 
@@ -63,6 +65,7 @@ your computer to use your own photo and a real model.
 flowchart LR
   subgraph Web["apps/web · React + TS"]
     P[Patient app] --- D[Dentist console]
+    P --- T[Try-on<br/>stays on the device]
   end
   subgraph API["services/api · FastAPI"]
     R[REST + SSE] --> S[services]
@@ -107,6 +110,11 @@ stateDiagram-v2
   flattens into a map of the mouth, lets you fly inside and turns into an X-ray, all tied to the scroll position.
   The words show after about 230 KB, a frame costs at most 8.6 ms on integrated laptop graphics, and machines without
   a graphics card get still pictures ([how it works](docs/landing-page.md)).
+- **A try-on that never uploads your photo.** Take a picture, even in a dim room, and scroll from today to ideal: your own
+  teeth, cleaned, then in line, then whiter, each with its price. The phone finds the face with MediaPipe, our code finds
+  the lines between the teeth and moves each one as a stiff piece. Nothing is generated, so "braces don't whiten" and
+  "nothing outside the lips changes" are [tests](apps/web/src/tryon/simulate.test.ts), not promises
+  ([why](docs/adr/0006-a-try-on-changes-your-own-teeth.md)).
 - **Vision screening with an honest contract.** Closed-vocabulary findings, per-observation confidence, and a
   mandatory image-quality gate, so a bad photo gets "please retake" instead of invented findings.
   Temperature 0 with a fixed seed, so the same photo gets the same result (the old prototype picked one of six
@@ -128,8 +136,8 @@ stateDiagram-v2
 - **Privacy by default.** The browser redraws a photo before sending it, so its location never leaves the phone. The
   server re-encodes it again, stores it privately, and serves it only to its owner or their clinic. PII is redacted before any model call. Share links are opt-in, need explicit
   consent, expose only images and scores, and can be revoked.
-- **Production hygiene.** Strict typing (pyright, TS `strict`), 180 backend tests at 93% coverage and 144 for the web
-  app, Playwright tests of the landing page, the full patient-to-dentist journey and the online version, Alembic
+- **Production hygiene.** Strict typing (pyright, TS `strict`), 180 backend tests at 93% coverage and 170 for the web
+  app, Playwright tests of the landing page, the full patient-to-dentist journey, the try-on and the online version, Alembic
   migrations, multi-stage non-root images with baked-in model weights, SBOM and provenance attestations, CodeQL and
   Dependabot.
 
@@ -207,6 +215,7 @@ apps/web/              React 19 · Vite · TypeScript (strict) · TanStack Query
   src/jaw/             the 3D jaw, made in code with three.js and shared by the landing page and the app
   src/landing/         the landing page: React Three Fiber · GSAP · Lenis
   src/stage/           the jaw on every app screen: map, close-ups, score chart
+  src/tryon/           the try-on: finds a face and changes its own teeth, on the device
   src/example/         the online version: borrowed smiles, recorded answers, and what stands in for the server
 services/api/          FastAPI · Python 3.12 · uv · Pydantic v2 · SQLAlchemy 2 · Alembic
   src/smileos/         api · services · vision · imaging · rag · agents · guardrails · llm · mcp
@@ -220,7 +229,7 @@ docs/                  ROADMAP.md (where this is going) · landing-page.md · ad
 
 ## Known limitations
 
-- **There are no accounts, so don't host this with real photos.** Each browser gets its own patient id, but anyone who
+- **There are no accounts, so don't host the server with real photos.** (The try-on is fine, it sends nothing.) Each browser gets its own patient id, but anyone who
   opens the clinic side sees every scan sent to that demo clinic. The API refuses to start in production mode while
   this is on (`ALLOW_DEV_LOGIN`). It already verifies tokens from an outside sign-in provider, so adding accounts is
   mostly work on the web side.
@@ -231,6 +240,9 @@ docs/                  ROADMAP.md (where this is going) · landing-page.md · ad
   79 to 97% of the lit teeth, and under 4% of what it marks isn't one. It hasn't been measured on real people or in
   profile. Where it finds no open mouth, there is no preview. It only simulates whitening, not orthodontic or
   restorative outcomes.
+- **The try-on has only been measured on people we made up:** three of them, in good light and in 24 kinds of bad photos. It
+  needs a face from the front with teeth showing. The lower teeth stay as they are, and it can't mend a chip or fill a
+  gap where a tooth is missing. Where it can't tell the teeth apart, it says so and moves nothing.
 - **Findings are only as good as the vision model.** Small local models miss subtle issues; that's why
   everything is framed as screening, with low escalation thresholds and dentist review.
 - **The knowledge base is a curated set of summaries** written for this project, citing NHS, NIDCR, ADA, AAO and

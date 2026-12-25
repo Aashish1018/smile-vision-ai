@@ -15,6 +15,7 @@ const ScanDetailPage = lazy(() => import("@/pages/ScanDetailPage"));
 const ScansPage = lazy(() => import("@/pages/ScansPage"));
 const SharePage = lazy(() => import("@/pages/SharePage"));
 const SolutionsPage = lazy(() => import("@/pages/SolutionsPage"));
+const TryOnPage = lazy(() => import("@/pages/TryOnPage"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,6 +38,7 @@ export default function App() {
                 <Route path="/app" element={<ScansPage />} />
                 <Route path="/app/scan" element={<NewScanPage />} />
                 <Route path="/app/scans/:id" element={<ScanDetailPage />} />
+                <Route path="/app/try" element={<TryOnPage />} />
                 <Route path="/app/solutions" element={<SolutionsPage />} />
                 <Route path="/clinic" element={<ReviewPage />} />
                 <Route path="/clinic/metrics" element={<MetricsPage />} />
