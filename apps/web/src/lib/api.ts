@@ -23,6 +23,9 @@ export type Article = Schemas["ArticleOut"];
 
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8000";
 
+/** A finished build that was never told where the API is, such as the one on Vercel. Its pages say that there's no server. */
+export const NO_SERVER = import.meta.env.PROD && !import.meta.env.VITE_API_URL;
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -35,6 +38,7 @@ export class ApiError extends Error {
 
 /** `fetch` that reports an unreachable server as an ApiError (status 0) the pages can explain. */
 async function send(path: string, init?: RequestInit): Promise<Response> {
+  if (NO_SERVER) throw new ApiError(0, "unreachable", "This online copy has no server yet");
   try {
     return await fetch(`${API_URL}${path}`, init);
   } catch (e) {
