@@ -49,7 +49,7 @@ test("a picture of only a mouth is enough, from the nose to the chin", async ({ 
   await page.goto("/app/try");
   const whole = readFileSync(CROOKED).toString("base64");
   const mouth = await page.evaluate(async (photo) => {
-    const image = await createImageBitmap(await (await fetch(`data:image/webp;base64,${photo}`)).blob());
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(photo), (c) => c.charCodeAt(0))])); // a page of ours may not fetch data:
     const canvas = Object.assign(document.createElement("canvas"), { width: 580, height: 528 });
     canvas.getContext("2d")!.drawImage(image, 145, 60, 960, 874, 0, 0, 580, 528);
     return canvas.toDataURL("image/jpeg", 0.9).split(",")[1];
