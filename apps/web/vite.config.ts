@@ -6,10 +6,20 @@ import hosting from "./vercel.json";
 export default defineConfig(({ mode }) => {
   // Link previews only work with the picture's full address. Vercel says what that is by itself.
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  const { VITE_SITE_URL, VITE_API_URL } = loadEnv(mode, __dirname);
+  const { VITE_SITE_URL, VITE_API_URL, API_ORIGIN } = loadEnv(mode, __dirname, ["VITE_", "API_"]);
   const site = (VITE_SITE_URL || (vercel ? `https://${vercel}` : "")).replace(/\/$/, "");
   return {
-    server: { host: true, port: 5173 },
+    server: {
+      host: true,
+      port: 5173,
+      // The page asks for the API at its own address, so it works from a phone too.
+      proxy: {
+        "/api": {
+          target: API_ORIGIN || "http://localhost:8000",
+          configure: (proxy) => proxy.on("error", (_error, _request, answer) => "writeHead" in answer && answer.writeHead(502).end()),
+        },
+      },
+    },
     // The online version gets the headers that Vercel gives it. They'd keep a build that has a server away from it.
     preview: { port: 5173, headers: VITE_API_URL ? undefined : Object.fromEntries(hosting.headers[0].headers.map((h) => [h.key, h.value])) },
     plugins: [react(), { name: "site-url", transformIndexHtml: (html: string) => html.replaceAll("%SITE_URL%", site) }],

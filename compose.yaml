@@ -1,5 +1,6 @@
 # Local stack: `docker compose up --build`, then open http://localhost:5173
-#   Ports are configurable: API_PORT=8001 WEB_PORT=5174 docker compose up
+#   On another port: WEB_PORT=5174 docker compose up
+#   On your phone, with the camera: add compose.phone.yaml
 #   Ollama on the host is used by default (see README for model setup).
 #   `--profile ollama` runs Ollama in a container instead.
 #   `--profile observability` adds Jaeger for OpenTelemetry traces at http://localhost:16686
@@ -27,13 +28,11 @@ services:
       ENV: development
       DATABASE_URL: postgresql+asyncpg://smileos:smileos@db:5432/smileos
       ALLOW_DEV_LOGIN: "true"
-      CORS_ORIGINS: '["http://localhost:${WEB_PORT:-5173}"]'
       LLM_PROVIDERS: >-
         [{"name":"ollama","base_url":"${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}",
           "chat_model":"${CHAT_MODEL:-gemma3:4b}","vision_model":"${VISION_MODEL:-gemma3:4b}"}]
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     extra_hosts: ["host.docker.internal:host-gateway"]
-    ports: ["${API_PORT:-8000}:8000"]
     volumes: [objects:/app/var]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz')"]
@@ -41,13 +40,10 @@ services:
       retries: 30
 
   web:
-    build:
-      context: apps/web
-      args:
-        VITE_API_URL: http://localhost:${API_PORT:-8000}
+    build: apps/web
     depends_on: [api]
     environment:
-      API_ORIGIN: http://localhost:${API_PORT:-8000}
+      API_ORIGIN: http://api:8000 # nobody else needs it, so it takes no port of this computer
     ports: ["${WEB_PORT:-5173}:8080"]
 
   ollama:

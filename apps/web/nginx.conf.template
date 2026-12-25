@@ -12,12 +12,25 @@ server {
   add_header X-Content-Type-Options nosniff always;
   add_header Referrer-Policy strict-origin-when-cross-origin always;
   add_header Permissions-Policy "camera=(self), microphone=(), geolocation=()" always;
-  add_header Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; connect-src 'self' ${API_ORIGIN}; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'" always;
+  add_header Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'" always;
 
   # `expires` (not add_header) so the server-level security headers above are still inherited.
   location /assets/ {
     expires 1y;
     try_files $uri =404;
+  }
+
+  # The API answers at the page's own address, so it's found from a phone too. As a variable, its address is looked up again
+  # when the API has been restarted.
+  resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+  set $api ${API_ORIGIN};
+  location /api/ {
+    proxy_pass $api;
+    proxy_set_header Host $http_host;
+    proxy_http_version 1.1;
+    proxy_buffering off; # answers arrive word by word
+    proxy_read_timeout 10m; # a small computer takes minutes over a photo
+    client_max_body_size 12m;
   }
 
   location / {

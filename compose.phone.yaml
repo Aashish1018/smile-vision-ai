@@ -1,0 +1,28 @@
+# The app on your phone, with its camera: browsers only open that on https.
+#   docker compose -f compose.yaml -f compose.phone.yaml up --build
+# Then open https://<this computer's address>:5443 on a phone in the same Wi-Fi. The certificate is made here, so the phone
+# warns once. There's no sign-in: everyone in that Wi-Fi can open it.
+services:
+  phone:
+    image: caddy:2-alpine
+    depends_on: [web]
+    ports: ["${PHONE_PORT:-5443}:5443"]
+    volumes: [certificates:/data]
+    configs: [{ source: caddy, target: /etc/caddy/Caddyfile }]
+
+configs:
+  caddy:
+    content: |
+      {
+        auto_https disable_redirects
+        skip_install_trust
+        default_sni smileos
+        fallback_sni smileos
+      }
+      https://smileos:5443, https://:5443 {
+        tls internal
+        reverse_proxy web:8080
+      }
+
+volumes:
+  certificates:

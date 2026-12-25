@@ -21,7 +21,11 @@ export type Evidence = Schemas["Evidence"];
 export type Treatment = Schemas["TreatmentOut"];
 export type Article = Schemas["ArticleOut"];
 
-export const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8000";
+/**
+ * Where the API is. "/" is the page's own address, which works on this computer and on a phone alike: whoever serves the page
+ * passes `/api` on (vite.config.ts, nginx.conf.template).
+ */
+const API_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? "/").replace(/\/$/, "");
 
 /**
  * A finished build that was never told where the API is, such as the one on Vercel. It works with three people that we made
@@ -42,12 +46,16 @@ export class ApiError extends Error {
 /** `fetch` that reports an unreachable server as an ApiError (status 0) the pages can explain. */
 async function send(path: string, init?: RequestInit): Promise<Response> {
   if (EXAMPLE) return (await import("@/example/server")).answer(path, init);
+  let res: Response | undefined;
   try {
-    return await fetch(`${API_URL}${path}`, init);
+    res = await fetch(`${API_URL}${path}`, init);
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
-    throw new ApiError(0, "unreachable", "The SmileOS API isn't running");
   }
+  // Whoever passes requests on answers with 502 to 504 when nobody is there. From the API itself, those come with its own words.
+  const nobody = !res || (res.status >= 502 && res.status <= 504 && !res.headers.get("Content-Type")?.includes("json"));
+  if (nobody) throw new ApiError(0, "unreachable", "The SmileOS API isn't running");
+  return res!;
 }
 
 async function issueToken(email: string, side: Side): Promise<string> {
