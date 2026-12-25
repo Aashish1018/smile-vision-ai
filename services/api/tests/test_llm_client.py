@@ -3,7 +3,6 @@
 import httpx2
 import pytest
 from pydantic import BaseModel, Field
-from structlog.testing import capture_logs
 
 from smileos.core.config import LLMProvider, Settings
 from smileos.core.errors import ModelUnavailable
@@ -11,7 +10,7 @@ from smileos.llm import client
 from smileos.llm.client import OpenAICompatChatModel
 from smileos.llm.faults import YourAIFailed
 from smileos.observability.usage import MemoryUsageRecorder
-from tests.hosts import FakeHosts, completion, fails_with, particular, streamed
+from tests.hosts import FakeHosts, all_logs, completion, fails_with, particular, streamed
 
 
 class Answer(BaseModel):
@@ -218,7 +217,7 @@ async def test_a_refused_request_ends_in_our_words_and_theirs_are_in_the_log():
     hosts = FakeHosts(local=google, hosted=FAILS["OpenAI: can't"][0])
     settings = _settings()
     settings.llm_providers[1].api_key = _hosted().llm_providers[0].api_key
-    with capture_logs() as logs, pytest.raises(ModelUnavailable):
+    with all_logs() as logs, pytest.raises(ModelUnavailable):
         await _model(hosts, settings, MemoryUsageRecorder()).structured(
             operation="t", system="s", user="u", schema=Answer
         )
@@ -231,7 +230,7 @@ async def test_a_refused_request_ends_in_our_words_and_theirs_are_in_the_log():
 async def test_the_log_has_no_key_and_no_photo_whatever_they_say(name):
     photo = "data:image/jpeg;base64," + "/9j/4AAQSkZJRgABAQ" * 40
     for secret in (KEY, KEY[:12] + "…", f"({KEY[3:]}),", f"{KEY[:8]}****", photo):
-        with capture_logs() as logs, pytest.raises(YourAIFailed):
+        with all_logs() as logs, pytest.raises(YourAIFailed):
             await _model(
                 FakeHosts(hosted=fails_with(secret)[name][0]), _hosted(), MemoryUsageRecorder(), picked="OpenAI"
             ).structured(operation="t", system="s", user="u", schema=Answer)

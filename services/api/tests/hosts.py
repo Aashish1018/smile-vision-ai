@@ -3,12 +3,25 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import httpx2
+import structlog
+from structlog.testing import capture_logs
+
+from smileos.core.logging import log
 
 Reply = httpx2.Response | Exception | Callable[[httpx2.Request], httpx2.Response]
+
+
+@contextmanager
+def all_logs() -> Iterator[list]:
+    """What's logged from here on. A logger that was used before the app set its logging up would hold on to the old one."""
+    vars(log).pop("bind", None)
+    with capture_logs(processors=[structlog.processors.format_exc_info]) as lines:
+        yield lines
 
 
 class FakeHosts:

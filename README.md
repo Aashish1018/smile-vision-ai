@@ -145,7 +145,7 @@ stateDiagram-v2
 - **Your own AI, if you like.** Google, OpenAI, Anthropic or OpenRouter instead of the model on your computer. The page says
   roughly what a photo costs and who gets it before you send it. Your key stays in your browser: the server uses it for one
   request and never stores or logs it, and a test looks for it in the database, the logs, the traces and the errors.
-- **Production hygiene.** Strict typing (pyright, TS `strict`), 219 backend tests at 94% coverage and 190 for the web
+- **Production hygiene.** Strict typing (pyright, TS `strict`), 365 backend tests at 95% coverage and 233 for the web
   app, Playwright tests of the landing page, the full patient-to-dentist journey, the try-on and the online version, Alembic
   migrations, multi-stage non-root images with baked-in model weights, SBOM and provenance attestations, CodeQL and
   Dependabot.

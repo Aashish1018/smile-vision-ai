@@ -9,13 +9,11 @@ import os
 import httpx
 import httpx2
 import pytest
-import structlog
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic import SecretStr
 from sqlalchemy import text
-from structlog.testing import capture_logs
 
 from smileos.core.config import LLMProvider, Settings
 from smileos.core.errors import BadRequest
@@ -26,7 +24,7 @@ from smileos.llm.providers import AIs, Choice, SeeingModels
 from smileos.observability.usage import MemoryUsageRecorder
 from smileos.vision.schemas import Findings
 from tests.conftest import make_findings
-from tests.hosts import FakeHosts, completion, fails_with, streamed
+from tests.hosts import FakeHosts, all_logs, completion, fails_with, streamed
 from tests.test_api import _jpeg, _login, _sse, open_app
 
 DB_URL = os.environ.get("TEST_DATABASE_URL")
@@ -272,7 +270,7 @@ async def test_your_key_is_kept_nowhere(tmp_path, caplog, spans):
     caplog.set_level(logging.DEBUG)
     async with open_app(tmp_path, http=hosts.http()) as app:
         me = await _login(app, "key@example.com")
-        with capture_logs(processors=[structlog.processors.format_exc_info]) as logs:
+        with all_logs() as logs:
             # First everything as it should be.
             assert (await ask("GET", "/api/models")).json()["start_with"] == "gemini-3.8-flash"
             mine = (await scan())["scan"]

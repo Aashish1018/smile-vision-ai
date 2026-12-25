@@ -95,7 +95,7 @@ describe("NewScanPage", () => {
     void say("scan", { id: "s1" });
     void writer.close();
     expect(await screen.findByText("The result", {}, { timeout: 2000 })).toBeInTheDocument();
-    expect(live.gum).toBe(0);
+    await waitFor(() => expect(live.gum).toBe(0));
     expect(useStage.getState().act).toBe("hello");
   });
 

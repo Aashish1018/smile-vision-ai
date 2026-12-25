@@ -5,7 +5,6 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
-import structlog
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
@@ -24,7 +23,7 @@ from smileos.vision.measured import Measured, add_measured
 from smileos.vision.screening import screen_photo
 from smileos.vision.triage import TriageLevel, triage
 from tests.conftest import FakeChatModel
-from tests.hosts import FakeHosts, fails_with
+from tests.hosts import FakeHosts, all_logs, fails_with
 from tests.test_imaging import _jpeg, synthetic_smile
 
 CLAIM = "You have oral cancer."
@@ -271,7 +270,7 @@ def test_every_demo_clinic_prices_the_whole_catalog(catalog):
 async def test_no_error_and_no_log_repeats_the_key(provider):
     key = "sk-canary-4f1c9e77b2d04a"
     recorder, heard = MemoryUsageRecorder(), []
-    with structlog.testing.capture_logs(processors=[structlog.processors.format_exc_info]) as logs:
+    with all_logs() as logs:
         for reply, _ in fails_with(key).values():
             http = FakeHosts({HOSTS[provider].base_url.split("/")[2]: reply}).http()
             ais, choice = AIs(Settings(), recorder, http), Choice.of(provider, "model", key, "1")
