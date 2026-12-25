@@ -10,7 +10,11 @@ import asyncio
 import io
 import json
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -48,14 +52,10 @@ def _sse(body: str) -> list[tuple[str, dict]]:
     return events
 
 
-@pytest.fixture(scope="module")
-async def client(tmp_path_factory):
-    settings = Settings(
-        env="test",
-        database_url=DB_URL,
-        allow_dev_login=True,
-        data_dir=tmp_path_factory.mktemp("var"),
-    )
+@asynccontextmanager
+async def open_app(data_dir: Path, **parts: Any) -> AsyncIterator[httpx.AsyncClient]:
+    """The whole API on an empty database. `parts` go to `Container.open`, in place of the real ones."""
+    settings = Settings(env="test", database_url=DB_URL, allow_dev_login=True, data_dir=data_dir)
     engine = create_async_engine(DB_URL)
     async with engine.begin() as conn:
         await conn.execute(text("DROP SCHEMA public CASCADE"))
@@ -65,6 +65,18 @@ async def client(tmp_path_factory):
     get_settings.cache_clear()
     await asyncio.to_thread(command.upgrade, Config(str(SERVICE_ROOT / "alembic.ini")), "head")
 
+    app = create_app(
+        settings,
+        container_factory=lambda: Container.open(settings, embedder=HashingEmbedder(), reranker=None, **parts),
+    )
+    transport = httpx.ASGITransport(app=app)
+    async with app.router.lifespan_context(app), httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        c.container = app.state.container  # type: ignore[attr-defined] - lets a test look behind the API
+        yield c
+
+
+@pytest.fixture(scope="module")
+async def client(tmp_path_factory):
     llm = FakeChatModel(
         responses={
             "Findings": make_findings(("discoloration", "moderate", 0.8), ("chipped_or_worn", "mild", 0.6)),
@@ -76,11 +88,7 @@ async def client(tmp_path_factory):
             ),
         }
     )
-    app = create_app(
-        settings, container_factory=lambda: Container.open(settings, llm=llm, embedder=HashingEmbedder(), reranker=None)
-    )
-    transport = httpx.ASGITransport(app=app)
-    async with app.router.lifespan_context(app), httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+    async with open_app(tmp_path_factory.mktemp("var"), llm=llm) as c:
         c.llm = llm  # type: ignore[attr-defined] - lets a test change what the model "sees"
         yield c
 

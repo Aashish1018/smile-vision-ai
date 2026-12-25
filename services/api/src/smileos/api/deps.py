@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict, deque
+from dataclasses import replace
 from typing import Annotated
 
 from fastapi import Depends, Header, Request
@@ -10,6 +11,7 @@ from smileos.container import Container
 from smileos.core.errors import AppError, Unauthorized
 from smileos.core.security import Principal
 from smileos.db.models import Profile
+from smileos.llm.providers import Choice
 
 
 def get_container(request: Request) -> Container:
@@ -17,6 +19,26 @@ def get_container(request: Request) -> Container:
 
 
 ContainerDep = Annotated[Container, Depends(get_container)]
+
+
+AI_HEADERS = ["X-AI-Provider", "X-AI-Model", "X-AI-Key", "X-AI-Think"]
+
+
+async def with_your_ai(
+    c: ContainerDep,
+    provider: Annotated[str | None, Header(alias="X-AI-Provider")] = None,
+    model: Annotated[str | None, Header(alias="X-AI-Model")] = None,
+    key: Annotated[str | None, Header(alias="X-AI-Key")] = None,
+    think: Annotated[str | None, Header(alias="X-AI-Think")] = None,
+) -> Container:
+    """The same container, with the AI that the person picked. Without these headers it's the server's own."""
+    if not provider:
+        return c
+    choice = Choice.of(provider, model, key, think)
+    return replace(c, llm=c.ais.model(choice), choice=choice)
+
+
+YourContainerDep = Annotated[Container, Depends(with_your_ai)]
 
 
 async def get_principal(c: ContainerDep, authorization: Annotated[str | None, Header()] = None) -> Principal:

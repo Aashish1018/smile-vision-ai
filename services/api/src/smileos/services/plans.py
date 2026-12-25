@@ -12,7 +12,7 @@ from langgraph.types import Command
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from smileos.agents.care_plan import check_edit, evidence_from
+from smileos.agents.care_plan import AgentRun, check_edit, evidence_from
 from smileos.agents.catalog import Catalog
 from smileos.container import Container
 from smileos.core.errors import BadRequest, Conflict, NotFound
@@ -43,6 +43,7 @@ async def generate_plan(c: Container, principal: Principal, scan_id: uuid.UUID) 
     state = await c.care_plan_graph.ainvoke(
         {"scan_id": str(scan.id), "clinic": scan.clinic_slug, "findings": scan.findings, "triage": scan.triage},
         _config(thread_id),
+        context=AgentRun(llm=c.llm),
     )
     plan = CarePlan(
         scan_id=scan.id,

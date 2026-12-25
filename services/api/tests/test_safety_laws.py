@@ -5,21 +5,26 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
+import structlog
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
-from smileos.agents.care_plan import AgentDeps, PlanDraft, build_care_plan_graph
+from smileos.agents.care_plan import AgentDeps, AgentRun, PlanDraft, build_care_plan_graph
 from smileos.api.schemas import ScanOut
-from smileos.core.errors import BadRequest, Forbidden, ModelUnavailable
+from smileos.core.config import Settings
+from smileos.core.errors import AppError, BadRequest, Forbidden, ModelUnavailable
 from smileos.core.security import Principal
 from smileos.db.models import CarePlan, Scan
 from smileos.guardrails.safety import find_diagnostic_claims
+from smileos.llm.providers import HOSTS, AIs, Choice
+from smileos.observability.usage import MemoryUsageRecorder
 from smileos.rag.answer import answer_stream
 from smileos.services import plans
 from smileos.vision.measured import Measured, add_measured
 from smileos.vision.screening import screen_photo
 from smileos.vision.triage import TriageLevel, triage
 from tests.conftest import FakeChatModel
+from tests.hosts import FakeHosts, fails_with
 from tests.test_imaging import _jpeg, synthetic_smile
 
 CLAIM = "You have oral cancer."
@@ -43,12 +48,13 @@ def _scan(findings, tri, **more) -> Scan:
 
 async def _paused(retriever, catalog, findings, *, draft=None, clinic="demo-andheri"):
     llm = FakeChatModel(responses={"PlanDraft": PlanDraft.model_validate(draft)} if draft else {})
-    graph = build_care_plan_graph(AgentDeps(llm=llm, retriever=retriever, catalog=catalog), InMemorySaver())
+    graph = build_care_plan_graph(AgentDeps(retriever=retriever, catalog=catalog), InMemorySaver())
     config = {"configurable": {"thread_id": "t"}}
     state = await graph.ainvoke(
         {"scan_id": "s", "clinic": clinic, "findings": findings.model_dump(mode="json"),
          "triage": triage(findings).model_dump(mode="json")},
         config,
+        context=AgentRun(llm=llm),
     )  # fmt: skip
     return graph, config, state
 
@@ -255,3 +261,27 @@ def test_a_missing_price_is_reported_not_dropped(catalog):
 def test_every_demo_clinic_prices_the_whole_catalog(catalog):
     for clinic in catalog.clinics.values():
         assert clinic.prices.keys() == catalog.treatments.keys(), clinic.slug
+
+
+# --- A key that somebody brings is used and forgotten -------------------------------------------
+# test_your_ai.py looks for it in the database, the files and the traces as well.
+
+
+@pytest.mark.parametrize("provider", HOSTS)
+async def test_no_error_and_no_log_repeats_the_key(provider):
+    key = "sk-canary-4f1c9e77b2d04a"
+    recorder, heard = MemoryUsageRecorder(), []
+    with structlog.testing.capture_logs(processors=[structlog.processors.format_exc_info]) as logs:
+        for reply, _ in fails_with(key).values():
+            http = FakeHosts({HOSTS[provider].base_url.split("/")[2]: reply}).http()
+            ais, choice = AIs(Settings(), recorder, http), Choice.of(provider, "model", key, "1")
+            heard.append(repr(choice))
+            for ask in (
+                ais.models(provider, choice.key),
+                ais.model(choice).structured(operation="t", system="s", user="u", schema=PlanDraft, max_repairs=0),
+            ):
+                with pytest.raises(AppError) as failed:
+                    await ask
+                heard.append(f"{failed.value!r} {failed.value.public_message}")
+    assert len(logs) >= len(heard) / 2 and recorder.calls
+    assert key not in f"{heard} {logs} {recorder.calls}"

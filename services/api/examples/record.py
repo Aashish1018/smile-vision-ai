@@ -28,7 +28,14 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 from PIL import Image
 
-from smileos.agents.care_plan import AgentDeps, PlanDraft, build_care_plan_graph, evidence_from, gentlest_first
+from smileos.agents.care_plan import (
+    AgentDeps,
+    AgentRun,
+    PlanDraft,
+    build_care_plan_graph,
+    evidence_from,
+    gentlest_first,
+)
 from smileos.agents.catalog import load_catalog
 from smileos.api.schemas import ArticleOut, ChecksOut, ClinicOut, PlanOut, ScanOut, TreatmentOut
 from smileos.core.config import SERVICE_ROOT, Settings
@@ -149,6 +156,7 @@ class Clinic:
     slug: str
     result: ScreeningResult
     agent: AgentDeps
+    run: AgentRun
 
     def __post_init__(self) -> None:
         self.graph = build_care_plan_graph(self.agent, InMemorySaver())
@@ -165,6 +173,7 @@ class Clinic:
                     "triage": self.result.triage.model_dump(mode="json"),
                 },
                 self.thread,
+                context=self.run,
             )
         )
 
@@ -210,7 +219,8 @@ async def record(library: HybridRetriever) -> tuple[dict[str, Any], dict[str, by
     catalog = load_catalog(settings.knowledge_dir / "catalog.yaml")
     articles = load_documents(settings.knowledge_dir / "articles")
     notes = yaml.safe_load(NOTES.read_text())
-    mouths, brighter, results, agents = {}, {}, {}, {}
+    agent = AgentDeps(retriever=library, catalog=catalog)
+    mouths, brighter, results, runs = {}, {}, {}, {}
     for name, about in notes["mouths"].items():
         llm = OurNotes(about, articles)
         photo = (PHOTOS / f"{name}.webp").read_bytes()
@@ -226,11 +236,11 @@ async def record(library: HybridRetriever) -> tuple[dict[str, Any], dict[str, by
             triage=result.triage.model_dump(mode="json"),
             model_meta={},
         )
-        agents[name] = AgentDeps(llm=llm, retriever=library, catalog=catalog)
+        runs[name] = AgentRun(llm=llm)
         mouths[name] = {
             "scan": ScanOut.of(scan, catalog).model_dump(mode="json"),
             "plans": {
-                slug: (await Clinic(slug, result, agents[name]).plan()).model_dump(mode="json")
+                slug: (await Clinic(slug, result, agent, runs[name]).plan()).model_dump(mode="json")
                 for slug in catalog.clinics
             },
         }
@@ -264,7 +274,7 @@ async def record(library: HybridRetriever) -> tuple[dict[str, Any], dict[str, by
                 "about": about,
                 "mouth": mouth,
                 "clinic": slug,
-                **await _edited(Clinic(slug, results[mouth], agents[mouth]), change),
+                **await _edited(Clinic(slug, results[mouth], agent, runs[mouth]), change),
             }
             for about, (mouth, slug, change) in EDITS.items()
         ],

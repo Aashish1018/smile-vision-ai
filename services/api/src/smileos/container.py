@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any, Literal
 
+import httpx2
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from smileos.agents.care_plan import AgentDeps, build_care_plan_graph
@@ -20,6 +21,7 @@ from smileos.core.logging import log
 from smileos.core.security import TokenVerifier
 from smileos.db.session import DbUsageRecorder, make_engine, make_sessionmaker
 from smileos.llm.client import ChatModel, OpenAICompatChatModel
+from smileos.llm.providers import AIs, Choice
 from smileos.rag.documents import Document, chunk_document, load_documents
 from smileos.rag.models import Embedder, FastEmbedEmbedder, FastEmbedReranker, Reranker
 from smileos.rag.retriever import HybridRetriever
@@ -32,7 +34,8 @@ class Container:
     settings: Settings
     engine: AsyncEngine
     sessionmaker: async_sessionmaker[AsyncSession]
-    llm: ChatModel
+    llm: ChatModel  # the server's own, or the one that somebody picked for this request
+    ais: AIs
     embedder: Embedder
     store: ChunkStore
     retriever: HybridRetriever
@@ -41,6 +44,7 @@ class Container:
     objects: ObjectStore
     verifier: TokenVerifier
     care_plan_graph: Any
+    choice: Choice | None = None
 
     @classmethod
     @asynccontextmanager
@@ -49,15 +53,18 @@ class Container:
         settings: Settings,
         *,
         llm: ChatModel | None = None,
+        http: httpx2.AsyncClient | None = None,
         embedder: Embedder | None = None,
         reranker: Reranker | Literal["default"] | None = "default",
     ) -> AsyncIterator[Container]:
-        """Overrides exist for tests: inject a scripted LLM or a deterministic embedder."""
+        """Overrides exist for tests: inject a scripted LLM, scripted AI companies or a deterministic embedder."""
         from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
         engine = make_engine(settings.database_url)
         sm = make_sessionmaker(engine)
-        llm = llm or OpenAICompatChatModel(settings, DbUsageRecorder(sm))
+        recorder = DbUsageRecorder(sm)
+        http = http or httpx2.AsyncClient()
+        llm = llm or OpenAICompatChatModel(settings, recorder, http_client=http)
         embedder = embedder or FastEmbedEmbedder(settings.embedding_model, settings.embedding_dim)
         if reranker == "default":
             reranker = FastEmbedReranker(settings.reranker_model)
@@ -67,13 +74,14 @@ class Container:
         psycopg_url = settings.database_url.replace("postgresql+asyncpg://", "postgresql://")
         async with AsyncPostgresSaver.from_conn_string(psycopg_url) as checkpointer:
             await checkpointer.setup()
-            graph = build_care_plan_graph(AgentDeps(llm=llm, retriever=retriever, catalog=catalog), checkpointer)
+            graph = build_care_plan_graph(AgentDeps(retriever=retriever, catalog=catalog), checkpointer)
             try:
                 yield cls(
                     settings=settings,
                     engine=engine,
                     sessionmaker=sm,
                     llm=llm,
+                    ais=AIs(settings, recorder, http),
                     embedder=embedder,
                     store=store,
                     retriever=retriever,
@@ -84,6 +92,7 @@ class Container:
                     care_plan_graph=graph,
                 )
             finally:
+                await http.aclose()
                 await engine.dispose()
 
 

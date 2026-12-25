@@ -4,7 +4,7 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
-from smileos.agents.care_plan import AgentDeps, PlanDraft, build_care_plan_graph
+from smileos.agents.care_plan import AgentDeps, AgentRun, PlanDraft, build_care_plan_graph
 from smileos.core.errors import ModelUnavailable
 from smileos.vision.schemas import Category
 from smileos.vision.triage import triage
@@ -24,12 +24,13 @@ def _draft(*steps, alternatives=()):
 
 
 async def _run(retriever, catalog, findings, llm, thread="t1"):
-    graph = build_care_plan_graph(AgentDeps(llm=llm, retriever=retriever, catalog=catalog), InMemorySaver())
+    graph = build_care_plan_graph(AgentDeps(retriever=retriever, catalog=catalog), InMemorySaver())
     config = {"configurable": {"thread_id": thread}}
     state = await graph.ainvoke(
         {"scan_id": "s", "clinic": "demo-andheri", "findings": findings.model_dump(mode="json"),
          "triage": triage(findings).model_dump(mode="json")},
         config,
+        context=AgentRun(llm=llm),
     )  # fmt: skip
     return graph, config, state
 

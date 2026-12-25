@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Response
 from sse_starlette import EventSourceResponse
 
-from smileos.api.deps import ContainerDep, RateLimiter
+from smileos.api.deps import ContainerDep, RateLimiter, YourContainerDep
 from smileos.api.schemas import ArticleOut, ChatIn, SearchHit
 from smileos.core.errors import AppError
 from smileos.core.logging import log
@@ -21,7 +21,7 @@ chat_limit = RateLimiter(limit=60, window_s=3600)
 
 @router.post("/chat", summary="Ask a question; answer streams with citations")
 async def chat(
-    body: ChatIn, c: ContainerDep, principal: Annotated[Principal, Depends(chat_limit)]
+    body: ChatIn, c: YourContainerDep, principal: Annotated[Principal, Depends(chat_limit)]
 ) -> EventSourceResponse:
     scan_context = None
     if body.scan_id:

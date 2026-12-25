@@ -16,6 +16,7 @@ from smileos.core.logging import log
 from smileos.imaging.normalize import normalize_photo
 from smileos.imaging.preview import PreviewResult, whiten
 from smileos.llm.client import ChatModel
+from smileos.llm.faults import YourAIFailed
 from smileos.vision.measured import Measured, add_measured
 from smileos.vision.prompts import FINDINGS_PROMPT_VERSION, FINDINGS_SYSTEM, FINDINGS_USER
 from smileos.vision.schemas import Findings, ImageQuality
@@ -33,6 +34,7 @@ class ScreeningResult:
     findings: Findings
     triage: Triage
     preview: PreviewResult | None
+    looked: bool
     latency_ms: int
     prompt_version: str = FINDINGS_PROMPT_VERSION
 
@@ -51,6 +53,8 @@ async def _told(llm: ChatModel, photo: bytes, patience_s: float) -> Findings | N
                 schema=Findings,
                 images=[photo],
             )
+    except YourAIFailed:
+        raise  # they can pick another one, and the photo is still in their hands
     except (ModelUnavailable, TimeoutError) as exc:
         log.warning("nobody_looked", error=repr(exc))
         return None
@@ -86,5 +90,6 @@ async def screen_photo(
         findings=findings,
         triage=tri,
         preview=preview,
+        looked=told is not None,
         latency_ms=int((time.perf_counter() - started) * 1000),
     )

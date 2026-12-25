@@ -65,7 +65,7 @@ async def _screen(c: Container, scan: Scan, raw: bytes, measured: Measured | Non
         llm=c.llm,
         max_side=c.settings.max_image_side,
         measured=measured,
-        patience_s=c.settings.scan_patience_s,
+        patience_s=c.ais.patience(c.choice, c.settings.scan_patience_s),
         on_stage=on_stage,
     )
 
@@ -84,6 +84,7 @@ async def _screen(c: Container, scan: Scan, raw: bytes, measured: Measured | Non
         "latency_ms": result.latency_ms,
         "preview_method": result.preview.method if result.preview else None,
         "mask_coverage": result.preview.mask_coverage if result.preview else None,
+        "looked": c.ais.who(c.choice) if result.looked else None,
     }
     async with c.sessionmaker.begin() as session:
         session.add(scan)
