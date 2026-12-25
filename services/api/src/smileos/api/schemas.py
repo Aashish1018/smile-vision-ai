@@ -108,6 +108,10 @@ class ReviewIn(BaseModel):
     draft: PlanDraft | None = None
 
 
+class LookIn(BaseModel):
+    teeth: Measured | None = Field(None, description="Measured on the phone, for a photo that came without.")
+
+
 class ShareIn(BaseModel):
     enabled: bool
     consent: bool = Field(description="Owner confirms they consent to the before/after images being public.")

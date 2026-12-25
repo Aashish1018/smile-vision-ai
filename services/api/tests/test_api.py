@@ -251,8 +251,8 @@ async def test_measured_teeth_are_kept_and_noted(client):
     line = [[0.4, 0.4], [0.45, 0.4], [0.45, 0.5]]
     teeth = {
         "teeth": [{"fdi": 13, "line": line}, {"fdi": None, "line": line}],
-        "rows": ["upper"],
-        "facts": [{"kind": "higher", "tooth": 13, "beside": 12, "mm": 2.1}],
+        "rows": [{"row": "upper", "uneven": 1.8}],
+        "facts": [{"row": "upper", "kind": "higher", "tooth": 13, "beside": 12, "mm": 2.1}],
     }
     files = {"image": ("s.jpg", _jpeg(), "image/jpeg")}
     data = {"clinic": "demo-andheri", "teeth": json.dumps(teeth)}
@@ -282,14 +282,20 @@ async def test_a_scan_ends_without_the_model_and_can_be_looked_at_again(client, 
     assert (await client.post(f"{url}/plan", headers=patient)).status_code == 409
     assert (await client.get(f"{url}/image/original", headers=patient)).status_code == 200
 
-    assert _sse((await client.post(f"{url}/look", headers=other)).text)[-1][0] == "error"
-    again = _sse((await client.post(f"{url}/look", headers=patient)).text)[-1][1]
+    assert _sse((await client.post(f"{url}/look", headers=other, json={})).text)[-1][0] == "error"
+    again = _sse((await client.post(f"{url}/look", headers=patient, json={})).text)[-1][1]
     assert (again["id"], again["triage"]["level"], again["preview_available"]) == (scan["id"], "routine", True)
     assert (await client.get(url, headers=patient)).json()["scores"] == again["scores"]
     # The same photo can be looked at once more, for example by another model, until there's a plan that relies on it.
-    assert _sse((await client.post(f"{url}/look", headers=patient)).text)[-1][0] == "scan"
+    # A photo from before teeth were measured gets its measurements then, and keeps them the next time.
+    fact = {"row": "upper", "kind": "higher", "tooth": 13, "beside": 12, "mm": 2.4}
+    teeth = {"teeth": [], "rows": [{"row": "upper", "uneven": 5.2}], "facts": [fact]}
+    for body in ({"teeth": teeth}, {}):
+        looked = _sse((await client.post(f"{url}/look", headers=patient, json=body)).text)[-1][1]
+        assert looked["teeth"] == teeth
+        assert [o["teeth"] for o in looked["findings"]["observations"] if o["measured"]] == [[13]]
     assert (await client.post(f"{url}/plan", headers=patient)).status_code == 200
-    assert _sse((await client.post(f"{url}/look", headers=patient)).text)[-1][1]["code"] == "conflict"
+    assert _sse((await client.post(f"{url}/look", headers=patient, json={})).text)[-1][1]["code"] == "conflict"
 
 
 async def test_auth_is_required(client):

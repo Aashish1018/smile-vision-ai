@@ -144,9 +144,12 @@ def test_measured_teeth_never_push_a_warning_out(findings_factory):
     """The phone's numbers come from outside. However many there are, what a dentist must look at stays and escalates."""
     worst = findings_factory(*[("discoloration", "mild", 0.9)] * 11, ("soft_tissue_lesion", "marked", 0.7))
     teeth = (13, 12, 11, 21, 22, 23, 43, 42, 41, 31, 32, 33)
-    facts = [{"kind": "behind", "tooth": t, "beside": None, "mm": 5} for t in teeth]
-    gaps = [{"kind": "gap", "tooth": a, "beside": b, "mm": 3} for a, b in ((11, 21), (41, 31), (12, 11), (42, 41))]
-    forged = Measured.model_validate({"teeth": [], "rows": ["upper", "lower"], "facts": facts + gaps})
+    row = lambda tooth: "upper" if tooth < 30 else "lower"  # noqa: E731
+    facts = [{"row": row(t), "kind": "behind", "tooth": t, "beside": None, "mm": 5} for t in teeth]
+    pairs = ((11, 21), (41, 31), (12, 11), (42, 41))
+    gaps = [{"row": row(a), "kind": "gap", "tooth": a, "beside": b, "mm": 3} for a, b in pairs]
+    rows = [{"row": row, "uneven": 0} for row in ("upper", "lower")]
+    forged = Measured.model_validate({"teeth": [], "rows": rows, "facts": facts + gaps})
     found = add_measured(worst, forged)
     assert triage(found).level == TriageLevel.SEE_DENTIST
     type(found).model_validate(found.model_dump())  # and it can still be saved and read
@@ -159,7 +162,7 @@ async def test_a_photo_nobody_looked_at_is_never_called_fine():
         async def structured(self, **_):
             raise ModelUnavailable()
 
-    for teeth in (None, Measured.model_validate({"teeth": [], "rows": ["upper"], "facts": []})):
+    for teeth in (None, Measured.model_validate({"teeth": [], "rows": [{"row": "upper", "uneven": 1.8}], "facts": []})):
         result = await screen_photo(_jpeg(synthetic_smile()), llm=Asleep(), max_side=640, measured=teeth)
         assert result.triage.level == TriageLevel.UNSEEN
         assert "nobody has looked" in result.triage.reasons[0].lower()

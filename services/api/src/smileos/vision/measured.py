@@ -24,11 +24,16 @@ from smileos.vision.schemas import (
     Observation,
     Severity,
 )
-from smileos.vision.triage import is_extreme
+from smileos.vision.triage import SURE_ENOUGH, is_extreme
 
 # In millimetres. The limits of the Index of Orthodontic Treatment Need, which grades how far neighbours are out of line
 # (Brook & Shaw 1989): up to 2 is little, up to 4 moderate, and more is severe.
 _LITTLE, _MODERATE = 2, 4
+# All five steps between the six front teeth added up, much like Little's irregularity index (Little 1975), where 4 to 6
+# is moderate and from 7 on it's severe. A photo from the front shows only a part of what he measured on plaster. Of 45
+# mouths that look straight, 2 have a row above the first limit, and of 16 that look crooked, 9.
+_UNEVEN, _SUM_LITTLE, _SUM_MODERATE = 3.6, 4, 7
+_NEARLY_LEVEL = 2.6
 # Measured is surer than guessed, but it's still only a photo.
 _SURE = 0.9
 
@@ -62,6 +67,7 @@ def _front_tooth(fdi: int) -> int:
 
 
 FrontTooth = Annotated[int, AfterValidator(_front_tooth)]
+Row = Literal["upper", "lower"]
 Share = Annotated[float, Field(ge=-0.5, le=1.5, description="Part of the photo's width or height, from its top left.")]
 
 
@@ -69,10 +75,17 @@ class Fact(BaseModel):
     """One thing that's out of line, compared with a regular row of teeth."""
 
     model_config = ConfigDict(extra="forbid")
+    row: Row
     kind: Kind
-    tooth: FrontTooth
-    beside: FrontTooth | None = Field(default=None, description="The neighbour it was compared with.")
+    tooth: FrontTooth | None = Field(description="Empty if it isn't clear which one it is.")
+    beside: FrontTooth | None = Field(description="The neighbour it was compared with.")
     mm: float = Field(ge=1, le=15, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _teeth_of_that_row(self) -> Self:
+        if any(t and _row(t) != self.row for t in (self.tooth, self.beside)):
+            raise ValueError("a tooth of the other row")
+        return self
 
 
 class Outline(BaseModel):
@@ -81,22 +94,43 @@ class Outline(BaseModel):
     line: list[tuple[Share, Share]] = Field(min_length=3, max_length=48)
 
 
+class Judged(BaseModel):
+    """A row with enough front teeth in sight to judge it."""
+
+    model_config = ConfigDict(extra="forbid")
+    row: Row
+    uneven: float = Field(ge=0, le=60, allow_inf_nan=False, description="The steps between its front teeth, added up.")
+    off: list[FrontTooth] = Field(default=[], max_length=6, description="Those that stand too high or too low.")
+
+    @model_validator(mode="after")
+    def _teeth_of_this_row(self) -> Self:
+        if any(_row(t) != self.row for t in self.off):
+            raise ValueError("a tooth of the other row")
+        return self
+
+
 class Measured(BaseModel):
-    """What the phone found in a photo. `rows` are those with enough front teeth in sight to judge them."""
+    """What the phone found in a photo."""
 
     model_config = ConfigDict(extra="forbid")
     teeth: list[Outline] = Field(max_length=40)
-    rows: list[Literal["upper", "lower"]] = Field(max_length=2)
+    rows: list[Judged] = Field(max_length=2)
     facts: list[Fact] = Field(max_length=24)
 
     @model_validator(mode="after")
     def _only_about_measured_rows(self) -> Self:
-        if any(_row(f.tooth) not in self.rows for f in self.facts):
+        if len(self.uneven) < len(self.rows):
+            raise ValueError("a row that was measured twice")
+        if any(f.row not in self.uneven for f in self.facts):
             raise ValueError("a fact about a row that wasn't measured")
         return self
 
+    @property
+    def uneven(self) -> dict[Row, float]:
+        return {r.row: r.uneven for r in self.rows}
 
-def _row(fdi: int) -> Literal["upper", "lower"]:
+
+def _row(fdi: int) -> Row:
     return "upper" if fdi < 30 else "lower"
 
 
@@ -109,32 +143,50 @@ def _name(fdi: int) -> str:
     return f"{_QUARTER[fdi // 10]} {_PLACE[fdi % 10]} ({fdi})"
 
 
-def _where(teeth: list[int]) -> str:
-    return _name(teeth[0]) if len(teeth) == 1 else f"{_row(teeth[0])} front teeth ({', '.join(map(str, teeth))})"
+def _where(row: Row, teeth: list[int]) -> str:
+    if not teeth:
+        return f"{row} front teeth"
+    return _name(teeth[0]) if len(teeth) == 1 else f"{row} front teeth ({', '.join(map(str, teeth))})"
 
 
 def _say(fact: Fact) -> str:
-    who, mm = _name(fact.tooth), f"about {round(fact.mm)} mm"
-    neighbour = f"the tooth beside it ({fact.beside})" if fact.beside else "the teeth beside it"
+    who, mm = f"The {_name(fact.tooth)}" if fact.tooth else f"One of the {fact.row} front teeth", f"{round(fact.mm)} mm"
+    neighbour = "the tooth beside it" + (f" ({fact.beside})" if fact.beside else "")
     match fact.kind:
         case Kind.GAP:
-            return f"There's a gap of {mm}."
+            return f"There's a gap of about {mm}."
         case Kind.BEHIND:
-            return f"{mm.capitalize()} of the {who} is hidden behind {neighbour}."
+            return f"{who} is hidden behind {neighbour} by about {mm}."
         case _:
-            return f"The {who} stands {mm} {fact.kind.value} than {neighbour}."
+            return f"{who} stands about {mm} {fact.kind.value} than {neighbour}."
 
 
-def _note(category: Category, facts: list[Fact], teeth: Iterable[int]) -> Observation:
+def _severity(mm: float, little: float, moderate: float) -> Severity:
+    return Severity.MILD if mm <= little else Severity.MODERATE if mm <= moderate else Severity.MARKED
+
+
+def _note(category: Category, row: Row, facts: list[Fact], judged: Judged | None = None) -> Observation:
+    """What's out of line in a row, or its gap. An unusual sum counts too, even if no single step in it does."""
+    off: list[int] = []
     facts = sorted(facts, key=lambda f: -f.mm)
-    teeth, most, evidence = _from_the_right(teeth), facts[0].mm, _say(facts[0])
-    for fact in facts[1:]:
-        if len(evidence) + 1 + len(_say(fact)) <= EVIDENCE_MAX:
-            evidence += f" {_say(fact)}"
+    said = [_say(f) for i, f in enumerate(facts) if not i or f.tooth or f.kind != facts[0].kind]
+    severity = max((_severity(f.mm, _LITTLE, _MODERATE) for f in facts), key=lambda s: s.rank, default=Severity.MILD)
+    if judged and judged.uneven >= _UNEVEN:
+        off = list(judged.off)
+        said.insert(1, f"Added up, the {row} front teeth are about {round(judged.uneven)} mm out of line.")
+        severity = max(severity, _severity(judged.uneven, _SUM_LITTLE, _SUM_MODERATE), key=lambda s: s.rank)
+    evidence = ""
+    for sentence in said:
+        if len(evidence) + 1 + len(sentence) <= EVIDENCE_MAX:
+            evidence = f"{evidence} {sentence}".strip()
+    gap, known = category == Category.SPACING, all(f.tooth for f in facts)
+    named = [t for f in facts for t in (f.tooth, f.beside if gap else None) if t and known]
+    teeth = _from_the_right(named + off)
+    where = _where(row, teeth)
     return Observation(
         category=category,
-        location=f"between the {_where(teeth)}" if category == Category.SPACING else _where(teeth),
-        severity=Severity.MILD if most <= _LITTLE else Severity.MODERATE if most <= _MODERATE else Severity.MARKED,
+        location=f"between {'the' if teeth else 'two of the'} {where}" if gap else where,
+        severity=severity,
         confidence=_SURE,
         evidence=evidence,
         measured=True,
@@ -144,29 +196,37 @@ def _note(category: Category, facts: list[Fact], teeth: Iterable[int]) -> Observ
 def noted(measured: Measured) -> list[Observation]:
     """At most two notes a row: its widest gap, and what's out of line. Teeth that hide each other are crowded."""
     notes = []
-    for row in ("upper", "lower"):
-        here = [f for f in measured.facts if _row(f.tooth) == row]
-        gaps = [f for f in here if f.kind == Kind.GAP and f.beside]
+    for judged in measured.rows:
+        row = judged.row
+        here = sorted((f for f in measured.facts if f.row == row), key=lambda f: -f.mm)
+        if gaps := [f for f in here if f.kind == Kind.GAP]:
+            notes.append(_note(Category.SPACING, row, gaps[:1]))
         off = [f for f in here if f.kind != Kind.GAP]
-        for gap in sorted(gaps, key=lambda f: -f.mm)[:1]:
-            notes.append(_note(Category.SPACING, [gap], [t for t in (gap.tooth, gap.beside) if t]))
-        if off:
+        if off or judged.uneven >= _UNEVEN:
             tight = any(f.kind == Kind.BEHIND for f in off)
-            notes.append(_note(Category.CROWDING if tight else Category.MISALIGNMENT, off, [f.tooth for f in off]))
+            notes.append(_note(Category.CROWDING if tight else Category.MISALIGNMENT, row, off, judged))
     return sorted(notes, key=lambda o: o.category != Category.SPACING)
 
 
-def _in_short(measured: Measured) -> str:
-    off = [f.mm for f in measured.facts if f.kind != Kind.GAP]
+def _in_short(measured: Measured, *, doubted: bool) -> str:
+    """In a sentence or two. A row is only called level if nobody doubts it."""
+    uneven = measured.uneven
     gaps = [f.mm for f in measured.facts if f.kind == Kind.GAP]
+    stepped = {f.row for f in measured.facts if f.kind != Kind.GAP}
+    off = {row: mm for row, mm in uneven.items() if row in stepped or mm >= _UNEVEN}
+    nearly = [row for row, mm in uneven.items() if row not in off and mm >= _NEARLY_LEVEL]
+    level = [row for row in uneven if row not in off and row not in nearly]
     said = []
     if off:
-        said.append(f"Some of the front teeth are out of line by about {round(max(off))} mm.")
+        mm = " and ".join(str(round(v)) for v in off.values())
+        said.append(f"The {' and '.join(off)} front teeth are out of line, by about {mm} mm if you add it all up.")
     if gaps:
         said.append(f"There's a gap of about {round(max(gaps))} mm between front teeth.")
-    if not said and measured.rows:
-        rows = f"{measured.rows[0]} front teeth" if len(measured.rows) == 1 else "front teeth"
-        said.append(f"The {rows} stand level and side by side, as far as this photo shows.")
+    if nearly:
+        said.append(f"The {' and '.join(nearly)} front teeth are a little uneven, like many people's.")
+    if level and not doubted and not gaps:
+        rows = "" if len(level) == 2 else f"{level[0]} "
+        said.append(f"The {rows}front teeth stand level and side by side, as far as this photo shows.")
     return " ".join(said)
 
 
@@ -177,7 +237,7 @@ def _unknown(measured: Measured | None) -> str:
     if not measured.rows:
         return "How straight the teeth stand can't be told from this photo."
     if len(measured.rows) == 1:
-        return f"The {'lower' if measured.rows == ['upper'] else 'upper'} ones can't be judged in this photo."
+        return f"The {'lower' if 'upper' in measured.uneven else 'upper'} ones can't be judged in this photo."
     return ""
 
 
@@ -190,14 +250,20 @@ def _without_straightness(summary: str) -> str:
 def add_measured(findings: Findings, measured: Measured | None) -> Findings:
     """Findings in which measured notes stand in for the model's guesses about the same rows.
 
-    What nobody measured keeps the model's worries, but not its praise: it can't tell straight teeth from crooked ones.
+    The model keeps its worries, but not its praise: it can't tell straight teeth from crooked ones. Where a row was
+    measured and came out level, only a worry that it's sure of counts, because a turned tooth can stand level too.
     """
-    rows = measured.rows if measured else []
+    rows = measured.uneven if measured else {}
+    ours = noted(measured) if measured else []
+    ours_about: set[Row] = {_row(t) for o in ours if o.category != Category.SPACING for t in o.teeth}
 
     def replaced(o: Observation) -> bool:
-        return o.category in _STRAIGHTNESS and {_row(t) for t in o.teeth or [11, 41]} <= set(rows)
+        about = {_row(t) for t in o.teeth or [11, 41]}
+        if o.category not in _STRAIGHTNESS or not about <= set(rows):
+            return False
+        sure = o.severity != Severity.MILD and o.confidence >= SURE_ENOUGH
+        return not sure or o.category == Category.SPACING or bool(about & ours_about)
 
-    ours = noted(measured) if measured else []
     theirs = [o for o in findings.observations if not replaced(o)]
     worried = any(o.category in _STRAIGHTNESS for o in theirs)
     urgent = any(is_extreme(o) for o in theirs)
@@ -205,7 +271,10 @@ def add_measured(findings: Findings, measured: Measured | None) -> Findings:
     if len(theirs) > room:  # what a dentist should see comes first
         theirs = sorted(theirs, key=lambda o: (o.category not in _NEEDS_A_LOOK, -o.confidence))[:room]
 
-    straightness = [_in_short(measured) if measured else "", "" if worried or urgent else _unknown(measured)]
+    straightness = [
+        _in_short(measured, doubted=worried) if measured else "",
+        "" if worried or urgent else _unknown(measured),
+    ]
     rest = [findings.summary if worried and not rows else _without_straightness(findings.summary)]
     said = [*rest, *straightness] if urgent else [*straightness, *rest]
     summary = " ".join(s for s in said if s)[:SUMMARY_MAX]
