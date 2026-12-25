@@ -33,7 +33,6 @@ export default function App() {
           <Suspense fallback={null}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
-              <Route path="/share/:token" element={<SharePage />} />
               <Route element={<AppFrame />}>
                 <Route path="/app" element={<ScansPage />} />
                 <Route path="/app/scan" element={<NewScanPage />} />
@@ -41,10 +40,11 @@ export default function App() {
                 <Route path="/app/solutions" element={<SolutionsPage />} />
                 <Route path="/clinic" element={<ReviewPage />} />
                 <Route path="/clinic/metrics" element={<MetricsPage />} />
+                <Route path="/share/:token" element={<SharePage />} />
+                <Route path="*" element={<NotFound />} />
               </Route>
               {/* There's no sign-in any more; old links land in the app. */}
               <Route path="/login" element={<Navigate to="/app" replace />} />
-              <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
         </BrowserRouter>

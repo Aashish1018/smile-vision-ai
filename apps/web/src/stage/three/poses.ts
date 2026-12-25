@@ -42,6 +42,8 @@ export const POSES: Record<Act, Partial<Pose>> = {
   talk: { s: 0.92, rx: 0.04, ry: 0.3, open: 0.12, follow: 0.7 },
   fix: {},
   brush: { s: 1, rx: 0.02, ry: 0.42, open: 0.34, follow: 0.4 },
+  print: { s: 0.84, rx: 0.08, ry: -0.28, open: 0.045, follow: 0.8, up: 0.1 },
+  lost: { s: 0.84, rx: 0.02, ry: 0.12, open: 0.08, follow: 0.8, up: 0.09 },
 };
 
 /** For treatments that are shown on the whole jaw. */

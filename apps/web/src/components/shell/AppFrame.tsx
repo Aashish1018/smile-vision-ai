@@ -37,11 +37,13 @@ function Menu({ className }: { className: string }) {
   );
 }
 
-/** Every screen of the app, on both sides. The stage outlives page changes, so the jaw carries on from one to the next. */
+/** Every screen of the app, on both sides, and shared links. The stage outlives page changes, so the jaw carries on from one to the next. */
 export default function AppFrame() {
   const { theme } = useTheme();
   const { pathname } = useLocation();
   const root = useRef<HTMLDivElement>(null);
+  // Somebody who was sent a link has no scans to look through yet.
+  const guest = pathname.startsWith("/share/");
 
   // The frame's colours and, on phones, the stage's height follow what the jaw is doing.
   useEffect(() => {
@@ -68,10 +70,16 @@ export default function AppFrame() {
       <Stage>
         <header className="app-top">
           <Brand />
-          <Menu className="app-links" />
+          {guest ? (
+            <nav className="app-links">
+              <Link to="/app/scan">Try a screening</Link>
+            </nav>
+          ) : (
+            <Menu className="app-links" />
+          )}
         </header>
         <div className="app-tools">
-          <SideSwitch />
+          {!guest && <SideSwitch />}
           <SoundToggle />
           <ThemeToggle />
         </div>
@@ -84,7 +92,7 @@ export default function AppFrame() {
           </Suspense>
         </div>
       </main>
-      <Menu className="app-tabs" />
+      {!guest && <Menu className="app-tabs" />}
     </div>
   );
 }

@@ -117,6 +117,12 @@ export const play = {
     noise({ length: 0.035, gain: 0.5, freq: 3200, q: 0.7 });
     noise({ at: 0.09, length: 0.05, gain: 0.35, freq: 1900, q: 0.8 });
   },
+  /** An instant camera pushing out a print. */
+  print() {
+    this.shutter();
+    tone(118, { at: 0.12, length: 1.5, gain: 0.07, type: "sawtooth", bend: 0.86 });
+    for (let i = 0; i < 9; i++) noise({ at: 0.14 + i * 0.16, length: 0.12, gain: 0.08, freq: 900 + (i % 2) * 260, q: 1.2 });
+  },
   /** A rubber stamp coming down on paper. */
   stamp() {
     noise({ length: 0.06, gain: 0.7, freq: 420, q: 0.6 });

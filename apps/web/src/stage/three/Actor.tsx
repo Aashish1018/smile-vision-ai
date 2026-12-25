@@ -17,11 +17,13 @@ import { reducedMotion } from "@/lib/motion";
 import { brushedBy } from "../brushing";
 import { SHOWS } from "../fixes";
 import { columnLabels, pins } from "../pins";
-import { actOf, live, notesOf, pick, scene, setStage, useStage } from "../store";
+import { actOf, live, LOST, notesOf, pick, scene, setStage, useStage } from "../store";
 import { Brushing } from "./Brushing";
 import { Fixes } from "./Fixes";
 import { glide, settled, type Glider } from "./glide";
+import { LostTooth } from "./LostTooth";
 import { brushView, closeUp, HELLO, POSES, WHOLE, type Pose } from "./poses";
+import { Print } from "./Print";
 
 const MOOD = {
   light: ["#f4a49f", "#fdd3ca", "#ee8f8b"].map((c) => new Color(c)),
@@ -45,6 +47,8 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
   const columns = useMemo(() => new Columns(layout, MOST_COLUMNS), [layout]);
   const fixes = useMemo(() => new Fixes(model), [model]);
   const brushing = useMemo(() => new Brushing(model), [model]);
+  const lost = useMemo(() => new LostTooth(model), [model]);
+  const print = useMemo(() => new Print(() => scene.redraw()), []);
   const { invalidate, camera, gl, get } = useThree();
   const calm = useMemo(reducedMotion, []);
   const pose = useMemo(() => Object.fromEntries(FIELDS.map((f) => [f, { at: HELLO[f], speed: 0 }])) as Record<keyof Pose, Glider>, []);
@@ -52,7 +56,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
   const shift = useMemo(() => [0, 1, 2].map((): Glider => ({ at: 0, speed: 0 })), []);
   const state = useRef({
     time: 0, born: -1, yaw: 0, pitch: 0, lookX: 0, lookY: 0, tooth: null as number | null, busyUntil: 0, marks: "", chewed: 0, posed: 0, away: 0, mood: -1, shade: 0,
-    keep: { x: 0, z: 0, reach: 40 }, heights: [] as number[],
+    keep: { x: 0, z: 0, reach: 40 }, heights: [] as number[], shake: 0,
   });
   const ray = useMemo(() => ({ caster: new Raycaster(), at: new Vector2() }), []);
 
@@ -83,23 +87,32 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
 
   useEffect(() => scene.redraw(), [dark]);
   useEffect(() => {
-    model.upper.add(columns.group);
-    return () => columns.dispose();
-  }, [model, columns]);
+    model.upper.add(columns.group, print.mesh);
+    return () => {
+      columns.dispose();
+      print.dispose();
+    };
+  }, [model, columns, print]);
   useEffect(
     () => () => {
       fixes.stop();
       brushing.dispose();
+      lost.dispose();
     },
-    [fixes, brushing],
+    [fixes, brushing, lost],
   );
 
   // A click lands on a tooth: on one with a note it opens the note, on any other it plays the tooth's piano key.
   useEffect(() => {
     scene.tap = () => {
       const fdi = state.current.tooth;
-      if (fdi === null) return;
       const stage = useStage.getState();
+      if (fdi === null) {
+        // With something between its teeth, it shakes it like a puppy.
+        if (actOf(stage) === "print" && !calm) state.current.shake = 1;
+        return scene.redraw();
+      }
+      if (fdi === LOST && actOf(stage) === "lost") return setStage({ found: true });
       model.poke(fdi, state.current.time, 1.1);
       play.piano(keyOf(fdi));
       const note = actOf(stage) === "map" ? notesOf(stage).find((n) => n.n !== stage.picked && n.teeth.includes(fdi)) : undefined;
@@ -114,7 +127,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     return () => {
       scene.tap = scene.cheer = () => {};
     };
-  }, [model]);
+  }, [model, calm]);
 
   // For the measuring scripts. Compiled out of production builds.
   if (import.meta.env.DEV) Object.assign(window, { stage: get, jaw: model, jawRests: resting, setStage, live, fixes, brushing });
@@ -203,7 +216,8 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
       s.yaw *= Math.exp(-dt * 1.5);
       s.pitch *= Math.exp(-dt * 1.8);
     }
-    moving ||= Math.abs(s.yaw) + Math.abs(s.pitch) > 0.004 || Math.abs(pointer.x * aim - s.lookX) > 0.004;
+    s.shake *= Math.exp(-dt * 2.6);
+    moving ||= Math.abs(s.yaw) + Math.abs(s.pitch) + s.shake > 0.004 || Math.abs(pointer.x * aim - s.lookX) > 0.004;
 
     // 3. Place both arches in the free part of the stage.
     const viewH = 2 * 20 * Math.tan(MathUtils.degToRad(14));
@@ -225,7 +239,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     const float = Math.sin(s.time * 0.8) * 0.05 * (1 - still);
     const lift = (p("open") * 0.5 * (1 - Math.max(p("noUpper"), p("noLower"))) + float) * (1 - unfold) * fit;
     const rx = p("rx") - s.lookY * 0.2 * p("follow") + s.pitch * free + s.away * 0.2;
-    const ry = p("ry") + s.lookX * 0.42 * p("follow") + s.yaw * free - s.away * 0.7;
+    const ry = p("ry") + s.lookX * 0.42 * p("follow") + s.yaw * free - s.away * 0.7 + Math.sin(s.time * 19) * 0.24 * s.shake;
     for (const [root, side] of [[model.upper, 1], [model.lower, -1]] as const) {
       root.scale.setScalar(JawModel.scale * fit);
       root.rotation.set(MathUtils.lerp(rx, -side * LYING + rx, unfold), ry, 0);
@@ -278,6 +292,9 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     const step = age > 1.2 ? fixes.update(fix, dt, calm) : null;
     if (!fixes.idle) moving ||= !calm;
     if (step !== stage.step) setStage({ step });
+    if (print.update(act === "print" && age > 1.6, live.photo, ry, dt, s.time, calm)) moving = true;
+    w.set(cx + room.w * 0.24 * unit, cy - room.h * 0.4 * unit, 2.4);
+    if (lost.update(act === "lost" && age > 2.2, w, dt, s.time, calm)) moving = true;
 
     // 6. The tooth under the pointer.
     let tooth: number | null = null;
@@ -346,6 +363,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
       <primitive object={model.lower} />
       <primitive object={fixes.scene} />
       <primitive object={brushing.brush.group} />
+      <primitive object={lost.shadow} />
       <Bubble model={model} size={() => live.gum} photo={() => live.photo} />
     </>
   );

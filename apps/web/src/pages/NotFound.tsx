@@ -1,15 +1,13 @@
 import { Link } from "react-router-dom";
+import { Missing } from "@/components/Missing";
+import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <div className="text-center">
-        <h1 className="mb-2 text-4xl font-bold">404</h1>
-        <p className="mb-4 dv-muted">This page doesn't exist.</p>
-        <Link to="/" className="text-mark font-semibold">
-          Back to home
-        </Link>
-      </div>
-    </div>
+    <Missing what="page" title={["This page", "fell out"]} lead="Nothing lives at this address, so it may be old or mistyped">
+      <Button asChild size="lg" variant="secondary">
+        <Link to="/">Take me home</Link>
+      </Button>
+    </Missing>
   );
 }

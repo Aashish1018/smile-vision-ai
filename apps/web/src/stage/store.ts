@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { create } from "zustand";
 import type { Mark } from "@/jaw/MouthMap";
 import type { Fix } from "./fixes";
@@ -30,7 +31,14 @@ export type Act =
   /** Acting out the treatment in `fix`. */
   | "fix"
   /** Getting its teeth brushed. `live.brushEnd` says until when. */
-  | "brush";
+  | "brush"
+  /** An instant camera: a print of `live.photo` slides out between the teeth. */
+  | "print"
+  /** A front tooth has fallen out. */
+  | "lost";
+
+/** The tooth that falls out: one of the two front teeth, because nobody misses that. */
+export const LOST = 21;
 
 /** One column of the chart. */
 export interface Column {
@@ -60,12 +68,14 @@ interface StageState {
   hinted: number | null;
   /** The notes of a scan that's being pointed at. The jaw shows them for as long as you do. */
   peek: Note[] | null;
+  /** The tooth that fell out has been put back, by a click on it or on the page. */
+  found: boolean;
   /** The 3D scene has drawn its first frame. */
   ready: boolean;
 }
 
 const EMPTY = {
-  act: "hello" as Act, serious: false, columns: [] as Column[], notes: [] as Note[], picked: null, hinted: null, peek: null, fix: null, step: null,
+  act: "hello" as Act, serious: false, columns: [] as Column[], notes: [] as Note[], picked: null, hinted: null, peek: null, fix: null, step: null, found: false,
 };
 export const useStage = create<StageState>(() => ({ ...EMPTY, ready: false }));
 
@@ -104,11 +114,20 @@ export const live = {
   pickedAt: 0,
   /** Bubble gum: 0 is none, 1 a full bubble, and 2 bursts it. */
   gum: 0,
-  /** The address of the photo to see inside the bubble. */
+  /** The address of the photo to see inside the bubble, or on the print. */
   photo: null as string | null,
   /** When the two minutes of brushing are over, as a timestamp. Null before they start. */
   brushEnd: null as number | null,
 };
+
+/** The photo that the jaw hands out in the act "print". */
+export function usePrint(photo: string | null) {
+  useEffect(() => {
+    live.photo = photo;
+    scene.redraw();
+    return () => void (live.photo = null);
+  }, [photo]);
+}
 
 /** How the page talks to the 3D scene, which fills these in when it's there. */
 export const scene = {

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { Missing } from "@/components/Missing";
 import { PageError } from "@/components/PageError";
 import { BeforeAfter } from "@/components/scan/BeforeAfter";
 import { CarePlanCard } from "@/components/scan/CarePlanCard";
@@ -18,10 +19,11 @@ import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useApiImage } from "@/hooks/useApiImage";
 import { MouthMap } from "@/jaw/MouthMap";
 import { api, ApiError, type Scan } from "@/lib/api";
 import { formatDate, SCORE_PARTS } from "@/lib/labels";
-import { clearStage, setStage } from "@/stage/store";
+import { clearStage, setStage, usePrint } from "@/stage/store";
 import { useAct } from "@/stage/useAct";
 
 export default function ScanDetailPage() {
@@ -29,7 +31,13 @@ export default function ScanDetailPage() {
   const { data: scan, error, refetch } = useQuery({ queryKey: ["scan", id], queryFn: () => api.scan(id) });
 
   if (error instanceof ApiError && [403, 404].includes(error.status))
-    return <p className="part-lead">This scan doesn't exist, or you don't have access to it</p>;
+    return (
+      <Missing what="scan" title={["This scan", "isn't here"]} lead="It doesn't exist, or you don't have access to it">
+        <Button asChild size="lg" variant="secondary">
+          <Link to="/app">My scans</Link>
+        </Button>
+      </Missing>
+    );
   if (error) return <PageError error={error} onRetry={refetch} />;
   if (!scan) return <Skeleton className="h-[60svh] rounded-[2rem]" />;
   return <Results scan={scan} />;
@@ -40,6 +48,9 @@ function Results({ scan }: { scan: Scan }) {
   const clinics = useQuery({ queryKey: ["clinics"], queryFn: api.clinics, staleTime: Infinity });
   const clinic = clinics.data?.find((c) => c.slug === scan.clinic)?.name;
   const retake = scan.triage.level === "retake";
+  const before = useApiImage(`/api/scans/${scan.id}/image/original`);
+  const after = useApiImage(scan.preview_available ? `/api/scans/${scan.id}/image/preview` : null);
+  usePrint(before.url);
   const top = useAct<HTMLDivElement>(notes.length ? "map" : "hello");
 
   useEffect(() => {
@@ -84,7 +95,7 @@ function Results({ scan }: { scan: Scan }) {
         }
       >
         <div className="mt-8">
-          <BeforeAfter scan={scan} />
+          <BeforeAfter before={before} after={after} />
         </div>
       </Part>
 
@@ -115,7 +126,7 @@ function Results({ scan }: { scan: Scan }) {
       {scan.preview_available && (
         <Part
           id="share"
-          act="hello"
+          act={scan.share_token ? "print" : "hello"}
           title={["Show someone"]}
           lead="A public link with your two photos and the score, without the notes or your details. Switch it off any time"
         >

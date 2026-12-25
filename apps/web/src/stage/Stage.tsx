@@ -4,7 +4,7 @@ import { MouthMap } from "@/jaw/MouthMap";
 import { canDraw3D } from "@/jaw/support";
 import { SHOWS } from "./fixes";
 import { ColumnNames, Pins } from "./Pins";
-import { actOf, letGo, live, notesOf, pick, scene, setStage, useStage } from "./store";
+import { actOf, letGo, live, LOST, notesOf, pick, scene, setStage, useStage } from "./store";
 import "./stage.css";
 
 // The 3D scene is a separate download, so the page's own words never wait for it.
@@ -162,7 +162,7 @@ function DrawnMap() {
   return (
     <MouthMap
       marks={act === "map" ? notesOf(stage) : []}
-      circled={act === "fix" ? stage.fix?.teeth : []}
+      circled={act === "fix" ? stage.fix?.teeth : act === "lost" ? [LOST] : []}
       picked={picked ?? hinted}
       onPick={(n) => pick(picked === n ? null : n)}
       label="Mouth map"

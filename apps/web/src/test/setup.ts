@@ -14,7 +14,12 @@ Object.defineProperty(window, "matchMedia", {
   }),
 });
 
-// jsdom has no layout, so everything counts as being on screen.
+// jsdom has no layout, so nothing ever changes its size, and everything counts as being on screen.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 globalThis.IntersectionObserver ??= class {
   root = null;
   rootMargin = "";

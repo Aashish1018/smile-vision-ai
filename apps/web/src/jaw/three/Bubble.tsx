@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import {
-  Color, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshPhysicalMaterial, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3,
-} from "three";
+import { Color, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshPhysicalMaterial, SphereGeometry, Vector3 } from "three";
 import { play } from "@/jaw/sound";
 import { reducedMotion } from "@/lib/motion";
 import type { JawModel } from "./JawModel";
+import { Photo } from "./photo";
 
 const BLOBS = 34;
 /** Between the front teeth, in the jaw's own millimetres. */
@@ -21,10 +20,8 @@ const POP = 1.8;
 export function Bubble({ model, size, photo = () => null }: { model: JawModel; size: () => number; photo?: () => string | null }) {
   const calm = useMemo(reducedMotion, []);
   const parts = useMemo(() => {
-    const uniforms = {
-      uTime: { value: 0 }, uWobble: { value: 0 }, uThin: { value: 0 },
-      uPhoto: { value: new Texture() }, uFit: { value: new Vector2(1, 1) }, uSeen: { value: 0 },
-    };
+    const picture = new Photo();
+    const uniforms = { uTime: { value: 0 }, uWobble: { value: 0 }, uThin: { value: 0 }, uPhoto: picture.uPhoto, uFit: picture.uFit, uSeen: { value: 0 } };
     const gum = new MeshPhysicalMaterial({
       color: new Color("#ff5d8d"), roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.04, transparent: true,
     });
@@ -63,15 +60,15 @@ export function Bubble({ model, size, photo = () => null }: { model: JawModel; s
     bits.visible = false;
     group.add(bits);
     const flying = Array.from({ length: BLOBS }, () => ({ at: new Vector3(), v: new Vector3(), size: 1 }));
-    return { group, ball, bits, uniforms, flying };
+    return { group, ball, bits, uniforms, flying, picture };
   }, []);
-  const state = useRef({ size: 0, speed: 0, popped: false, age: 9, photo: null as string | null });
+  const state = useRef({ size: 0, speed: 0, popped: false, age: 9 });
   const m = useMemo(() => new Matrix4(), []);
 
   useEffect(
     () => () => {
       parts.group.removeFromParent();
-      parts.uniforms.uPhoto.value.dispose();
+      parts.picture.dispose();
       for (const mesh of [parts.ball, parts.bits]) {
         mesh.geometry.dispose();
         (mesh.material as MeshPhysicalMaterial).dispose();
@@ -81,28 +78,13 @@ export function Bubble({ model, size, photo = () => null }: { model: JawModel; s
   );
 
   useFrame((_, delta) => {
-    const { group, ball, bits, uniforms, flying } = parts;
+    const { group, ball, bits, uniforms, flying, picture } = parts;
     if (group.parent !== model.upper) model.upper.add(group);
     const dt = Math.min(delta, 1 / 30);
     const s = state.current;
     const want = size();
 
-    if (s.photo !== photo()) {
-      s.photo = photo();
-      uniforms.uSeen.value = 0;
-      if (s.photo) {
-        const from = s.photo;
-        new TextureLoader().load(from, (texture) => {
-          if (from !== s.photo) return texture.dispose();
-          const { width, height } = texture.image as HTMLImageElement;
-          texture.colorSpace = SRGBColorSpace;
-          uniforms.uPhoto.value.dispose();
-          uniforms.uPhoto.value = texture;
-          uniforms.uFit.value.set(Math.min(1, height / width), Math.min(1, width / height));
-          texture.userData.ready = true;
-        });
-      }
-    }
+    picture.show(photo());
     if (!s.popped && want >= POP && s.size > POP * 0.86) {
       s.popped = true;
       s.age = 0;
@@ -138,7 +120,7 @@ export function Bubble({ model, size, photo = () => null }: { model: JawModel; s
     uniforms.uTime.value += calm ? 0 : dt;
     uniforms.uWobble.value = 0.012 + over * 0.035 + Math.min(0.06, Math.abs(s.speed) * 0.012);
     uniforms.uThin.value = MathUtils.smoothstep(s.size, 0.6, POP);
-    uniforms.uSeen.value = s.photo && uniforms.uPhoto.value.userData.ready ? MathUtils.smoothstep(s.size, 0.3, 0.85) * 0.9 : 0;
+    uniforms.uSeen.value = picture.ready ? MathUtils.smoothstep(s.size, 0.3, 0.85) * 0.9 : 0;
 
     s.age += dt;
     bits.visible = s.age < 1.1 && !calm;

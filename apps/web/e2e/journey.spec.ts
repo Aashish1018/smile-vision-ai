@@ -58,7 +58,6 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   await stranger.goto(scanUrl);
   await expect(stranger.getByText("you don't have access to it")).toBeVisible();
   await expect(stranger.getByText("What the screening noticed")).toHaveCount(0);
-  await stranger.context().close();
 
   await page.getByRole("group", { name: "View as" }).getByRole("link", { name: "dentist" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /plans? to sign off/ })).toBeVisible();
@@ -86,4 +85,24 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   await expect(page.getByText("Approved by your dentist, with changes")).toBeVisible();
   await expect(page.locator(".plan-steps > li").last()).toContainText("Composite bonding × 2");
   await expect(page.getByText("Let's start with a cleaning next week.")).toBeVisible();
+
+  // A link shows the stranger the photos and the score, but none of the notes. Until it's switched off.
+  await page.getByRole("checkbox", { name: /I consent/ }).check();
+  await page.getByRole("button", { name: "Create link" }).click();
+  const link = await page.locator("code", { hasText: "/share/" }).innerText();
+  await stranger.goto(link);
+  await expect(stranger.getByRole("heading", { level: 1, name: "Someone sent you a smile" })).toBeVisible();
+  await expect(stranger.getByAltText("Their photo")).toBeVisible();
+  await expect(stranger.getByRole("heading", { name: /out of 100/ })).toBeVisible();
+  await expect(stranger.getByText(/Discoloration/i)).toHaveCount(0);
+  await page.getByRole("button", { name: "Stop sharing" }).click();
+  await expect(page.getByRole("button", { name: "Create link" })).toBeVisible();
+  await stranger.reload();
+  await expect(stranger.getByRole("heading", { level: 1, name: "This link is switched off" })).toBeVisible();
+
+  await stranger.goto(new URL("/no/such/page", scanUrl).href);
+  await stranger.getByRole("button", { name: "Put the tooth back" }).click();
+  await expect(stranger.getByRole("heading", { level: 1, name: "The tooth is back, the page isn't" })).toBeVisible();
+  await stranger.getByRole("link", { name: "Take me home" }).click();
+  await expect(stranger).toHaveURL(new URL("/", scanUrl).href);
 });
