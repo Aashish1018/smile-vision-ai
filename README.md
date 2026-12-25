@@ -42,7 +42,7 @@ answer is worse than no answer**. So the core design rule is:
 | Which treatments may be proposed | **Closed catalog**, filtered by what was noticed and how serious it is | `agents/catalog.py` |
 | That nothing noticed is forgotten | **Rules** add it to the plan, and write the whole plan if no model answers | `agents/care_plan.py` |
 | Treatment order (stabilise → restore → align → whiten → cosmetic) | **Code** | `agents/care_plan.py` |
-| Two treatments for the same problem | **Least-invasive set cover**; the extra one becomes an alternative | `agents/care_plan.py` |
+| Two treatments for the same problem | **Least-invasive set cover**; one that does the whole job of another becomes its alternative | `agents/care_plan.py` |
 | Every plan step is backed by a source | **Validator**; uncited steps are dropped or sent back for a redraft | `agents/care_plan.py` |
 | Cost | **Clinic price sheet**, never the model; an unlisted price is shown as unknown | `knowledge/catalog.yaml` |
 | Final say | **The dentist** (graph interrupt + resume) | `services/plans.py` |

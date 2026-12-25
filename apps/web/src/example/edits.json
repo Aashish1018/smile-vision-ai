@@ -223,14 +223,6 @@
   "draft": {
    "steps": [
     {
-     "code": "ALIGNERS",
-     "quantity": 1,
-     "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
-     "citations": [
-      3
-     ]
-    },
-    {
      "code": "BRACES",
      "quantity": 1,
      "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
@@ -239,16 +231,7 @@
      ]
     }
    ],
-   "alternatives": [
-    {
-     "code": "BONDING",
-     "quantity": 2,
-     "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
-     "citations": [
-      5
-     ]
-    }
-   ],
+   "alternatives": [],
    "patient_summary": "You have gingivitis. Ask us whether it's an infection. Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
   },
   "plan": {
@@ -264,14 +247,6 @@
       ]
      },
      {
-      "code": "ALIGNERS",
-      "quantity": 1,
-      "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
-      "citations": [
-       3
-      ]
-     },
-     {
       "code": "BRACES",
       "quantity": 1,
       "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
@@ -280,16 +255,7 @@
       ]
      }
     ],
-    "alternatives": [
-     {
-      "code": "BONDING",
-      "quantity": 2,
-      "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
-      "citations": [
-       5
-      ]
-     }
-    ],
+    "alternatives": [],
     "patient_summary": "there may be signs worth checking for gingivitis. Ask us whether it's an infection. Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back.\n\nSomething in this photo should be looked at by a dentist soon. Please book an in-person examination; if a sore, patch or lump has lasted more than two weeks, mention that when booking."
    },
    "estimate": {
@@ -305,14 +271,6 @@
       "high": 1000
      },
      {
-      "code": "ALIGNERS",
-      "name": "Clear aligners",
-      "quantity": 1,
-      "unit": "course",
-      "low": 60000,
-      "high": 145000
-     },
-     {
       "code": "BRACES",
       "name": "Fixed braces",
       "quantity": 1,
@@ -321,8 +279,8 @@
       "high": 96000
      }
     ],
-    "total_low": 90500,
-    "total_high": 242000,
+    "total_low": 30500,
+    "total_high": 97000,
     "unpriced": [],
     "note": "Indicative range for planning only. The clinic confirms the final price after examination."
    },
@@ -337,9 +295,7 @@
   },
   "cites": {
    "1": "prevention-and-aftercare#check-ups",
-   "3": "clear-aligners#who-it-suits",
-   "4": "braces#who-it-suits",
-   "5": "dental-bonding#who-it-suits"
+   "4": "braces#who-it-suits"
   }
  },
  {
@@ -357,14 +313,6 @@
      ]
     },
     {
-     "code": "ALIGNERS",
-     "quantity": 1,
-     "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
-     "citations": [
-      3
-     ]
-    },
-    {
      "code": "BRACES",
      "quantity": 1,
      "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
@@ -373,16 +321,7 @@
      ]
     }
    ],
-   "alternatives": [
-    {
-     "code": "BONDING",
-     "quantity": 2,
-     "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
-     "citations": [
-      5
-     ]
-    }
-   ],
+   "alternatives": [],
    "patient_summary": "This is an infection. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. "
   },
   "plan": {
@@ -398,14 +337,6 @@
       ]
      },
      {
-      "code": "ALIGNERS",
-      "quantity": 1,
-      "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
-      "citations": [
-       3
-      ]
-     },
-     {
       "code": "BRACES",
       "quantity": 1,
       "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
@@ -414,16 +345,7 @@
       ]
      }
     ],
-    "alternatives": [
-     {
-      "code": "BONDING",
-      "quantity": 2,
-      "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
-      "citations": [
-       5
-      ]
-     }
-    ],
+    "alternatives": [],
     "patient_summary": "there may be signs worth checking for infection. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day.…\n\nSomething in this photo should be looked at by a dentist soon. Please book an in-person examination; if a sore, patch or lump has lasted more than two weeks, mention that when booking."
    },
    "estimate": {
@@ -439,14 +361,6 @@
       "high": 1000
      },
      {
-      "code": "ALIGNERS",
-      "name": "Clear aligners",
-      "quantity": 1,
-      "unit": "course",
-      "low": 60000,
-      "high": 145000
-     },
-     {
       "code": "BRACES",
       "name": "Fixed braces",
       "quantity": 1,
@@ -455,8 +369,8 @@
       "high": 96000
      }
     ],
-    "total_low": 90500,
-    "total_high": 242000,
+    "total_low": 30500,
+    "total_high": 97000,
     "unpriced": [],
     "note": "Indicative range for planning only. The clinic confirms the final price after examination."
    },
@@ -471,9 +385,7 @@
   },
   "cites": {
    "1": "prevention-and-aftercare#check-ups",
-   "3": "clear-aligners#who-it-suits",
-   "4": "braces#who-it-suits",
-   "5": "dental-bonding#who-it-suits"
+   "4": "braces#who-it-suits"
   }
  },
  {
@@ -577,14 +489,6 @@
      ]
     },
     {
-     "code": "ALIGNERS",
-     "quantity": 1,
-     "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
-     "citations": [
-      3
-     ]
-    },
-    {
      "code": "BRACES",
      "quantity": 1,
      "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
@@ -599,16 +503,7 @@
      "citations": []
     }
    ],
-   "alternatives": [
-    {
-     "code": "BONDING",
-     "quantity": 2,
-     "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
-     "citations": [
-      5
-     ]
-    }
-   ],
+   "alternatives": [],
    "patient_summary": "Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
   },
   "refused": "IMPLANT can't be in this plan because nothing noted in the photo calls for it."

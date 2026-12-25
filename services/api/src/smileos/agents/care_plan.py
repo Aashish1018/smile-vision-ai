@@ -139,13 +139,23 @@ def prune_redundant(
         if step.code in NEVER_PRUNED:
             kept.append(step)
             continue
-        adds = catalog.treatments[step.code].helps_with(noticed) - covered
+        adds = _helps(step, catalog, noticed) - covered
         if adds:
             covered |= adds
             kept.append(step)
         else:
             moved.append(step)
+    # Something stronger may be needed anyway, and then it does a gentler one's work too: braces also close the gap.
+    for step in [s for s in kept if s.code not in NEVER_PRUNED]:
+        others = [_helps(s, catalog, noticed) for s in kept if s is not step and s.code not in NEVER_PRUNED]
+        if _helps(step, catalog, noticed) <= set().union(*others):
+            kept.remove(step)
+            moved.append(step)
     return kept, moved
+
+
+def _helps(step: PlanStep, catalog: Catalog, noticed: Mapping[Category, Observation]) -> set[Category]:
+    return catalog.treatments[step.code].helps_with(noticed)
 
 
 def _allowed_codes(catalog: Catalog, findings: Findings) -> list[str]:
@@ -174,50 +184,52 @@ _THING: dict[Category, str] = {
 }
 
 
-def _in_order(steps: Iterable[PlanStep], others: Iterable[PlanStep]) -> tuple[list[PlanStep], list[PlanStep]]:
-    """In clinical order, and no more than one plan can hold. What stops things from getting worse goes first, and the
-    rest is offered next to it."""
-    ordered = sorted(steps, key=lambda s: PHASE.get(s.code, 9))
-    codes = {s.code for s in ordered[:STEPS_MAX]}
-    beside = {s.code: s for s in [*ordered[STEPS_MAX:], *others] if s.code not in codes}
-    return ordered[:STEPS_MAX], list(beside.values())[:3]
+def _settle(
+    steps: Iterable[PlanStep], others: Iterable[PlanStep], catalog: Catalog, noticed: Mapping[Category, Observation]
+) -> tuple[list[PlanStep], list[PlanStep]]:
+    """The plan and what's offered next to it. Nothing twice, in clinical order, and no more than one plan can hold.
+
+    An alternative does the whole job of a step. What didn't fit into the plan is offered too: health goes first."""
+    kept, moved = prune_redundant(list(steps), catalog, noticed)
+    ordered = sorted(kept, key=lambda s: PHASE.get(s.code, 9))
+    plan, later = ordered[:STEPS_MAX], ordered[STEPS_MAX:]
+    jobs = [job for s in plan if (job := _helps(s, catalog, noticed))]
+    instead = [s for s in [*moved, *others] if any(job <= _helps(s, catalog, noticed) for job in jobs)]
+    codes = {s.code for s in plan}
+    return plan, list({s.code: s for s in [*later, *instead] if s.code not in codes}.values())[:3]
 
 
 def by_rule(findings: Findings, catalog: Catalog, evidence: list[dict[str, Any]]) -> PlanDraft:
     """The plan that the rules alone would make: for everything that was noticed, what stops it from getting worse and
     the gentlest treatment of the right size. The next gentlest is the alternative."""
     source = {e["chunk_id"]: e["n"] for e in evidence}
+    noticed = findings.worst()
     steps: dict[str, PlanStep] = {}
     others: dict[str, PlanStep] = {}
-    said = ["It starts with a check-up, where a dentist looks at what this photo can't show."]
-    for category, o in findings.worst().items():
+
+    def add(to: dict[str, PlanStep], t: Treatment, why: str, quantity: int = 1) -> None:
+        step = PlanStep(code=t.code, quantity=quantity, rationale=why[:RATIONALE_MAX], citations=[source[t.source_id]])
+        to.setdefault(t.code, step)
+
+    for category, o in noticed.items():
         fitting = [t for t in gentlest_first(catalog) if t.helps_with({category: o}) and t.source_id in source]
         care = [t for t in fitting if t.code in NEVER_PRUNED][:1]
         looks = [t for t in fitting if t.code in INVASIVENESS]
         for chosen, treatments in ((steps, [*care, *looks[:1]]), (others, looks[1:2])):
             for t in treatments:
-                quantity = max(1, len(o.teeth)) if t.unit == "tooth" else 1
-                why = f"For {_THING[category]}: {o.evidence}"[:RATIONALE_MAX]
-                chosen.setdefault(
-                    t.code, PlanStep(code=t.code, quantity=quantity, rationale=why, citations=[source[t.source_id]])
+                add(
+                    chosen, t, f"For {_THING[category]}: {o.evidence}", max(1, len(o.teeth)) if t.unit == "tooth" else 1
                 )
-        if fitting and category in _THING:
-            names = " and ".join(t.name[:1].lower() + t.name[1:] for t in [*care, *looks[:1]])
-            said.append(f"For {_THING[category]} there's {names}.")
-    if len(said) == 1:
-        said.append("Nothing in it calls for treatment, so a cleaning now and then is all.")
-        steps["CLEAN"] = PlanStep(
-            code="CLEAN",
-            quantity=1,
-            rationale="Keeps healthy teeth that way.",
-            citations=[source[catalog.treatments["CLEAN"].source_id]],
-        )
-    ordered, beside = _in_order(steps.values(), others.values())
-    return PlanDraft(
-        steps=ordered,
-        alternatives=beside,
-        patient_summary=" ".join(dict.fromkeys(said))[:PATIENT_SUMMARY_MAX],
-    )
+    if not steps:
+        add(steps, catalog.treatments["CLEAN"], "Keeps healthy teeth that way.")
+
+    plan, beside = _settle(steps.values(), others.values(), catalog, noticed)
+    said = ["It starts with a check-up, where a dentist looks at what this photo can't show."]
+    for step in plan:
+        name = catalog.treatments[step.code].name
+        things = dict.fromkeys(_THING[c] for c in noticed if c in _helps(step, catalog, noticed))
+        said.append(f"For {' and '.join(things) or 'teeth that stay healthy'} there's {name[:1].lower()}{name[1:]}.")
+    return PlanDraft(steps=plan, alternatives=beside, patient_summary=" ".join(said)[:PATIENT_SUMMARY_MAX])
 
 
 def check_edit(
@@ -362,8 +374,8 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
             return kept
 
         noticed = findings.worst()
-        kept, redundant = prune_redundant(_clean(plan.steps, "Plan"), catalog, noticed)
-        others = [*redundant, *_clean(plan.alternatives, "Alternative")]
+        kept = _clean(plan.steps, "Plan")
+        others = _clean(plan.alternatives, "Alternative")
 
         # Ask for a redraft only if the errors removed every real treatment step.
         if not any(s.code != "EXAM" for s in kept) and errors and state.get("attempts", 0) < MAX_DRAFTS:
@@ -374,12 +386,14 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         if all(s.code == "EXAM" for s in kept):
             kept = list(ours.steps)
         for step in ours.steps:
-            helped = set().union(*(catalog.treatments[s.code].helps_with(noticed) for s in kept))
-            if step.code not in {s.code for s in kept} and catalog.treatments[step.code].helps_with(noticed) - helped:
+            # A cleaning helps the colour a little, but it isn't what somebody who wants whiter teeth came for.
+            alike = [s for s in kept if (s.code in NEVER_PRUNED) == (step.code in NEVER_PRUNED)]
+            helped = set().union(*(_helps(s, catalog, noticed) for s in alike))
+            if step.code not in {s.code for s in kept} and _helps(step, catalog, noticed) - helped:
                 kept.append(step)
         if not any(s.code == "EXAM" for s in kept):
             kept.append(_exam_step(valid_refs))
-        plan.steps, plan.alternatives = _in_order(kept, [*others, *ours.alternatives])
+        plan.steps, plan.alternatives = _settle(kept, [*others, *ours.alternatives], catalog, noticed)
         return {"path": ["validate"], "draft": plan.in_screening_language().model_dump(), "errors": []}
 
     def after_validate(state: CarePlanState) -> Literal["draft", "estimate"]:

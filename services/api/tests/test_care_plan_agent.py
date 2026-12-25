@@ -42,10 +42,11 @@ async def test_routine_path_drafts_sequences_estimates_and_pauses(retriever, cat
 
     assert state["path"] == ["gate", "retrieve", "draft", "validate", "estimate"]
     codes = [s["code"] for s in state["draft"]["steps"]]
-    assert codes == ["EXAM", "WHITEN_OFFICE", "BONDING"]  # exam added, whitening moved before bonding
+    # A check-up and a cleaning are added, and whitening moves before bonding.
+    assert codes == ["EXAM", "CLEAN", "WHITEN_OFFICE", "BONDING"]
     est = state["estimate"]
     assert est["currency"] == "INR"
-    assert est["total_low"] == 500 + 12000 + 2 * 5000
+    assert est["total_low"] == 500 + 1800 + 12000 + 2 * 5000
     assert state["status"] == "pending_review"
     assert (await graph.aget_state(config)).next == ("review",)  # paused for the dentist
 
@@ -185,6 +186,32 @@ async def test_every_treatment_the_plan_may_contain_brings_its_own_source(retrie
     exam = state["draft"]["steps"][0]
     assert exam["code"] == "EXAM"
     assert [e["heading"] for e in state["evidence"] if e["n"] in exam["citations"]] == ["Check-ups"]
+
+
+@pytest.mark.parametrize(
+    ("findings", "steps", "alternatives"),
+    [
+        # The hard case needs braces, and those also do what the trays would have done.
+        ((("spacing", "mild", 0.9), ("misalignment", "moderate", 0.9), ("crowding", "marked", 0.9)), ["BRACES"], []),
+        # Moving the teeth closes the gap too, so nobody fills it as well.
+        ((("spacing", "mild", 0.9), ("crowding", "moderate", 0.9)), ["ALIGNERS"], ["BRACES"]),
+    ],
+)
+async def test_nobody_gets_two_treatments_for_the_same_thing(
+    retriever, catalog, findings_factory, findings, steps, alternatives
+):
+    for draft in (_draft(("EXAM", 1, [1])), _draft(("EXAM", 1, [1]), ("ALIGNERS", 1, [2]), ("BRACES", 1, [2]))):
+        llm = FakeChatModel(responses={"PlanDraft": draft})
+        _, _, state = await _run(retriever, catalog, findings_factory(*findings), llm)
+        assert [s["code"] for s in state["draft"]["steps"]] == ["EXAM", *steps]
+        assert [a["code"] for a in state["draft"]["alternatives"]] == alternatives
+
+
+async def test_what_the_model_chose_stays_and_what_it_forgot_is_added(retriever, catalog, findings_factory):
+    findings = findings_factory(("discoloration", "mild", 0.9), ("spacing", "mild", 0.9))
+    llm = FakeChatModel(responses={"PlanDraft": _draft(("EXAM", 1, [1]), ("ALIGNERS", 1, [2]))})
+    _, _, state = await _run(retriever, catalog, findings, llm)
+    assert [s["code"] for s in state["draft"]["steps"]] == ["EXAM", "CLEAN", "ALIGNERS", "WHITEN_HOME"]
 
 
 async def test_a_mouth_with_a_lot_going_on_gets_a_plan_that_can_be_read(retriever, catalog, findings_factory):

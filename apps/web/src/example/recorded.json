@@ -1929,14 +1929,6 @@
         ]
        },
        {
-        "code": "ALIGNERS",
-        "quantity": 1,
-        "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
-        "citations": [
-         3
-        ]
-       },
-       {
         "code": "BRACES",
         "quantity": 1,
         "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
@@ -1945,16 +1937,7 @@
         ]
        }
       ],
-      "alternatives": [
-       {
-        "code": "BONDING",
-        "quantity": 2,
-        "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
-        "citations": [
-         5
-        ]
-       }
-      ],
+      "alternatives": [],
       "patient_summary": "Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
      },
      "estimate": {
@@ -1970,14 +1953,6 @@
         "high": 1000
        },
        {
-        "code": "ALIGNERS",
-        "name": "Clear aligners",
-        "quantity": 1,
-        "unit": "course",
-        "low": 60000,
-        "high": 145000
-       },
-       {
         "code": "BRACES",
         "name": "Fixed braces",
         "quantity": 1,
@@ -1986,8 +1961,8 @@
         "high": 96000
        }
       ],
-      "total_low": 90500,
-      "total_high": 242000,
+      "total_low": 30500,
+      "total_high": 97000,
       "unpriced": [],
       "note": "Indicative range for planning only. The clinic confirms the final price after examination."
      },
@@ -2099,14 +2074,6 @@
         ]
        },
        {
-        "code": "ALIGNERS",
-        "quantity": 1,
-        "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
-        "citations": [
-         3
-        ]
-       },
-       {
         "code": "BRACES",
         "quantity": 1,
         "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
@@ -2115,16 +2082,7 @@
         ]
        }
       ],
-      "alternatives": [
-       {
-        "code": "BONDING",
-        "quantity": 2,
-        "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
-        "citations": [
-         5
-        ]
-       }
-      ],
+      "alternatives": [],
       "patient_summary": "Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
      },
      "estimate": {
@@ -2140,14 +2098,6 @@
         "high": 1500
        },
        {
-        "code": "ALIGNERS",
-        "name": "Clear aligners",
-        "quantity": 1,
-        "unit": "course",
-        "low": 75000,
-        "high": 250000
-       },
-       {
         "code": "BRACES",
         "name": "Fixed braces",
         "quantity": 1,
@@ -2156,8 +2106,8 @@
         "high": 120000
        }
       ],
-      "total_low": 151000,
-      "total_high": 371500,
+      "total_low": 76000,
+      "total_high": 121500,
       "unpriced": [],
       "note": "Indicative range for planning only. The clinic confirms the final price after examination."
      },

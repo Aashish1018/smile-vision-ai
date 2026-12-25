@@ -126,7 +126,7 @@ async def test_full_patient_and_dentist_journey(client):
     plan = (await client.post(f"/api/scans/{sid}/plan", headers=patient)).json()
     assert plan["status"] == "pending_review"
     # The model only thought of the colour. The chipped tooth is in the plan because it was noticed.
-    assert [s["code"] for s in plan["draft"]["steps"]] == ["EXAM", "WHITEN_OFFICE", "BONDING"]
+    assert [s["code"] for s in plan["draft"]["steps"]] == ["EXAM", "CLEAN", "WHITEN_OFFICE", "BONDING"]
     assert plan["estimate"]["currency"] == "INR"
     assert plan["evidence"]
 
