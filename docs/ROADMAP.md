@@ -87,7 +87,9 @@ infra/             docker compose (postgres+pgvector, api, web, optional langfus
         prices, and two minutes of brushing together. A photo that needs a dentist only gets the visit
   - [x] Clinic review: a pile of cases, each with the photo, its notes and a draft the dentist can change line by line,
         with live costs, before a stamp signs it off. Shortcuts for the whole desk
-  - [ ] AI metrics, share page
+  - [x] AI metrics: how many drafts went out as written, every call as a bar, a typical wait acted out by the jaw for
+        exactly as long, and the published results of the evals that gate a release
+  - [ ] Share page, and the page for wrong addresses
 - [ ] The care-plan prompt has no eval suite. Version 4 no longer asks the model to call its text a draft, because the
   app shows the plan's status itself and an approved plan still said "draft". Only checked with the stand-in model
 - [ ] The screening prompt never says whose left and right it means. `vision/teeth.py` assumes the patient's own, so

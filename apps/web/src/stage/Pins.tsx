@@ -126,7 +126,7 @@ function OneColumn({ column, index }: { column: Column; index: number }) {
     );
   return (
     <>
-      <div ref={value}>{linked(<b>{column.value}</b>)}</div>
+      <div ref={value}>{linked(<b>{column.label ?? column.value}</b>)}</div>
       <div ref={name}>{linked(<span>{column.name}</span>)}</div>
     </>
   );

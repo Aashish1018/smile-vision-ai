@@ -37,6 +37,8 @@ export interface Column {
   name: string;
   /** Out of 100. */
   value: number;
+  /** What to write above it, if that's not the value. */
+  label?: string;
   /** The page it opens. */
   to?: string;
 }

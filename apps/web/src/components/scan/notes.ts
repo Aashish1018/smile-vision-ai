@@ -17,8 +17,10 @@ export function toNotes(findings: Scan["findings"]): Note[] {
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 
-/** "Two points", or "14 points" when a word would be long. For the start of a sentence. */
-export const count = (n: number, thing: string) => `${WORDS[n] ?? n} ${thing}${n === 1 ? "" : "s"}`;
+/** "Two", or "14" when a word would be long. For the start of a sentence. */
+export const word = (n: number) => WORDS[n] ?? String(n);
+/** "Two points" */
+export const count = (n: number, thing: string) => `${word(n)} ${thing}${n === 1 ? "" : "s"}`;
 
 /** What the screening makes of a photo, in a few words. Decided by the triage rules, not by the model. */
 export function headline({ triage, findings }: Scan): string[] {

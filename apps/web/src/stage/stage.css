@@ -194,6 +194,7 @@
   font-weight: 780;
   letter-spacing: -0.04em;
   line-height: 1;
+  white-space: nowrap;
   translate: 0 -110%;
 }
 .columns span {

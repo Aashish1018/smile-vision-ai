@@ -78,7 +78,9 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   await expect(print).toHaveCount(0);
   await expect(page.locator(".stamp")).toHaveCount(0);
   await page.getByRole("link", { name: "AI metrics" }).click();
-  await expect(page.getByText("vision.findings")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /drafts?/, level: 1 })).toBeVisible();
+  await expect(page.getByText("vision.findings").first()).toBeVisible();
+  await expect(page.getByText("Red flags go to a dentist")).toBeVisible();
 
   await page.goto(scanUrl);
   await expect(page.getByText("Approved by your dentist, with changes")).toBeVisible();
