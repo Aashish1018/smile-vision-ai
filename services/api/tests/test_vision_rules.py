@@ -1,5 +1,7 @@
 """Deterministic layers on top of the vision model: scoring and triage."""
 
+import pytest
+
 from smileos.vision.scoring import WEIGHTS, deductions, score_findings
 from smileos.vision.triage import TriageLevel, triage
 
@@ -48,6 +50,24 @@ def test_soft_tissue_lesion_escalates_even_at_low_confidence(findings_factory):
     result = triage(findings_factory(("soft_tissue_lesion", "mild", 0.35)))
     assert result.level == TriageLevel.SEE_DENTIST
     assert "examined in person" in result.reasons[0]
+
+
+@pytest.mark.parametrize(
+    ("location", "evidence"),
+    [
+        # What a small local model really wrote, with a confidence of 0.95. It sent somebody to a dentist for nothing.
+        ("None observed", "No visible sores, patches, or lumps noted on the lips, cheeks, tongue, or gums."),
+        ("N/A", "None."),
+        ("none", "Nothing unusual."),
+        ("Not applicable", "No lesions are visible."),
+    ],
+)
+def test_an_observation_that_nothing_was_seen_is_not_a_note(findings_factory, location, evidence):
+    findings = findings_factory(("soft_tissue_lesion", "mild", 0.95), ("discoloration", "mild", 0.7))
+    findings.observations[0].location, findings.observations[0].evidence = location, evidence
+    seen = findings.seen()
+    assert [o.category for o in seen.observations] == ["discoloration"]
+    assert triage(seen).level == TriageLevel.ROUTINE
 
 
 def test_low_confidence_mild_decay_stays_routine(findings_factory):
