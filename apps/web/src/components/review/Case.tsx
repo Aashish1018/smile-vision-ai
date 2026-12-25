@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useKeys } from "@/hooks/useKeys";
 import { play } from "@/jaw/sound";
-import { api, ApiError, type Clinic, type Scan, type Treatment } from "@/lib/api";
+import { api, ApiError, EXAMPLE, type Clinic, type Scan, type Treatment } from "@/lib/api";
 import { formatDate, unstopped } from "@/lib/labels";
 import { reducedMotion } from "@/lib/motion";
 import { scene, setStage } from "@/stage/store";
@@ -26,7 +26,7 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const DID: Record<string, string> = {
   gate: "Rules checked for red flags",
   retrieve: "The library was searched",
-  draft: "AI wrote a draft",
+  draft: EXAMPLE ? "We wrote a draft, where an AI would" : "AI wrote a draft",
   validate: "Rules checked the draft",
   escalate: "Rules asked for a visit, without AI",
   estimate: "Priced from your sheet",
@@ -134,7 +134,7 @@ export function Case({ scan, clinic, treatments, onBusy, onDone }: {
       {/* The bar at the end sticks to the bottom of the window, but only once the draft is in sight. */}
       <section>
         <div className="case-title">
-          <h2>{serious ? "The rules ask for a visit" : "The AI's draft"}</h2>
+          <h2>{serious ? "The rules ask for a visit" : EXAMPLE ? "Our draft" : "The AI's draft"}</h2>
           {edited && (
             <button type="button" onClick={() => setDraft(original)}>
               <RotateCcw /> Undo your changes

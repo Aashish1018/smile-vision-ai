@@ -178,6 +178,27 @@ html:has(.camera:modal) {
   }
 }
 
+/* ---- Whose smile, in the online version --------------------------------------------------------- */
+.mouths {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+.mouths .choice {
+  padding: 0.5rem 0.5rem 0.95rem;
+  text-align: center;
+  line-height: 1.2;
+}
+/* A little closer to the teeth, and cut to the photo's own frame. */
+.mouths img {
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.7rem;
+  transform: scale(1.25);
+  transform-origin: 50% 43%;
+  clip-path: inset(8.6% 10% 11.4% round 0.88rem);
+}
+
 /* ---- Which clinic ------------------------------------------------------------------------------- */
 .choices {
   display: grid;

@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ApiError, streamPost, type ChatTurn } from "@/lib/api";
+import { QUESTIONS } from "@/example";
+import { ApiError, EXAMPLE, streamPost, type ChatTurn } from "@/lib/api";
 import { live, scene } from "@/stage/store";
 
 interface Citation {
@@ -16,13 +17,15 @@ interface Message extends ChatTurn {
   error?: boolean;
 }
 
-const SUGGESTIONS = ["How long does whitening last?", "Is bonding reversible?", "What should I ask my dentist?"];
-
-export function ChatPanel({ scanId }: { scanId?: string }) {
+export function ChatPanel({ scanId, serious }: { scanId?: string; serious?: boolean }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const abort = useRef<AbortController | null>(null);
+
+  // Whoever should see a dentist first isn't asked about whitening.
+  const fitting = QUESTIONS.filter((q) => q.serious || !serious).map((q) => q.ask);
+  const offered = EXAMPLE ? fitting.filter((q) => !messages.some((m) => m.content === q)) : messages.length ? [] : fitting.slice(0, 3);
 
   const ask = async (question: string) => {
     if (!question.trim() || busy) return;
@@ -65,15 +68,7 @@ export function ChatPanel({ scanId }: { scanId?: string }) {
 
   return (
     <div className="space-y-5">
-      {messages.length === 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {SUGGESTIONS.map((s) => (
-            <button key={s} type="button" onClick={() => void ask(s)} className="rounded-full bg-secondary px-4 py-2.5 font-semibold tracking-[-0.01em] transition-colors hover:bg-primary hover:text-primary-foreground">
-              {s}
-            </button>
-          ))}
-        </div>
-      ) : (
+      {messages.length > 0 && (
         <ol className="space-y-5" aria-live="polite">
           {messages.map((m, i) => (
             <li key={i} className={m.role === "user" ? "flex justify-end" : ""}>
@@ -86,19 +81,29 @@ export function ChatPanel({ scanId }: { scanId?: string }) {
           ))}
         </ol>
       )}
-
-      <form onSubmit={onSubmit} className="ask">
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask in your own words"
-          maxLength={1000}
-          aria-label="Your question"
-        />
-        <Button type="submit" size="icon" disabled={busy || input.trim().length < 2} aria-label="Send">
-          <ArrowUp />
-        </Button>
-      </form>
+      {offered.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {offered.map((q) => (
+            <button key={q} type="button" disabled={busy} onClick={() => void ask(q)} className="rounded-full bg-secondary px-4 py-2.5 font-semibold tracking-[-0.01em] transition-colors hover:bg-primary hover:text-primary-foreground">
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
+      {!EXAMPLE && (
+        <form onSubmit={onSubmit} className="ask">
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask in your own words"
+            maxLength={1000}
+            aria-label="Your question"
+          />
+          <Button type="submit" size="icon" disabled={busy || input.trim().length < 2} aria-label="Send">
+            <ArrowUp />
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

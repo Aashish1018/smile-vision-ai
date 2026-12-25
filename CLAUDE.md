@@ -56,6 +56,8 @@ apps/web/                 React 19, Vite, TypeScript, shadcn/ui (pnpm)
   src/landing/            the landing page (React Three Fiber, GSAP, Lenis); see docs/landing-page.md
   src/stage/              the jaw on every app screen. It outlives page changes; pages ask it for an "act" (store.ts)
   src/pages/              one file per route          src/lib/api-types.ts   generated, never hand-edit
+  src/example/            the online version: borrowed smiles, recorded answers, and server.ts in the API's place
+  scripts/people/         makes up the people in the example photos (Blender)
   scripts/people/         makes up people and photographs them (Blender), with the right answers beside each photo
 services/api/             FastAPI, Python 3.12 (uv)
   src/smileos/
@@ -67,6 +69,7 @@ services/api/             FastAPI, Python 3.12 (uv)
     guardrails/ llm/      wording, privacy and injection filters; model client with fallback
   knowledge/              sourced articles and catalog.yaml (treatments, demo clinic prices)
   evals/                  datasets, thresholds, runner
+  examples/               records what the server says about the made-up people, for the online version
 docs/                     ROADMAP.md (plan), landing-page.md, adr/ (decisions), history/, prototype/ (of the replaced plan)
 ```
 
@@ -88,6 +91,11 @@ TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_te
 pnpm install && pnpm dev                       # :5173
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 pnpm stills                                    # remake the landing page's still pictures (needs `pnpm dev` and a GPU)
+pnpm dev --mode example                        # the online version, which has no server
+pnpm test:online                               # builds it, and goes through it in a browser
+
+# After changing a rule, a price or an article (tests/test_examples.py says when), from services/api
+uv run python -m examples.record               # what the online version answers with
 
 # After changing an API schema (CI fails on drift)
 cd services/api && uv run python -m smileos.openapi > ../../apps/web/openapi.json
@@ -108,6 +116,9 @@ cd apps/web && pnpm test:e2e
 - New dependencies go in `container.py`.
 - **Landing page:** nothing it loads at the start may import `three` as a value, nothing may come from another site, and
   no `backdrop-filter`. Reasons are in `docs/landing-page.md`. The landing page and the app never load each other's code.
+- **The online version has no server.** `EXAMPLE` in `lib/api.ts` is true there, and `src/example/server.ts` answers
+  every request from recordings. Whatever a page says about AI, sending or saving has to be true there as well. A new
+  endpoint, or a new rule for a dentist's changes, goes in there too.
 - **There is no sign-in, on purpose.** `apps/web/src/lib/session.ts` gives each browser its own id. Anyone can open the
   clinic side, so the online version has no server and takes no real photos.
 - A decision that is hard to reverse gets an ADR. If it overturns an old one, mark the old one superseded.
@@ -120,8 +131,6 @@ cd apps/web && pnpm test:e2e
 
 1. **Sign-in, before real photos go online.** The API refuses to start in production without it.
 2. **Docs.** `apps/web/src/stage/` has no page in `docs/` yet.
-3. **The browser tests' photo.** `apps/web/e2e/fixtures/smile.jpg` has no source or licence noted, so replace it with a
-   picture of the 3D jaw (step 3). `apps/web/src/assets/ref-front.jpg` is the same photo and unused.
-4. **Prompts, with a real model.** See the end of `docs/ROADMAP.md`.
-5. **Not checked yet.** Safari, a real phone, a real webcam, printing, and the sounds by ear.
-6. **Small.** The landing page's Engineer view writes ₹272,000 with Western commas, while the app writes ₹2,72,000.
+3. **Prompts, with a real model.** See the end of `docs/ROADMAP.md`.
+4. **Not checked yet.** Safari, a real phone, a real webcam, printing, and the sounds by ear.
+5. **Small.** The landing page's Engineer view writes ₹272,000 with Western commas, while the app writes ₹2,72,000.

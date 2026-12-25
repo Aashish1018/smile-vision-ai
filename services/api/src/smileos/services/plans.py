@@ -13,10 +13,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from smileos.agents.care_plan import check_edit, evidence_from
+from smileos.agents.catalog import Catalog
 from smileos.container import Container
 from smileos.core.errors import BadRequest, Conflict, NotFound
 from smileos.core.security import Principal
 from smileos.db.models import CarePlan, Scan
+from smileos.rag.retriever import HybridRetriever
 from smileos.services.scans import get_scan, require_clinician, require_dentist
 
 
@@ -67,20 +69,20 @@ async def pending_reviews(c: Container, principal: Principal) -> list[CarePlan]:
         return list((await session.execute(stmt)).scalars())
 
 
-async def _with_sources(
-    c: Container, draft: dict[str, Any], evidence: list[dict[str, Any]]
+async def with_sources(
+    draft: dict[str, Any], evidence: list[dict[str, Any]], *, catalog: Catalog, retriever: HybridRetriever
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """A step that the dentist added comes without a source. The library's passage on that treatment becomes one."""
     evidence = list(evidence)
     numbers = {e["chunk_id"]: e["n"] for e in evidence}
 
     async def _cite(step: dict[str, Any]) -> dict[str, Any]:
-        treatment = c.catalog.treatments.get(step["code"])
+        treatment = catalog.treatments.get(step["code"])
         if step["citations"] or treatment is None:
             return step
         source = treatment.source_id
         if source not in numbers:
-            passages = await c.retriever.passages([source])
+            passages = await retriever.passages([source])
             if not passages:
                 return step
             numbers[source] = max(numbers.values(), default=0) + 1
@@ -109,7 +111,7 @@ async def review_plan(
     _require_prices(c, plan.scan)
     evidence = plan.evidence
     if edited_draft is not None:
-        edited_draft, evidence = await _with_sources(c, edited_draft, evidence)
+        edited_draft, evidence = await with_sources(edited_draft, evidence, catalog=c.catalog, retriever=c.retriever)
         # Checked before resuming, so a refused edit leaves the review open for another try.
         check_edit(
             edited_draft,

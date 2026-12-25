@@ -1,8 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/** Runs against a live stack (`docker compose -f compose.yaml -f compose.e2e.yaml up`). */
+/** Runs against a live stack (`docker compose -f compose.yaml -f compose.e2e.yaml up`). The online version has its own. */
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: "online.spec.ts",
   timeout: 90_000,
   expect: { timeout: 20_000 },
   fullyParallel: false,

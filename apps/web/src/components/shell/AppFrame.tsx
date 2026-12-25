@@ -4,6 +4,7 @@ import { ClipboardCheck, Gauge, LayoutGrid, ScanFace, Smile } from "lucide-react
 import { Brand } from "@/components/Brand";
 import { Toaster } from "@/components/ui/sonner";
 import { useTheme } from "@/contexts/ThemeContext";
+import { EXAMPLE } from "@/lib/api";
 import { sideOf } from "@/lib/session";
 import { Stage } from "@/stage/Stage";
 import { actOf, useStage } from "@/stage/store";
@@ -85,6 +86,7 @@ export default function AppFrame() {
         </div>
       </Stage>
       <main className="sheet">
+        {EXAMPLE && <p className="made-up">An example with made-up people and recorded answers</p>}
         {/* A new page slides in; the stage beside it doesn't. */}
         <div className="sheet-page" key={pathname}>
           <Suspense fallback={null}>

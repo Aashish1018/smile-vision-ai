@@ -12,7 +12,7 @@ const score = (overall: number, color = overall) => ({ color, alignment: 90, spa
 
 function scan(id: string, over: Partial<Scan> = {}): Scan {
   return {
-    id, clinic: "a", created_at: day(1), preview_available: false, plan: null, share_token: null, deductions: [],
+    id, clinic: "a", created_at: day(1), preview_available: false, plan: null, share_token: null, deductions: [], model_meta: {},
     findings: {
       image_quality: "good", teeth_visible: true, quality_issues: [], summary: "",
       observations: [{ category: "spacing", severity: "mild", confidence: 0.7, location: "upper front teeth", evidence: "Gap.", teeth: [11, 21] }],
@@ -39,6 +39,11 @@ describe("summary", () => {
   it("has something to say with one scan, or none that could be scored", () => {
     expect(summary([scan("a")]).lines).toEqual(["One scan so far"]);
     expect(summary([scan("a", retake)]).lines).toEqual(["Let's try", "another photo"]);
+  });
+  it("doesn't compare two people whose smiles were borrowed", () => {
+    const of = (example: string, overall: number) => scan("a", { model_meta: { example }, scores: score(overall) });
+    expect(summary([of("gap", 82), of("coffee", 92)])).toEqual({ lines: ["Two scans so far"], lead: expect.stringContaining("different people") });
+    expect(summary([of("gap", 82), of("coffee", 92), of("gap", 82)]).lines).toEqual(["About the same"]);
   });
   it("names a scan in a few words", () => {
     expect([scan("a"), scan("a", dentist), scan("a", retake)].map(inShort)).toEqual(["One note", "See a dentist first", "Photo wasn't clear"]);

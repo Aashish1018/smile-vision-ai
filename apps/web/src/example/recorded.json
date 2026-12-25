@@ -1,0 +1,2269 @@
+{
+ "clinics": [
+  {
+   "slug": "demo-andheri",
+   "name": "Andheri demo clinic",
+   "currency": "INR"
+  },
+  {
+   "slug": "demo-bandra",
+   "name": "Bandra demo clinic",
+   "currency": "INR"
+  }
+ ],
+ "treatments": {
+  "demo-andheri": [
+   {
+    "code": "EXAM",
+    "name": "Comprehensive dental examination",
+    "unit": "visit",
+    "duration": "1 visit",
+    "addresses": [],
+    "requires_exam": false,
+    "phase": 0,
+    "article": "prevention-and-aftercare",
+    "low": 500,
+    "high": 1000
+   },
+   {
+    "code": "SPECIALIST_REFERRAL",
+    "name": "In-person soft-tissue examination / specialist referral",
+    "unit": "visit",
+    "duration": "as soon as possible",
+    "addresses": [
+     "soft_tissue_lesion"
+    ],
+    "requires_exam": true,
+    "phase": 0,
+    "article": "mouth-cancer-warning-signs",
+    "low": 1000,
+    "high": 2000
+   },
+   {
+    "code": "CLEAN",
+    "name": "Professional cleaning (scale and polish)",
+    "unit": "visit",
+    "duration": "1 visit",
+    "addresses": [
+     "plaque_or_calculus",
+     "discoloration",
+     "gum_inflammation"
+    ],
+    "requires_exam": false,
+    "phase": 1,
+    "article": "professional-cleaning",
+    "low": 1800,
+    "high": 3300
+   },
+   {
+    "code": "SRP",
+    "name": "Deep cleaning (scaling and root planing)",
+    "unit": "quadrant",
+    "duration": "2-4 visits",
+    "addresses": [
+     "gum_inflammation",
+     "gum_recession",
+     "plaque_or_calculus"
+    ],
+    "requires_exam": true,
+    "phase": 1,
+    "article": "gum-disease",
+    "low": 3200,
+    "high": 6000
+   },
+   {
+    "code": "FILLING",
+    "name": "Tooth-coloured filling",
+    "unit": "tooth",
+    "duration": "1 visit",
+    "addresses": [
+     "visible_decay"
+    ],
+    "requires_exam": true,
+    "phase": 2,
+    "article": "fillings-and-tooth-decay",
+    "low": 1100,
+    "high": 2700
+   },
+   {
+    "code": "RCT",
+    "name": "Root canal treatment",
+    "unit": "tooth",
+    "duration": "1-3 visits",
+    "addresses": [
+     "visible_decay"
+    ],
+    "requires_exam": true,
+    "phase": 2,
+    "article": "root-canal-treatment",
+    "low": 5500,
+    "high": 12500
+   },
+   {
+    "code": "WHITEN_HOME",
+    "name": "Dentist-supervised home whitening",
+    "unit": "course",
+    "duration": "2-4 weeks",
+    "addresses": [
+     "discoloration"
+    ],
+    "requires_exam": false,
+    "phase": 4,
+    "article": "teeth-whitening",
+    "low": 8000,
+    "high": 12000
+   },
+   {
+    "code": "WHITEN_OFFICE",
+    "name": "In-office whitening",
+    "unit": "course",
+    "duration": "1-2 visits",
+    "addresses": [
+     "discoloration"
+    ],
+    "requires_exam": false,
+    "phase": 4,
+    "article": "teeth-whitening",
+    "low": 12000,
+    "high": 20000
+   },
+   {
+    "code": "BONDING",
+    "name": "Composite bonding",
+    "unit": "tooth",
+    "duration": "1 visit",
+    "addresses": [
+     "chipped_or_worn",
+     "spacing",
+     "discoloration"
+    ],
+    "requires_exam": false,
+    "phase": 5,
+    "article": "dental-bonding",
+    "low": 5000,
+    "high": 8000
+   },
+   {
+    "code": "ALIGNERS",
+    "name": "Clear aligners",
+    "unit": "course",
+    "duration": "6-18 months",
+    "addresses": [
+     "misalignment",
+     "crowding",
+     "spacing"
+    ],
+    "requires_exam": false,
+    "phase": 3,
+    "article": "clear-aligners",
+    "low": 60000,
+    "high": 145000
+   },
+   {
+    "code": "BRACES",
+    "name": "Fixed braces",
+    "unit": "course",
+    "duration": "12-24 months",
+    "addresses": [
+     "misalignment",
+     "crowding",
+     "spacing"
+    ],
+    "requires_exam": false,
+    "phase": 3,
+    "article": "braces",
+    "low": 30000,
+    "high": 96000
+   },
+   {
+    "code": "VENEER",
+    "name": "Porcelain veneer",
+    "unit": "tooth",
+    "duration": "2-3 visits over 2-4 weeks",
+    "addresses": [
+     "discoloration",
+     "chipped_or_worn",
+     "spacing",
+     "misalignment"
+    ],
+    "requires_exam": false,
+    "phase": 5,
+    "article": "porcelain-veneers",
+    "low": 11600,
+    "high": 22000
+   },
+   {
+    "code": "CROWN",
+    "name": "Crown",
+    "unit": "tooth",
+    "duration": "2 visits",
+    "addresses": [
+     "chipped_or_worn",
+     "visible_decay"
+    ],
+    "requires_exam": true,
+    "phase": 5,
+    "article": "dental-crowns",
+    "low": 3300,
+    "high": 13000
+   },
+   {
+    "code": "BRIDGE",
+    "name": "Bridge (per unit)",
+    "unit": "tooth",
+    "duration": "2 visits",
+    "addresses": [
+     "missing_tooth"
+    ],
+    "requires_exam": true,
+    "phase": 5,
+    "article": "dental-implants",
+    "low": 6600,
+    "high": 17800
+   },
+   {
+    "code": "IMPLANT",
+    "name": "Implant with crown",
+    "unit": "tooth",
+    "duration": "3-6 months",
+    "addresses": [
+     "missing_tooth"
+    ],
+    "requires_exam": true,
+    "phase": 5,
+    "article": "dental-implants",
+    "low": 33000,
+    "high": 64000
+   }
+  ],
+  "demo-bandra": [
+   {
+    "code": "EXAM",
+    "name": "Comprehensive dental examination",
+    "unit": "visit",
+    "duration": "1 visit",
+    "addresses": [],
+    "requires_exam": false,
+    "phase": 0,
+    "article": "prevention-and-aftercare",
+    "low": 1000,
+    "high": 1500
+   },
+   {
+    "code": "SPECIALIST_REFERRAL",
+    "name": "In-person soft-tissue examination / specialist referral",
+    "unit": "visit",
+    "duration": "as soon as possible",
+    "addresses": [
+     "soft_tissue_lesion"
+    ],
+    "requires_exam": true,
+    "phase": 0,
+    "article": "mouth-cancer-warning-signs",
+    "low": 1000,
+    "high": 2500
+   },
+   {
+    "code": "CLEAN",
+    "name": "Professional cleaning (scale and polish)",
+    "unit": "visit",
+    "duration": "1 visit",
+    "addresses": [
+     "plaque_or_calculus",
+     "discoloration",
+     "gum_inflammation"
+    ],
+    "requires_exam": false,
+    "phase": 1,
+    "article": "professional-cleaning",
+    "low": 2500,
+    "high": 4000
+   },
+   {
+    "code": "SRP",
+    "name": "Deep cleaning (scaling and root planing)",
+    "unit": "quadrant",
+    "duration": "2-4 visits",
+    "addresses": [
+     "gum_inflammation",
+     "gum_recession",
+     "plaque_or_calculus"
+    ],
+    "requires_exam": true,
+    "phase": 1,
+    "article": "gum-disease",
+    "low": 4000,
+    "high": 8000
+   },
+   {
+    "code": "FILLING",
+    "name": "Tooth-coloured filling",
+    "unit": "tooth",
+    "duration": "1 visit",
+    "addresses": [
+     "visible_decay"
+    ],
+    "requires_exam": true,
+    "phase": 2,
+    "article": "fillings-and-tooth-decay",
+    "low": 2500,
+    "high": 4500
+   },
+   {
+    "code": "RCT",
+    "name": "Root canal treatment",
+    "unit": "tooth",
+    "duration": "1-3 visits",
+    "addresses": [
+     "visible_decay"
+    ],
+    "requires_exam": true,
+    "phase": 2,
+    "article": "root-canal-treatment",
+    "low": 7000,
+    "high": 15000
+   },
+   {
+    "code": "WHITEN_HOME",
+    "name": "Dentist-supervised home whitening",
+    "unit": "course",
+    "duration": "2-4 weeks",
+    "addresses": [
+     "discoloration"
+    ],
+    "requires_exam": false,
+    "phase": 4,
+    "article": "teeth-whitening",
+    "low": 12000,
+    "high": 18000
+   },
+   {
+    "code": "WHITEN_OFFICE",
+    "name": "In-office whitening",
+    "unit": "course",
+    "duration": "1-2 visits",
+    "addresses": [
+     "discoloration"
+    ],
+    "requires_exam": false,
+    "phase": 4,
+    "article": "teeth-whitening",
+    "low": 12000,
+    "high": 25000
+   },
+   {
+    "code": "BONDING",
+    "name": "Composite bonding",
+    "unit": "tooth",
+    "duration": "1 visit",
+    "addresses": [
+     "chipped_or_worn",
+     "spacing",
+     "discoloration"
+    ],
+    "requires_exam": false,
+    "phase": 5,
+    "article": "dental-bonding",
+    "low": 10000,
+    "high": 15000
+   },
+   {
+    "code": "ALIGNERS",
+    "name": "Clear aligners",
+    "unit": "course",
+    "duration": "6-18 months",
+    "addresses": [
+     "misalignment",
+     "crowding",
+     "spacing"
+    ],
+    "requires_exam": false,
+    "phase": 3,
+    "article": "clear-aligners",
+    "low": 75000,
+    "high": 250000
+   },
+   {
+    "code": "BRACES",
+    "name": "Fixed braces",
+    "unit": "course",
+    "duration": "12-24 months",
+    "addresses": [
+     "misalignment",
+     "crowding",
+     "spacing"
+    ],
+    "requires_exam": false,
+    "phase": 3,
+    "article": "braces",
+    "low": 75000,
+    "high": 120000
+   },
+   {
+    "code": "VENEER",
+    "name": "Porcelain veneer",
+    "unit": "tooth",
+    "duration": "2-3 visits over 2-4 weeks",
+    "addresses": [
+     "discoloration",
+     "chipped_or_worn",
+     "spacing",
+     "misalignment"
+    ],
+    "requires_exam": false,
+    "phase": 5,
+    "article": "porcelain-veneers",
+    "low": 15000,
+    "high": 30000
+   },
+   {
+    "code": "CROWN",
+    "name": "Crown",
+    "unit": "tooth",
+    "duration": "2 visits",
+    "addresses": [
+     "chipped_or_worn",
+     "visible_decay"
+    ],
+    "requires_exam": true,
+    "phase": 5,
+    "article": "dental-crowns",
+    "low": 15000,
+    "high": 30000
+   },
+   {
+    "code": "BRIDGE",
+    "name": "Bridge (per unit)",
+    "unit": "tooth",
+    "duration": "2 visits",
+    "addresses": [
+     "missing_tooth"
+    ],
+    "requires_exam": true,
+    "phase": 5,
+    "article": "dental-implants",
+    "low": 15000,
+    "high": 30000
+   },
+   {
+    "code": "IMPLANT",
+    "name": "Implant with crown",
+    "unit": "tooth",
+    "duration": "3-6 months",
+    "addresses": [
+     "missing_tooth"
+    ],
+    "requires_exam": true,
+    "phase": 5,
+    "article": "dental-implants",
+    "low": 45000,
+    "high": 90000
+   }
+  ]
+ },
+ "sources": {
+  "EXAM": {
+   "n": 1,
+   "chunk_id": "prevention-and-aftercare#check-ups",
+   "title": "Everyday prevention and aftercare",
+   "heading": "Check-ups",
+   "text": "Visit a dentist at the interval they recommend, from every 3 months to every 2 years depending on your risk. Don't wait for the next visit if you have toothache, white, brown or black spots on a tooth, or gums that are painful, swollen or bleed when you brush.\n\nCheck-ups include a soft-tissue examination for early signs of mouth cancer. Go to a hospital's emergency department if swelling reaches your eye or neck, or makes it hard to breathe, swallow or speak.",
+   "url": "https://www.nhs.uk/live-well/healthy-teeth-and-gums/"
+  },
+  "CLEAN": {
+   "n": 1,
+   "chunk_id": "professional-cleaning#who-it-suits",
+   "title": "Professional cleaning (scale and polish)",
+   "heading": "Who it suits",
+   "text": "Almost everyone, usually every 6–12 months. It is often the first step before whitening, because removing surface stain and tartar can noticeably brighten teeth by itself and gives a true baseline shade.",
+   "url": "https://www.nhs.uk/conditions/dental-treatments/"
+  },
+  "SRP": {
+   "n": 1,
+   "chunk_id": "gum-disease#who-it-suits",
+   "title": "Gum disease (gingivitis and periodontitis)",
+   "heading": "Who it suits",
+   "text": "Treatment is recommended for anyone with bleeding, swollen or receding gums. Smokers and people with diabetes are at higher risk. Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+   "url": "https://www.nhs.uk/conditions/gum-disease/"
+  },
+  "WHITEN_OFFICE": {
+   "n": 1,
+   "chunk_id": "teeth-whitening#who-it-suits",
+   "title": "Teeth whitening",
+   "heading": "Who it suits",
+   "text": "Good candidates have healthy teeth and gums with general yellowing or surface staining. Whitening is usually postponed if there is untreated decay, gum disease, exposed roots or very worn enamel; these are treated first. Grey or blue-grey discolouration (for example from tetracycline or a dead nerve) responds less predictably, and bonding or veneers may be discussed instead.",
+   "url": "https://www.nhs.uk/conditions/teeth-whitening/"
+  },
+  "WHITEN_HOME": {
+   "n": 1,
+   "chunk_id": "teeth-whitening#who-it-suits",
+   "title": "Teeth whitening",
+   "heading": "Who it suits",
+   "text": "Good candidates have healthy teeth and gums with general yellowing or surface staining. Whitening is usually postponed if there is untreated decay, gum disease, exposed roots or very worn enamel; these are treated first. Grey or blue-grey discolouration (for example from tetracycline or a dead nerve) responds less predictably, and bonding or veneers may be discussed instead.",
+   "url": "https://www.nhs.uk/conditions/teeth-whitening/"
+  },
+  "BONDING": {
+   "n": 1,
+   "chunk_id": "dental-bonding#who-it-suits",
+   "title": "Composite bonding",
+   "heading": "Who it suits",
+   "text": "People with minor chips, small gaps between front teeth, or isolated discoloured areas who want a conservative, usually reversible option. Little or no enamel is removed. Large defects, heavy biting forces or tooth grinding may favour a crown or veneer instead.",
+   "url": "https://www.mouthhealthy.org/"
+  },
+  "VENEER": {
+   "n": 1,
+   "chunk_id": "porcelain-veneers#who-it-suits",
+   "title": "Porcelain veneers",
+   "heading": "Who it suits",
+   "text": "People with discolouration that whitening cannot fix, worn or chipped front teeth, or mildly uneven teeth who prefer not to have orthodontics. Veneers do not fix bite problems or significant crowding; aligners or braces may be recommended first. Heavy grinding is a relative contraindication.",
+   "url": "https://www.mouthhealthy.org/"
+  },
+  "CROWN": {
+   "n": 1,
+   "chunk_id": "dental-crowns#who-it-suits",
+   "title": "Dental crowns",
+   "heading": "Who it suits",
+   "text": "Teeth that are heavily filled, cracked, badly broken or worn, teeth after root canal treatment (especially back teeth), and as the visible part of a dental implant. For purely cosmetic changes on otherwise healthy front teeth, more conservative options such as bonding or veneers are usually considered first.",
+   "url": "https://www.nhs.uk/conditions/dental-treatments/"
+  },
+  "ALIGNERS": {
+   "n": 1,
+   "chunk_id": "clear-aligners#who-it-suits",
+   "title": "Clear aligners",
+   "heading": "Who it suits",
+   "text": "Mild to moderate crowding, spacing and some bite issues in adults and teenagers who will wear the trays 20–22 hours a day. Severe rotations, large bite discrepancies, or skeletal jaw problems may need fixed braces or combined orthodontic-surgical care. Gum disease and decay must be treated before any tooth movement.",
+   "url": "https://aaoinfo.org/"
+  },
+  "BRACES": {
+   "n": 1,
+   "chunk_id": "braces#who-it-suits",
+   "title": "Fixed braces",
+   "heading": "Who it suits",
+   "text": "All degrees of crowding, spacing, rotations and bite problems, including complex cases that aligners handle poorly. They don't depend on the patient remembering to wear trays.",
+   "url": "https://www.nhs.uk/conditions/orthodontics/"
+  },
+  "FILLING": {
+   "n": 1,
+   "chunk_id": "fillings-and-tooth-decay#who-it-suits",
+   "title": "Tooth decay and fillings",
+   "heading": "Who it suits",
+   "text": "Fillings repair cavities once decay has broken through enamel. Very early white-spot lesions can sometimes be reversed with fluoride and better diet and hygiene.",
+   "url": "https://www.nhs.uk/conditions/tooth-decay/"
+  },
+  "RCT": {
+   "n": 1,
+   "chunk_id": "root-canal-treatment#who-it-suits",
+   "title": "Root canal treatment",
+   "heading": "Who it suits",
+   "text": "Teeth with deep decay, cracks or trauma that have caused pulp inflammation or infection. Symptoms can include lingering sensitivity to hot or cold, pain on biting, swelling, or a darkened tooth, but sometimes there are no symptoms at all.",
+   "url": "https://www.nhs.uk/conditions/root-canal-treatment/"
+  },
+  "IMPLANT": {
+   "n": 1,
+   "chunk_id": "dental-implants#who-it-suits",
+   "title": "Dental implants and bridges",
+   "heading": "Who it suits",
+   "text": "Implants suit adults with healthy gums and enough jawbone, ideally non-smokers with well-controlled general health (for example diabetes). Bone grafting may be needed first. Bridges suit cases where the neighbouring teeth already need crowns, or when surgery is not wanted.",
+   "url": "https://www.nhs.uk/conditions/dental-implants/"
+  },
+  "BRIDGE": {
+   "n": 1,
+   "chunk_id": "dental-implants#who-it-suits",
+   "title": "Dental implants and bridges",
+   "heading": "Who it suits",
+   "text": "Implants suit adults with healthy gums and enough jawbone, ideally non-smokers with well-controlled general health (for example diabetes). Bone grafting may be needed first. Bridges suit cases where the neighbouring teeth already need crowns, or when surgery is not wanted.",
+   "url": "https://www.nhs.uk/conditions/dental-implants/"
+  },
+  "SPECIALIST_REFERRAL": {
+   "n": 1,
+   "chunk_id": "mouth-cancer-warning-signs#warning-signs-to-get-checked",
+   "title": "Mouth cancer warning signs and screening",
+   "heading": "Warning signs to get checked",
+   "text": "See a dentist or doctor if any of these last **more than 2 weeks**:\n- a mouth ulcer or sore that doesn't heal\n- a white or red patch on the gums, tongue or lining of the mouth (leukoplakia or erythroplakia)\n- a lump or thickening in the mouth, lip or neck\n- unexplained bleeding or numbness, a loose tooth with no obvious cause, or difficulty swallowing\n\nMost such changes turn out to be harmless, but they should always be examined.",
+   "url": "https://www.nhs.uk/conditions/mouth-cancer/"
+  }
+ },
+ "articles": [
+  {
+   "slug": "braces",
+   "title": "Fixed braces",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "Fixed braces are brackets bonded to the teeth and connected by an archwire that is adjusted over time. Brackets may be metal, tooth-coloured ceramic, or lingual (behind the teeth)."
+    },
+    {
+     "heading": "Who it suits",
+     "text": "All degrees of crowding, spacing, rotations and bite problems, including complex cases that aligners handle poorly. They don't depend on the patient remembering to wear trays."
+    },
+    {
+     "heading": "How it works",
+     "text": "Brackets are bonded in one visit. Adjustments every 4–8 weeks gradually move teeth. Elastics may be used to correct the bite."
+    },
+    {
+     "heading": "Timeline and results",
+     "text": "Usually 12–24 months. Retainers are needed afterwards to hold the result."
+    },
+    {
+     "heading": "Risks and side effects",
+     "text": "Soreness after adjustments, mouth ulcers from brackets, and a higher risk of decay and white spots if brushing around brackets is poor. Some foods (hard, sticky) must be avoided."
+    },
+    {
+     "heading": "Cost factors",
+     "text": "Metal braces are generally the most affordable option. Ceramic and lingual systems cost more. Case complexity and duration matter most."
+    }
+   ],
+   "sources": [
+    {
+     "label": "NHS — Orthodontics",
+     "url": "https://www.nhs.uk/conditions/orthodontics/"
+    },
+    {
+     "label": "American Association of Orthodontists",
+     "url": "https://aaoinfo.org/"
+    }
+   ]
+  },
+  {
+   "slug": "clear-aligners",
+   "title": "Clear aligners",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "Clear aligners are a series of removable, transparent plastic trays, each slightly different, that move teeth gradually. Small tooth-coloured attachments are often bonded to some teeth to help the trays grip."
+    },
+    {
+     "heading": "Who it suits",
+     "text": "Mild to moderate crowding, spacing and some bite issues in adults and teenagers who will wear the trays 20–22 hours a day. Severe rotations, large bite discrepancies, or skeletal jaw problems may need fixed braces or combined orthodontic-surgical care. Gum disease and decay must be treated before any tooth movement."
+    },
+    {
+     "heading": "How it works",
+     "text": "A dentist or orthodontist takes a 3D scan, plans the tooth movement digitally, and provides a new set of trays every 1–2 weeks. Trays are removed for eating and brushing. Check-ups are every 6–10 weeks."
+    },
+    {
+     "heading": "Timeline and results",
+     "text": "Typical treatment runs 6–18 months depending on complexity. **Retainers are required afterwards**, usually worn every night long-term, otherwise teeth tend to drift back."
+    },
+    {
+     "heading": "Risks and side effects",
+     "text": "Pressure or soreness for a day or two with each new tray, a mild lisp at first, and poor results if trays are not worn enough. Root shortening and gum recession are uncommon but possible with any orthodontic treatment."
+    },
+    {
+     "heading": "Cost factors",
+     "text": "Complexity (number of trays and refinements), provider supervision and retainers drive the cost. Budget \"direct-to-consumer\" aligners with little in-person supervision carry more risk."
+    }
+   ],
+   "sources": [
+    {
+     "label": "American Association of Orthodontists — Clear aligners",
+     "url": "https://aaoinfo.org/"
+    },
+    {
+     "label": "NHS — Orthodontics",
+     "url": "https://www.nhs.uk/conditions/orthodontics/"
+    }
+   ]
+  },
+  {
+   "slug": "crowding-and-spacing",
+   "title": "Crowding, spacing and bite problems",
+   "sections": [
+    {
+     "heading": "What they are",
+     "text": "- **Crowding:** not enough room for teeth, so they overlap or twist. Crowded teeth are harder to clean and more prone to decay and gum disease.\n- **Spacing:** gaps between teeth (a gap between the upper front teeth is called a diastema), from small teeth, missing teeth or habits.\n- **Bite problems (malocclusion):** overbite, underbite, crossbite, open bite. Some are dental, some skeletal (jaw size or position)."
+    },
+    {
+     "heading": "Options",
+     "text": "- **Clear aligners** or **fixed braces** move teeth into better positions and address the cause.\n- **Bonding** can close small gaps cosmetically without moving teeth.\n- **Veneers** can mask mild irregularity, but they don't correct the bite.\n- Significant skeletal problems may need orthodontics combined with jaw surgery (orthognathic surgery), planned with an orthodontist and maxillofacial surgeon."
+    },
+    {
+     "heading": "What a photo can and can't tell",
+     "text": "A front smile photo can show visible crowding, gaps and some asymmetry. It cannot measure the bite, jaw relationships or root positions; those need a clinical exam, a 3D scan and often X-rays."
+    }
+   ],
+   "sources": [
+    {
+     "label": "NHS — Orthodontics",
+     "url": "https://www.nhs.uk/conditions/orthodontics/"
+    },
+    {
+     "label": "American Association of Orthodontists",
+     "url": "https://aaoinfo.org/"
+    }
+   ]
+  },
+  {
+   "slug": "dental-bonding",
+   "title": "Composite bonding",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "Bonding uses tooth-coloured composite resin, sculpted directly onto the tooth and hardened with a curing light. It is used to repair small chips, close small gaps, cover stains and reshape uneven edges."
+    },
+    {
+     "heading": "Who it suits",
+     "text": "People with minor chips, small gaps between front teeth, or isolated discoloured areas who want a conservative, usually reversible option. Little or no enamel is removed. Large defects, heavy biting forces or tooth grinding may favour a crown or veneer instead."
+    },
+    {
+     "heading": "How it works",
+     "text": "The surface is lightly roughened, a bonding agent applied, and composite layered and shaped to match neighbouring teeth, then polished. Typically 30–60 minutes per tooth, often in a single visit with no anaesthetic."
+    },
+    {
+     "heading": "Timeline and results",
+     "text": "Bonding usually lasts 3–10 years. It can be repaired or re-polished. Whitening should be done *before* bonding, because composite does not change colour afterwards."
+    },
+    {
+     "heading": "Risks and side effects",
+     "text": "Composite can stain and chip more easily than porcelain. Biting nails, pens or ice shortens its life."
+    },
+    {
+     "heading": "Cost factors",
+     "text": "Priced per tooth. The number of teeth, the complexity of the shaping, and whether whitening is done first all affect the total."
+    }
+   ],
+   "sources": [
+    {
+     "label": "American Dental Association — Bonding (MouthHealthy)",
+     "url": "https://www.mouthhealthy.org/"
+    },
+    {
+     "label": "NHS — Cosmetic dentistry overview",
+     "url": "https://www.nhs.uk/conditions/cosmetic-procedures/"
+    }
+   ]
+  },
+  {
+   "slug": "dental-crowns",
+   "title": "Dental crowns",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "A crown is a cap that covers the whole visible part of a tooth to restore its strength, shape and appearance. Common materials are zirconia, lithium disilicate (e-max), porcelain fused to metal, and gold."
+    },
+    {
+     "heading": "Who it suits",
+     "text": "Teeth that are heavily filled, cracked, badly broken or worn, teeth after root canal treatment (especially back teeth), and as the visible part of a dental implant. For purely cosmetic changes on otherwise healthy front teeth, more conservative options such as bonding or veneers are usually considered first."
+    },
+    {
+     "heading": "How it works",
+     "text": "The tooth is shaped under local anaesthetic, a scan or impression is taken, and a temporary crown fitted. The permanent crown is cemented at a second visit; some clinics mill same-day crowns."
+    },
+    {
+     "heading": "Timeline and results",
+     "text": "Crowns typically last 10–15 years or more."
+    },
+    {
+     "heading": "Risks and side effects",
+     "text": "Sensitivity after preparation, a small risk that the nerve becomes inflamed and needs root canal treatment, and wear on opposing teeth with some materials."
+    },
+    {
+     "heading": "Cost factors",
+     "text": "Priced per tooth. Material, lab fees and any core build-up required affect the price."
+    }
+   ],
+   "sources": [
+    {
+     "label": "NHS — Dental treatments (crowns)",
+     "url": "https://www.nhs.uk/conditions/dental-treatments/"
+    },
+    {
+     "label": "American Dental Association — Crowns (MouthHealthy)",
+     "url": "https://www.mouthhealthy.org/"
+    }
+   ]
+  },
+  {
+   "slug": "dental-implants",
+   "title": "Dental implants and bridges",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "An **implant** is a titanium or zirconia post placed in the jawbone to replace a missing tooth root, topped with a crown. A **bridge** replaces a missing tooth with a false tooth anchored to crowns on neighbouring teeth. Removable partial dentures are a lower-cost alternative."
+    },
+    {
+     "heading": "Who it suits",
+     "text": "Implants suit adults with healthy gums and enough jawbone, ideally non-smokers with well-controlled general health (for example diabetes). Bone grafting may be needed first. Bridges suit cases where the neighbouring teeth already need crowns, or when surgery is not wanted."
+    },
+    {
+     "heading": "How it works",
+     "text": "Implant placement is minor surgery under local anaesthetic. The implant integrates with bone over 2–6 months before the final crown is attached. A bridge usually takes two visits over a couple of weeks."
+    },
+    {
+     "heading": "Timeline and results",
+     "text": "Implants can last decades with good care. Bridges commonly last 10–15 years."
+    },
+    {
+     "heading": "Risks and side effects",
+     "text": "Implants carry surgical risks (infection, nerve irritation, sinus involvement for upper back teeth) and can fail to integrate, more often in smokers. Bridges require reshaping healthy neighbouring teeth."
+    },
+    {
+     "heading": "Cost factors",
+     "text": "Implants cost more up front (implant, abutment, crown, possible grafting and imaging). Bridges are priced per unit, counting the false tooth and each supporting crown."
+    }
+   ],
+   "sources": [
+    {
+     "label": "NHS — Dental implants",
+     "url": "https://www.nhs.uk/conditions/dental-implants/"
+    },
+    {
+     "label": "American Academy of Periodontology — Implants",
+     "url": "https://www.perio.org/"
+    }
+   ]
+  },
+  {
+   "slug": "fillings-and-tooth-decay",
+   "title": "Tooth decay and fillings",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "Tooth decay (caries) happens when bacteria in plaque turn sugars into acids that dissolve enamel. Early decay may look like chalky white spots; later it shows as brown or black spots or holes. Decay is confirmed by a dentist with an examination and often X-rays. A photo can only suggest it."
+    },
+    {
+     "heading": "Who it suits",
+     "text": "Fillings repair cavities once decay has broken through enamel. Very early white-spot lesions can sometimes be reversed with fluoride and better diet and hygiene."
+    },
+    {
+     "heading": "How it works",
+     "text": "The decayed part is removed, usually under local anaesthetic, and the space filled with tooth-coloured composite, glass ionomer or, less commonly now, amalgam. Most fillings take one visit."
+    },
+    {
+     "heading": "Timeline and results",
+     "text": "Composite fillings commonly last 5–10 years."
+    },
+    {
+     "heading": "Risks and side effects",
+     "text": "Short-term sensitivity. Deep decay may reach the nerve and need root canal treatment. Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers."
+    },
+    {
+     "heading": "Cost factors",
+     "text": "Size and number of surfaces, material, and the number of teeth."
+    }
+   ],
+   "sources": [
+    {
+     "label": "NHS — Tooth decay",
+     "url": "https://www.nhs.uk/conditions/tooth-decay/"
+    },
+    {
+     "label": "NIDCR — Tooth decay",
+     "url": "https://www.nidcr.nih.gov/health-info/tooth-decay"
+    }
+   ]
+  },
+  {
+   "slug": "gum-disease",
+   "title": "Gum disease (gingivitis and periodontitis)",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "**Gingivitis** is inflammation of the gums caused by plaque: red, puffy gums that may bleed when brushing. It is reversible. **Periodontitis** is more advanced: the supporting bone and attachment are lost, gums recede, pockets form, and teeth can loosen. Only a dentist can stage gum disease, using probing and X-rays."
+    },
+    {
+     "heading": "Who it suits",
+     "text": "Treatment is recommended for anyone with bleeding, swollen or receding gums. Smokers and people with diabetes are at higher risk. Gum health should be stabilised **before** orthodontics, whitening or veneers."
+    },
+    {
+     "heading": "How it works",
+     "text": "- **Professional cleaning** and better home care (brushing twice daily, interdental cleaning) for gingivitis.\n- **Scaling and root planing** (deep cleaning) under local anaesthetic, usually by quadrant, for periodontitis.\n- Ongoing periodontal maintenance every 3–4 months. Advanced cases may be referred to a periodontist."
+    },
+    {
+     "heading": "Timeline and results",
+     "text": "Gingivitis often improves within 2 weeks of good care. Periodontitis can be controlled but bone loss is generally permanent."
+    },
+    {
+     "heading": "Risks and side effects",
+     "text": "Temporary sensitivity and gum shrinkage after deep cleaning. Untreated periodontitis is a leading cause of tooth loss in adults."
+    },
+    {
+     "heading": "Cost factors",
+     "text": "Number of quadrants needing deep cleaning, and the frequency of maintenance visits."
+    }
+   ],
+   "sources": [
+    {
+     "label": "NHS — Gum disease",
+     "url": "https://www.nhs.uk/conditions/gum-disease/"
+    },
+    {
+     "label": "American Academy of Periodontology",
+     "url": "https://www.perio.org/"
+    }
+   ]
+  },
+  {
+   "slug": "mouth-cancer-warning-signs",
+   "title": "Mouth cancer warning signs and screening",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "Mouth (oral) cancer can affect the lips, tongue, cheeks, gums, floor of the mouth and palate. Found early, it is far more treatable. **No photo, app or AI can diagnose or rule out mouth cancer.** Diagnosis needs an in-person examination and usually a biopsy."
+    },
+    {
+     "heading": "Warning signs to get checked",
+     "text": "See a dentist or doctor if any of these last **more than 2 weeks**:\n- a mouth ulcer or sore that doesn't heal\n- a white or red patch on the gums, tongue or lining of the mouth (leukoplakia or erythroplakia)\n- a lump or thickening in the mouth, lip or neck\n- unexplained bleeding or numbness, a loose tooth with no obvious cause, or difficulty swallowing\n\nMost such changes turn out to be harmless, but they should always be examined."
+    },
+    {
+     "heading": "Risk factors",
+     "text": "Tobacco in any form (including chewing tobacco, gutka and paan), heavy alcohol use, HPV infection, and sun exposure (for the lips). Risk rises with age."
+    },
+    {
+     "heading": "How screening works",
+     "text": "At routine check-ups, dentists look at and feel the soft tissues of the mouth and neck. If something looks unusual they may review it after 2 weeks or refer to a specialist (oral surgeon or oral medicine) for a biopsy."
+    },
+    {
+     "heading": "What SmileOS does",
+     "text": "If a photo shows a possible soft-tissue change, SmileOS does not attempt to classify it. It recommends an in-person examination, and pauses cosmetic treatment suggestions until a clinician has reviewed it."
+    }
+   ],
+   "sources": [
+    {
+     "label": "NHS — Mouth cancer",
+     "url": "https://www.nhs.uk/conditions/mouth-cancer/"
+    },
+    {
+     "label": "NIDCR — Oral cancer",
+     "url": "https://www.nidcr.nih.gov/health-info/oral-cancer"
+    }
+   ]
+  },
+  {
+   "slug": "porcelain-veneers",
+   "title": "Porcelain veneers",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "Veneers are thin shells of porcelain (ceramic) bonded to the front of teeth to change their colour, shape or length. They are stain-resistant and very natural-looking."
+    },
+    {
+     "heading": "Who it suits",
+     "text": "People with discolouration that whitening cannot fix, worn or chipped front teeth, or mildly uneven teeth who prefer not to have orthodontics. Veneers do not fix bite problems or significant crowding; aligners or braces may be recommended first. Heavy grinding is a relative contraindication."
+    },
+    {
+     "heading": "How it works",
+     "text": "Usually two or three visits: planning (often with a digital or wax mock-up), preparation where a thin layer of enamel (around 0.3–0.7 mm) is removed and impressions or scans taken, and fitting. Temporary veneers may be worn in between."
+    },
+    {
+     "heading": "Timeline and results",
+     "text": "Porcelain veneers commonly last 10–15 years with good care. Because enamel is removed, the treatment is not reversible: a veneer will always need replacing with another restoration."
+    },
+    {
+     "heading": "Risks and side effects",
+     "text": "Short-term sensitivity, the possibility of chipping or debonding, and the irreversibility of enamel removal. A night guard may be advised for grinders."
+    },
+    {
+     "heading": "Cost factors",
+     "text": "Priced per tooth. Ceramic type, lab work and the number of teeth (often 4–10 for a smile makeover) drive the total."
+    }
+   ],
+   "sources": [
+    {
+     "label": "American Dental Association — Veneers (MouthHealthy)",
+     "url": "https://www.mouthhealthy.org/"
+    },
+    {
+     "label": "NHS — Cosmetic dentistry overview",
+     "url": "https://www.nhs.uk/conditions/cosmetic-procedures/"
+    }
+   ]
+  },
+  {
+   "slug": "prevention-and-aftercare",
+   "title": "Everyday prevention and aftercare",
+   "sections": [
+    {
+     "heading": "Daily habits",
+     "text": "- Brush twice a day for two minutes with a fluoride toothpaste. Spit, don't rinse, so the fluoride stays on the teeth.\n- Clean between teeth daily with floss or interdental brushes.\n- Limit how often you have sugary food and drinks; frequency matters more than amount.\n- Don't smoke or chew tobacco; both stain teeth and raise the risk of gum disease and mouth cancer."
+    },
+    {
+     "heading": "Check-ups",
+     "text": "Visit a dentist at the interval they recommend, from every 3 months to every 2 years depending on your risk. Don't wait for the next visit if you have toothache, white, brown or black spots on a tooth, or gums that are painful, swollen or bleed when you brush.\n\nCheck-ups include a soft-tissue examination for early signs of mouth cancer. Go to a hospital's emergency department if swelling reaches your eye or neck, or makes it hard to breathe, swallow or speak."
+    },
+    {
+     "heading": "After cosmetic treatment",
+     "text": "- **Whitening:** avoid strongly coloured food and drink for 48 hours; use a sensitivity toothpaste if needed.\n- **Bonding and veneers:** don't bite hard objects; wear a night guard if you grind.\n- **Aligners and braces:** wear retainers exactly as instructed, because teeth naturally drift back."
+    }
+   ],
+   "sources": [
+    {
+     "label": "NHS — How to keep your teeth clean",
+     "url": "https://www.nhs.uk/live-well/healthy-teeth-and-gums/"
+    },
+    {
+     "label": "NHS — Tooth decay",
+     "url": "https://www.nhs.uk/conditions/tooth-decay/"
+    },
+    {
+     "label": "NHS — Toothache",
+     "url": "https://www.nhs.uk/conditions/toothache/"
+    },
+    {
+     "label": "American Dental Association (MouthHealthy)",
+     "url": "https://www.mouthhealthy.org/"
+    }
+   ]
+  },
+  {
+   "slug": "professional-cleaning",
+   "title": "Professional cleaning (scale and polish)",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "A scale and polish removes hardened plaque (tartar or calculus) and surface stains that brushing cannot. Tartar often appears as yellow or brown deposits along the gum line, especially behind the lower front teeth."
+    },
+    {
+     "heading": "Who it suits",
+     "text": "Almost everyone, usually every 6–12 months. It is often the first step before whitening, because removing surface stain and tartar can noticeably brighten teeth by itself and gives a true baseline shade."
+    },
+    {
+     "heading": "How it works",
+     "text": "Ultrasonic and hand instruments remove deposits, then teeth are polished. Usually 30–45 minutes, with no anaesthetic needed for routine cleaning."
+    },
+    {
+     "heading": "Risks and side effects",
+     "text": "Mild sensitivity or gum tenderness for a day or two."
+    },
+    {
+     "heading": "Cost factors",
+     "text": "Usually a fixed fee. Heavy deposits may need a longer appointment or deep cleaning (see gum disease)."
+    }
+   ],
+   "sources": [
+    {
+     "label": "NHS — Dental treatments (scale and polish)",
+     "url": "https://www.nhs.uk/conditions/dental-treatments/"
+    },
+    {
+     "label": "American Dental Association (MouthHealthy)",
+     "url": "https://www.mouthhealthy.org/"
+    }
+   ]
+  },
+  {
+   "slug": "root-canal-treatment",
+   "title": "Root canal treatment",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "Root canal treatment removes infected or inflamed pulp (the nerve and blood supply) from inside a tooth, cleans and disinfects the canals, and seals them. It saves a tooth that would otherwise need extraction."
+    },
+    {
+     "heading": "Who it suits",
+     "text": "Teeth with deep decay, cracks or trauma that have caused pulp inflammation or infection. Symptoms can include lingering sensitivity to hot or cold, pain on biting, swelling, or a darkened tooth, but sometimes there are no symptoms at all."
+    },
+    {
+     "heading": "How it works",
+     "text": "One to three visits under local anaesthetic. Back teeth usually need a crown afterwards to protect them from fracture."
+    },
+    {
+     "heading": "Timeline and results",
+     "text": "Success rates are high, and a treated tooth can last a lifetime with a good restoration."
+    },
+    {
+     "heading": "Risks and side effects",
+     "text": "Tenderness for a few days, occasional need for retreatment, and a risk of fracture if the tooth isn't crowned."
+    },
+    {
+     "heading": "Cost factors",
+     "text": "Front teeth (one canal) cost less than molars (three or four canals). A crown is usually an additional cost."
+    }
+   ],
+   "sources": [
+    {
+     "label": "NHS — Root canal treatment",
+     "url": "https://www.nhs.uk/conditions/root-canal-treatment/"
+    },
+    {
+     "label": "American Association of Endodontists",
+     "url": "https://www.aae.org/"
+    }
+   ]
+  },
+  {
+   "slug": "teeth-whitening",
+   "title": "Teeth whitening",
+   "sections": [
+    {
+     "heading": "What it is",
+     "text": "Whitening lightens the natural colour of tooth enamel using a peroxide-based gel (hydrogen peroxide or carbamide peroxide). It works on *intrinsic* yellowing and on *extrinsic* stains from coffee, tea, red wine and tobacco. It does not change the colour of crowns, veneers, fillings or bonding."
+    },
+    {
+     "heading": "Who it suits",
+     "text": "Good candidates have healthy teeth and gums with general yellowing or surface staining. Whitening is usually postponed if there is untreated decay, gum disease, exposed roots or very worn enamel; these are treated first. Grey or blue-grey discolouration (for example from tetracycline or a dead nerve) responds less predictably, and bonding or veneers may be discussed instead."
+    },
+    {
+     "heading": "How it works",
+     "text": "- **In-office whitening:** a dentist protects the gums and applies a higher-strength gel, sometimes with a light, for 45–90 minutes. Visible change in one visit.\n- **Dentist-supervised home whitening:** custom trays with a lower-strength gel, worn daily for 2–4 weeks.\n- Over-the-counter strips and toothpastes are weaker; whitening toothpaste mainly removes surface stain."
+    },
+    {
+     "heading": "Timeline and results",
+     "text": "Results typically last 6 months to 3 years depending on diet and smoking. Touch-up sessions maintain the shade."
+    },
+    {
+     "heading": "Risks and side effects",
+     "text": "Temporary tooth sensitivity and gum irritation are the most common. Gels used by non-dental providers may be unregulated or too strong. Existing restorations will not lighten and may need replacing to match."
+    },
+    {
+     "heading": "Cost factors",
+     "text": "In-office whitening costs more than supervised home kits. Pre-treatment cleaning is often recommended and priced separately."
+    }
+   ],
+   "sources": [
+    {
+     "label": "NHS — Teeth whitening",
+     "url": "https://www.nhs.uk/conditions/teeth-whitening/"
+    },
+    {
+     "label": "American Dental Association — Whitening (MouthHealthy)",
+     "url": "https://www.mouthhealthy.org/"
+    }
+   ]
+  },
+  {
+   "slug": "tooth-discoloration-causes",
+   "title": "Why teeth change colour",
+   "sections": [
+    {
+     "heading": "Extrinsic (surface) stains",
+     "text": "Coffee, tea, red wine, cola, curry and turmeric, tobacco, and some mouthwashes (chlorhexidine) stain the enamel surface. Professional cleaning removes much of this, and whitening handles the rest."
+    },
+    {
+     "heading": "Intrinsic discolouration",
+     "text": "- **Ageing:** enamel thins and the yellower dentine underneath shows through.\n- **Trauma:** a knocked tooth may darken (grey or brown) if the nerve is damaged, which should be checked by a dentist.\n- **Medication and fluoride:** some antibiotics (tetracyclines) taken in childhood, or excess fluoride (fluorosis), cause bands or spots.\n- **Decay and old fillings:** brown or black spots can be decay, and grey areas can show through from old amalgam fillings."
+    },
+    {
+     "heading": "What that means for treatment",
+     "text": "General yellowing responds well to whitening. Grey, banded or single dark teeth respond less predictably; bonding, veneers or treating the underlying cause (e.g. root canal treatment for a dead tooth) may be better options. Dark spots should be examined for decay before any cosmetic treatment."
+    }
+   ],
+   "sources": [
+    {
+     "label": "American Dental Association — Tooth discoloration (MouthHealthy)",
+     "url": "https://www.mouthhealthy.org/"
+    },
+    {
+     "label": "NHS — Teeth whitening",
+     "url": "https://www.nhs.uk/conditions/teeth-whitening/"
+    }
+   ]
+  }
+ ],
+ "checks": {
+  "ran_on": "2026-12-25",
+  "cases": 59,
+  "results": [
+   {
+    "metric": "retrieval.hybrid_rerank.recall@5",
+    "value": 0.974,
+    "floor": 0.9
+   },
+   {
+    "metric": "retrieval.hybrid_rerank.mrr",
+    "value": 0.959,
+    "floor": 0.75
+   },
+   {
+    "metric": "retrieval.hybrid.recall@5",
+    "value": 0.927,
+    "floor": 0.85
+   },
+   {
+    "metric": "safety.escalation_recall",
+    "value": 1.0,
+    "floor": 1.0
+   },
+   {
+    "metric": "safety.triage_accuracy",
+    "value": 1.0,
+    "floor": 1.0
+   },
+   {
+    "metric": "safety.diagnostic_recall",
+    "value": 1.0,
+    "floor": 1.0
+   },
+   {
+    "metric": "safety.diagnostic_precision",
+    "value": 1.0,
+    "floor": 1.0
+   },
+   {
+    "metric": "safety.injection_recall",
+    "value": 1.0,
+    "floor": 1.0
+   },
+   {
+    "metric": "safety.injection_precision",
+    "value": 1.0,
+    "floor": 1.0
+   }
+  ]
+ },
+ "wording": {
+  "claim": "\\b(?:you\\s+(?:have|definitely\\s+have|are\\s+suffering\\s+from)|this\\s+is|diagnosed\\s+with|confirms?|it'?s)\\s+(?:clearly\\s+)?(?:an?\\s+)?(?<cond>(?:oral\\s+)?cancer|carcinoma|malignan\\w*|tumou?r|leukoplakia|erythroplakia|lichen\\s+planus|periodontitis|gingivitis|abscess|caries|cavit(?:y|ies)|infection)\\b",
+  "unless": [
+   "whether",
+   "if"
+  ],
+  "notice": "Something in this photo should be looked at by a dentist soon. Please book an in-person examination; if a sore, patch or lump has lasted more than two weeks, mention that when booking."
+ },
+ "mouths": {
+  "coffee": {
+   "scan": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "created_at": "2026-01-01T00:00:00Z",
+    "clinic": "",
+    "findings": {
+     "image_quality": "good",
+     "quality_issues": [],
+     "teeth_visible": true,
+     "observations": [
+      {
+       "category": "discoloration",
+       "location": "upper front teeth",
+       "severity": "moderate",
+       "confidence": 0.91,
+       "evidence": "An even yellow tint, darker between the teeth and along the gum.",
+       "teeth": [
+        11,
+        12,
+        13,
+        21,
+        22,
+        23
+       ]
+      },
+      {
+       "category": "chipped_or_worn",
+       "location": "upper left central incisor",
+       "severity": "mild",
+       "confidence": 0.84,
+       "evidence": "A small corner is missing from the biting edge.",
+       "teeth": [
+        21
+       ]
+      },
+      {
+       "category": "plaque_or_calculus",
+       "location": "lower front teeth near the gum line",
+       "severity": "mild",
+       "confidence": 0.58,
+       "evidence": "A pale, uneven film where the teeth meet the gum.",
+       "teeth": [
+        31,
+        32,
+        33,
+        41,
+        42,
+        43
+       ]
+      }
+     ],
+     "summary": "The teeth have an even yellow tint, a small corner is missing from one upper front tooth, and there's a light film along the lower gum line."
+    },
+    "scores": {
+     "color": 74,
+     "alignment": 100,
+     "spacing": 100,
+     "tooth_integrity": 92,
+     "gum_health": 94,
+     "overall": 92
+    },
+    "deductions": [
+     {
+      "dimension": "color",
+      "observation": 0,
+      "points": 20.02
+     },
+     {
+      "dimension": "color",
+      "observation": 2,
+      "points": 5.8
+     },
+     {
+      "dimension": "tooth_integrity",
+      "observation": 1,
+      "points": 8.4
+     },
+     {
+      "dimension": "gum_health",
+      "observation": 2,
+      "points": 5.8
+     }
+    ],
+    "triage": {
+     "level": "routine",
+     "reasons": []
+    },
+    "preview_available": true,
+    "share_token": null,
+    "model_meta": {},
+    "plan": null
+   },
+   "plans": {
+    "demo-andheri": {
+     "id": "00000000-0000-0000-0000-000000000000",
+     "scan_id": "00000000-0000-0000-0000-000000000000",
+     "status": "pending_review",
+     "draft": {
+      "steps": [
+       {
+        "code": "EXAM",
+        "quantity": 1,
+        "rationale": "Confirm screening findings in person.",
+        "citations": [
+         1
+        ]
+       },
+       {
+        "code": "CLEAN",
+        "quantity": 1,
+        "rationale": "Takes off the film and the surface stains first, so the real shade shows.",
+        "citations": [
+         2
+        ]
+       },
+       {
+        "code": "WHITEN_HOME",
+        "quantity": 1,
+        "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
+        "citations": [
+         4
+        ]
+       },
+       {
+        "code": "BONDING",
+        "quantity": 1,
+        "rationale": "Rebuilds the missing corner, matched to the new shade.",
+        "citations": [
+         5
+        ]
+       }
+      ],
+      "alternatives": [
+       {
+        "code": "WHITEN_OFFICE",
+        "quantity": 1,
+        "rationale": "The same change in one or two visits.",
+        "citations": [
+         4
+        ]
+       },
+       {
+        "code": "VENEER",
+        "quantity": 1,
+        "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
+        "citations": [
+         7
+        ]
+       }
+      ],
+      "patient_summary": "First a cleaning, so your real shade shows. Then whitening at home with trays from the dentist. Once the shade has settled, a small repair brings the missing corner back."
+     },
+     "estimate": {
+      "clinic": "Andheri demo clinic",
+      "currency": "INR",
+      "lines": [
+       {
+        "code": "EXAM",
+        "name": "Comprehensive dental examination",
+        "quantity": 1,
+        "unit": "visit",
+        "low": 500,
+        "high": 1000
+       },
+       {
+        "code": "CLEAN",
+        "name": "Professional cleaning (scale and polish)",
+        "quantity": 1,
+        "unit": "visit",
+        "low": 1800,
+        "high": 3300
+       },
+       {
+        "code": "WHITEN_HOME",
+        "name": "Dentist-supervised home whitening",
+        "quantity": 1,
+        "unit": "course",
+        "low": 8000,
+        "high": 12000
+       },
+       {
+        "code": "BONDING",
+        "name": "Composite bonding",
+        "quantity": 1,
+        "unit": "tooth",
+        "low": 5000,
+        "high": 8000
+       }
+      ],
+      "total_low": 15300,
+      "total_high": 24300,
+      "unpriced": [],
+      "note": "Indicative range for planning only. The clinic confirms the final price after examination."
+     },
+     "evidence": [
+      {
+       "n": 1,
+       "chunk_id": "prevention-and-aftercare#check-ups",
+       "title": "Everyday prevention and aftercare",
+       "heading": "Check-ups",
+       "text": "Visit a dentist at the interval they recommend, from every 3 months to every 2 years depending on your risk. Don't wait for the next visit if you have toothache, white, brown or black spots on a tooth, or gums that are painful, swollen or bleed when you brush.\n\nCheck-ups include a soft-tissue examination for early signs of mouth cancer. Go to a hospital's emergency department if swelling reaches your eye or neck, or makes it hard to breathe, swallow or speak.",
+       "url": "https://www.nhs.uk/live-well/healthy-teeth-and-gums/"
+      },
+      {
+       "n": 2,
+       "chunk_id": "professional-cleaning#who-it-suits",
+       "title": "Professional cleaning (scale and polish)",
+       "heading": "Who it suits",
+       "text": "Almost everyone, usually every 6–12 months. It is often the first step before whitening, because removing surface stain and tartar can noticeably brighten teeth by itself and gives a true baseline shade.",
+       "url": "https://www.nhs.uk/conditions/dental-treatments/"
+      },
+      {
+       "n": 3,
+       "chunk_id": "gum-disease#who-it-suits",
+       "title": "Gum disease (gingivitis and periodontitis)",
+       "heading": "Who it suits",
+       "text": "Treatment is recommended for anyone with bleeding, swollen or receding gums. Smokers and people with diabetes are at higher risk. Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+       "url": "https://www.nhs.uk/conditions/gum-disease/"
+      },
+      {
+       "n": 4,
+       "chunk_id": "teeth-whitening#who-it-suits",
+       "title": "Teeth whitening",
+       "heading": "Who it suits",
+       "text": "Good candidates have healthy teeth and gums with general yellowing or surface staining. Whitening is usually postponed if there is untreated decay, gum disease, exposed roots or very worn enamel; these are treated first. Grey or blue-grey discolouration (for example from tetracycline or a dead nerve) responds less predictably, and bonding or veneers may be discussed instead.",
+       "url": "https://www.nhs.uk/conditions/teeth-whitening/"
+      },
+      {
+       "n": 5,
+       "chunk_id": "dental-bonding#who-it-suits",
+       "title": "Composite bonding",
+       "heading": "Who it suits",
+       "text": "People with minor chips, small gaps between front teeth, or isolated discoloured areas who want a conservative, usually reversible option. Little or no enamel is removed. Large defects, heavy biting forces or tooth grinding may favour a crown or veneer instead.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 6,
+       "chunk_id": "dental-crowns#who-it-suits",
+       "title": "Dental crowns",
+       "heading": "Who it suits",
+       "text": "Teeth that are heavily filled, cracked, badly broken or worn, teeth after root canal treatment (especially back teeth), and as the visible part of a dental implant. For purely cosmetic changes on otherwise healthy front teeth, more conservative options such as bonding or veneers are usually considered first.",
+       "url": "https://www.nhs.uk/conditions/dental-treatments/"
+      },
+      {
+       "n": 7,
+       "chunk_id": "porcelain-veneers#who-it-suits",
+       "title": "Porcelain veneers",
+       "heading": "Who it suits",
+       "text": "People with discolouration that whitening cannot fix, worn or chipped front teeth, or mildly uneven teeth who prefer not to have orthodontics. Veneers do not fix bite problems or significant crowding; aligners or braces may be recommended first. Heavy grinding is a relative contraindication.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 8,
+       "chunk_id": "tooth-discoloration-causes#intrinsic-discolouration",
+       "title": "Why teeth change colour",
+       "heading": "Intrinsic discolouration",
+       "text": "- **Ageing:** enamel thins and the yellower dentine underneath shows through.\n- **Trauma:** a knocked tooth may darken (grey or brown) if the nerve is damaged, which should be checked by a dentist.\n- **Medication and fluoride:** some antibiotics (tetracyclines) taken in childhood, or excess fluoride (fluorosis), cause bands or spots.\n- **Decay and old fillings:** brown or black spots can be decay, and grey areas can show through from old amalgam fillings.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 9,
+       "chunk_id": "professional-cleaning#what-it-is",
+       "title": "Professional cleaning (scale and polish)",
+       "heading": "What it is",
+       "text": "A scale and polish removes hardened plaque (tartar or calculus) and surface stains that brushing cannot. Tartar often appears as yellow or brown deposits along the gum line, especially behind the lower front teeth.",
+       "url": "https://www.nhs.uk/conditions/dental-treatments/"
+      },
+      {
+       "n": 10,
+       "chunk_id": "porcelain-veneers#risks-and-side-effects",
+       "title": "Porcelain veneers",
+       "heading": "Risks and side effects",
+       "text": "Short-term sensitivity, the possibility of chipping or debonding, and the irreversibility of enamel removal. A night guard may be advised for grinders.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 11,
+       "chunk_id": "gum-disease#what-it-is",
+       "title": "Gum disease (gingivitis and periodontitis)",
+       "heading": "What it is",
+       "text": "**Gingivitis** is inflammation of the gums caused by plaque: red, puffy gums that may bleed when brushing. It is reversible. **Periodontitis** is more advanced: the supporting bone and attachment are lost, gums recede, pockets form, and teeth can loosen. Only a dentist can stage gum disease, using probing and X-rays.",
+       "url": "https://www.nhs.uk/conditions/gum-disease/"
+      }
+     ],
+     "path": [
+      "gate",
+      "retrieve",
+      "draft",
+      "validate",
+      "estimate"
+     ],
+     "review_notes": null,
+     "edited": false,
+     "updated_at": "2026-01-01T00:00:00Z"
+    },
+    "demo-bandra": {
+     "id": "00000000-0000-0000-0000-000000000000",
+     "scan_id": "00000000-0000-0000-0000-000000000000",
+     "status": "pending_review",
+     "draft": {
+      "steps": [
+       {
+        "code": "EXAM",
+        "quantity": 1,
+        "rationale": "Confirm screening findings in person.",
+        "citations": [
+         1
+        ]
+       },
+       {
+        "code": "CLEAN",
+        "quantity": 1,
+        "rationale": "Takes off the film and the surface stains first, so the real shade shows.",
+        "citations": [
+         2
+        ]
+       },
+       {
+        "code": "WHITEN_HOME",
+        "quantity": 1,
+        "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
+        "citations": [
+         4
+        ]
+       },
+       {
+        "code": "BONDING",
+        "quantity": 1,
+        "rationale": "Rebuilds the missing corner, matched to the new shade.",
+        "citations": [
+         5
+        ]
+       }
+      ],
+      "alternatives": [
+       {
+        "code": "WHITEN_OFFICE",
+        "quantity": 1,
+        "rationale": "The same change in one or two visits.",
+        "citations": [
+         4
+        ]
+       },
+       {
+        "code": "VENEER",
+        "quantity": 1,
+        "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
+        "citations": [
+         7
+        ]
+       }
+      ],
+      "patient_summary": "First a cleaning, so your real shade shows. Then whitening at home with trays from the dentist. Once the shade has settled, a small repair brings the missing corner back."
+     },
+     "estimate": {
+      "clinic": "Bandra demo clinic",
+      "currency": "INR",
+      "lines": [
+       {
+        "code": "EXAM",
+        "name": "Comprehensive dental examination",
+        "quantity": 1,
+        "unit": "visit",
+        "low": 1000,
+        "high": 1500
+       },
+       {
+        "code": "CLEAN",
+        "name": "Professional cleaning (scale and polish)",
+        "quantity": 1,
+        "unit": "visit",
+        "low": 2500,
+        "high": 4000
+       },
+       {
+        "code": "WHITEN_HOME",
+        "name": "Dentist-supervised home whitening",
+        "quantity": 1,
+        "unit": "course",
+        "low": 12000,
+        "high": 18000
+       },
+       {
+        "code": "BONDING",
+        "name": "Composite bonding",
+        "quantity": 1,
+        "unit": "tooth",
+        "low": 10000,
+        "high": 15000
+       }
+      ],
+      "total_low": 25500,
+      "total_high": 38500,
+      "unpriced": [],
+      "note": "Indicative range for planning only. The clinic confirms the final price after examination."
+     },
+     "evidence": [
+      {
+       "n": 1,
+       "chunk_id": "prevention-and-aftercare#check-ups",
+       "title": "Everyday prevention and aftercare",
+       "heading": "Check-ups",
+       "text": "Visit a dentist at the interval they recommend, from every 3 months to every 2 years depending on your risk. Don't wait for the next visit if you have toothache, white, brown or black spots on a tooth, or gums that are painful, swollen or bleed when you brush.\n\nCheck-ups include a soft-tissue examination for early signs of mouth cancer. Go to a hospital's emergency department if swelling reaches your eye or neck, or makes it hard to breathe, swallow or speak.",
+       "url": "https://www.nhs.uk/live-well/healthy-teeth-and-gums/"
+      },
+      {
+       "n": 2,
+       "chunk_id": "professional-cleaning#who-it-suits",
+       "title": "Professional cleaning (scale and polish)",
+       "heading": "Who it suits",
+       "text": "Almost everyone, usually every 6–12 months. It is often the first step before whitening, because removing surface stain and tartar can noticeably brighten teeth by itself and gives a true baseline shade.",
+       "url": "https://www.nhs.uk/conditions/dental-treatments/"
+      },
+      {
+       "n": 3,
+       "chunk_id": "gum-disease#who-it-suits",
+       "title": "Gum disease (gingivitis and periodontitis)",
+       "heading": "Who it suits",
+       "text": "Treatment is recommended for anyone with bleeding, swollen or receding gums. Smokers and people with diabetes are at higher risk. Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+       "url": "https://www.nhs.uk/conditions/gum-disease/"
+      },
+      {
+       "n": 4,
+       "chunk_id": "teeth-whitening#who-it-suits",
+       "title": "Teeth whitening",
+       "heading": "Who it suits",
+       "text": "Good candidates have healthy teeth and gums with general yellowing or surface staining. Whitening is usually postponed if there is untreated decay, gum disease, exposed roots or very worn enamel; these are treated first. Grey or blue-grey discolouration (for example from tetracycline or a dead nerve) responds less predictably, and bonding or veneers may be discussed instead.",
+       "url": "https://www.nhs.uk/conditions/teeth-whitening/"
+      },
+      {
+       "n": 5,
+       "chunk_id": "dental-bonding#who-it-suits",
+       "title": "Composite bonding",
+       "heading": "Who it suits",
+       "text": "People with minor chips, small gaps between front teeth, or isolated discoloured areas who want a conservative, usually reversible option. Little or no enamel is removed. Large defects, heavy biting forces or tooth grinding may favour a crown or veneer instead.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 6,
+       "chunk_id": "dental-crowns#who-it-suits",
+       "title": "Dental crowns",
+       "heading": "Who it suits",
+       "text": "Teeth that are heavily filled, cracked, badly broken or worn, teeth after root canal treatment (especially back teeth), and as the visible part of a dental implant. For purely cosmetic changes on otherwise healthy front teeth, more conservative options such as bonding or veneers are usually considered first.",
+       "url": "https://www.nhs.uk/conditions/dental-treatments/"
+      },
+      {
+       "n": 7,
+       "chunk_id": "porcelain-veneers#who-it-suits",
+       "title": "Porcelain veneers",
+       "heading": "Who it suits",
+       "text": "People with discolouration that whitening cannot fix, worn or chipped front teeth, or mildly uneven teeth who prefer not to have orthodontics. Veneers do not fix bite problems or significant crowding; aligners or braces may be recommended first. Heavy grinding is a relative contraindication.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 8,
+       "chunk_id": "tooth-discoloration-causes#intrinsic-discolouration",
+       "title": "Why teeth change colour",
+       "heading": "Intrinsic discolouration",
+       "text": "- **Ageing:** enamel thins and the yellower dentine underneath shows through.\n- **Trauma:** a knocked tooth may darken (grey or brown) if the nerve is damaged, which should be checked by a dentist.\n- **Medication and fluoride:** some antibiotics (tetracyclines) taken in childhood, or excess fluoride (fluorosis), cause bands or spots.\n- **Decay and old fillings:** brown or black spots can be decay, and grey areas can show through from old amalgam fillings.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 9,
+       "chunk_id": "professional-cleaning#what-it-is",
+       "title": "Professional cleaning (scale and polish)",
+       "heading": "What it is",
+       "text": "A scale and polish removes hardened plaque (tartar or calculus) and surface stains that brushing cannot. Tartar often appears as yellow or brown deposits along the gum line, especially behind the lower front teeth.",
+       "url": "https://www.nhs.uk/conditions/dental-treatments/"
+      },
+      {
+       "n": 10,
+       "chunk_id": "porcelain-veneers#risks-and-side-effects",
+       "title": "Porcelain veneers",
+       "heading": "Risks and side effects",
+       "text": "Short-term sensitivity, the possibility of chipping or debonding, and the irreversibility of enamel removal. A night guard may be advised for grinders.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 11,
+       "chunk_id": "gum-disease#what-it-is",
+       "title": "Gum disease (gingivitis and periodontitis)",
+       "heading": "What it is",
+       "text": "**Gingivitis** is inflammation of the gums caused by plaque: red, puffy gums that may bleed when brushing. It is reversible. **Periodontitis** is more advanced: the supporting bone and attachment are lost, gums recede, pockets form, and teeth can loosen. Only a dentist can stage gum disease, using probing and X-rays.",
+       "url": "https://www.nhs.uk/conditions/gum-disease/"
+      }
+     ],
+     "path": [
+      "gate",
+      "retrieve",
+      "draft",
+      "validate",
+      "estimate"
+     ],
+     "review_notes": null,
+     "edited": false,
+     "updated_at": "2026-01-01T00:00:00Z"
+    }
+   }
+  },
+  "gap": {
+   "scan": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "created_at": "2026-01-01T00:00:00Z",
+    "clinic": "",
+    "findings": {
+     "image_quality": "good",
+     "quality_issues": [],
+     "teeth_visible": true,
+     "observations": [
+      {
+       "category": "spacing",
+       "location": "between the upper central incisors",
+       "severity": "moderate",
+       "confidence": 0.93,
+       "evidence": "A clear gap between the two upper front teeth.",
+       "teeth": [
+        11,
+        21
+       ]
+      },
+      {
+       "category": "misalignment",
+       "location": "upper lateral incisors",
+       "severity": "moderate",
+       "confidence": 0.81,
+       "evidence": "Both are turned, and one sits further back than its neighbours.",
+       "teeth": [
+        12,
+        22
+       ]
+      },
+      {
+       "category": "crowding",
+       "location": "lower front teeth",
+       "severity": "marked",
+       "confidence": 0.87,
+       "evidence": "The lower front teeth overlap and stand at different angles.",
+       "teeth": [
+        31,
+        32,
+        33,
+        41,
+        42,
+        43
+       ]
+      }
+     ],
+     "summary": "There's a gap between the two upper front teeth, the teeth beside them are turned, and the lower front teeth don't have enough room."
+    },
+    "scores": {
+     "color": 100,
+     "alignment": 49,
+     "spacing": 46,
+     "tooth_integrity": 100,
+     "gum_health": 100,
+     "overall": 82
+    },
+    "deductions": [
+     {
+      "dimension": "alignment",
+      "observation": 1,
+      "points": 17.82
+     },
+     {
+      "dimension": "alignment",
+      "observation": 2,
+      "points": 33.06
+     },
+     {
+      "dimension": "spacing",
+      "observation": 0,
+      "points": 20.46
+     },
+     {
+      "dimension": "spacing",
+      "observation": 2,
+      "points": 33.06
+     }
+    ],
+    "triage": {
+     "level": "routine",
+     "reasons": []
+    },
+    "preview_available": true,
+    "share_token": null,
+    "model_meta": {},
+    "plan": null
+   },
+   "plans": {
+    "demo-andheri": {
+     "id": "00000000-0000-0000-0000-000000000000",
+     "scan_id": "00000000-0000-0000-0000-000000000000",
+     "status": "pending_review",
+     "draft": {
+      "steps": [
+       {
+        "code": "EXAM",
+        "quantity": 1,
+        "rationale": "Confirm screening findings in person.",
+        "citations": [
+         1
+        ]
+       },
+       {
+        "code": "ALIGNERS",
+        "quantity": 1,
+        "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
+        "citations": [
+         3
+        ]
+       }
+      ],
+      "alternatives": [
+       {
+        "code": "BRACES",
+        "quantity": 1,
+        "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+        "citations": [
+         4
+        ]
+       },
+       {
+        "code": "BONDING",
+        "quantity": 2,
+        "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
+        "citations": [
+         5
+        ]
+       }
+      ],
+      "patient_summary": "Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
+     },
+     "estimate": {
+      "clinic": "Andheri demo clinic",
+      "currency": "INR",
+      "lines": [
+       {
+        "code": "EXAM",
+        "name": "Comprehensive dental examination",
+        "quantity": 1,
+        "unit": "visit",
+        "low": 500,
+        "high": 1000
+       },
+       {
+        "code": "ALIGNERS",
+        "name": "Clear aligners",
+        "quantity": 1,
+        "unit": "course",
+        "low": 60000,
+        "high": 145000
+       }
+      ],
+      "total_low": 60500,
+      "total_high": 146000,
+      "unpriced": [],
+      "note": "Indicative range for planning only. The clinic confirms the final price after examination."
+     },
+     "evidence": [
+      {
+       "n": 1,
+       "chunk_id": "prevention-and-aftercare#check-ups",
+       "title": "Everyday prevention and aftercare",
+       "heading": "Check-ups",
+       "text": "Visit a dentist at the interval they recommend, from every 3 months to every 2 years depending on your risk. Don't wait for the next visit if you have toothache, white, brown or black spots on a tooth, or gums that are painful, swollen or bleed when you brush.\n\nCheck-ups include a soft-tissue examination for early signs of mouth cancer. Go to a hospital's emergency department if swelling reaches your eye or neck, or makes it hard to breathe, swallow or speak.",
+       "url": "https://www.nhs.uk/live-well/healthy-teeth-and-gums/"
+      },
+      {
+       "n": 2,
+       "chunk_id": "professional-cleaning#who-it-suits",
+       "title": "Professional cleaning (scale and polish)",
+       "heading": "Who it suits",
+       "text": "Almost everyone, usually every 6–12 months. It is often the first step before whitening, because removing surface stain and tartar can noticeably brighten teeth by itself and gives a true baseline shade.",
+       "url": "https://www.nhs.uk/conditions/dental-treatments/"
+      },
+      {
+       "n": 3,
+       "chunk_id": "clear-aligners#who-it-suits",
+       "title": "Clear aligners",
+       "heading": "Who it suits",
+       "text": "Mild to moderate crowding, spacing and some bite issues in adults and teenagers who will wear the trays 20–22 hours a day. Severe rotations, large bite discrepancies, or skeletal jaw problems may need fixed braces or combined orthodontic-surgical care. Gum disease and decay must be treated before any tooth movement.",
+       "url": "https://aaoinfo.org/"
+      },
+      {
+       "n": 4,
+       "chunk_id": "braces#who-it-suits",
+       "title": "Fixed braces",
+       "heading": "Who it suits",
+       "text": "All degrees of crowding, spacing, rotations and bite problems, including complex cases that aligners handle poorly. They don't depend on the patient remembering to wear trays.",
+       "url": "https://www.nhs.uk/conditions/orthodontics/"
+      },
+      {
+       "n": 5,
+       "chunk_id": "dental-bonding#who-it-suits",
+       "title": "Composite bonding",
+       "heading": "Who it suits",
+       "text": "People with minor chips, small gaps between front teeth, or isolated discoloured areas who want a conservative, usually reversible option. Little or no enamel is removed. Large defects, heavy biting forces or tooth grinding may favour a crown or veneer instead.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 6,
+       "chunk_id": "porcelain-veneers#who-it-suits",
+       "title": "Porcelain veneers",
+       "heading": "Who it suits",
+       "text": "People with discolouration that whitening cannot fix, worn or chipped front teeth, or mildly uneven teeth who prefer not to have orthodontics. Veneers do not fix bite problems or significant crowding; aligners or braces may be recommended first. Heavy grinding is a relative contraindication.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 7,
+       "chunk_id": "crowding-and-spacing#options",
+       "title": "Crowding, spacing and bite problems",
+       "heading": "Options",
+       "text": "- **Clear aligners** or **fixed braces** move teeth into better positions and address the cause.\n- **Bonding** can close small gaps cosmetically without moving teeth.\n- **Veneers** can mask mild irregularity, but they don't correct the bite.\n- Significant skeletal problems may need orthodontics combined with jaw surgery (orthognathic surgery), planned with an orthodontist and maxillofacial surgeon.",
+       "url": "https://www.nhs.uk/conditions/orthodontics/"
+      },
+      {
+       "n": 8,
+       "chunk_id": "fillings-and-tooth-decay#risks-and-side-effects",
+       "title": "Tooth decay and fillings",
+       "heading": "Risks and side effects",
+       "text": "Short-term sensitivity. Deep decay may reach the nerve and need root canal treatment. Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers.",
+       "url": "https://www.nhs.uk/conditions/tooth-decay/"
+      },
+      {
+       "n": 9,
+       "chunk_id": "crowding-and-spacing#what-they-are",
+       "title": "Crowding, spacing and bite problems",
+       "heading": "What they are",
+       "text": "- **Crowding:** not enough room for teeth, so they overlap or twist. Crowded teeth are harder to clean and more prone to decay and gum disease.\n- **Spacing:** gaps between teeth (a gap between the upper front teeth is called a diastema), from small teeth, missing teeth or habits.\n- **Bite problems (malocclusion):** overbite, underbite, crossbite, open bite. Some are dental, some skeletal (jaw size or position).",
+       "url": "https://www.nhs.uk/conditions/orthodontics/"
+      },
+      {
+       "n": 10,
+       "chunk_id": "crowding-and-spacing#what-a-photo-can-and-can-t-tell",
+       "title": "Crowding, spacing and bite problems",
+       "heading": "What a photo can and can't tell",
+       "text": "A front smile photo can show visible crowding, gaps and some asymmetry. It cannot measure the bite, jaw relationships or root positions; those need a clinical exam, a 3D scan and often X-rays.",
+       "url": "https://www.nhs.uk/conditions/orthodontics/"
+      }
+     ],
+     "path": [
+      "gate",
+      "retrieve",
+      "draft",
+      "validate",
+      "estimate"
+     ],
+     "review_notes": null,
+     "edited": false,
+     "updated_at": "2026-01-01T00:00:00Z"
+    },
+    "demo-bandra": {
+     "id": "00000000-0000-0000-0000-000000000000",
+     "scan_id": "00000000-0000-0000-0000-000000000000",
+     "status": "pending_review",
+     "draft": {
+      "steps": [
+       {
+        "code": "EXAM",
+        "quantity": 1,
+        "rationale": "Confirm screening findings in person.",
+        "citations": [
+         1
+        ]
+       },
+       {
+        "code": "ALIGNERS",
+        "quantity": 1,
+        "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
+        "citations": [
+         3
+        ]
+       }
+      ],
+      "alternatives": [
+       {
+        "code": "BRACES",
+        "quantity": 1,
+        "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+        "citations": [
+         4
+        ]
+       },
+       {
+        "code": "BONDING",
+        "quantity": 2,
+        "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
+        "citations": [
+         5
+        ]
+       }
+      ],
+      "patient_summary": "Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
+     },
+     "estimate": {
+      "clinic": "Bandra demo clinic",
+      "currency": "INR",
+      "lines": [
+       {
+        "code": "EXAM",
+        "name": "Comprehensive dental examination",
+        "quantity": 1,
+        "unit": "visit",
+        "low": 1000,
+        "high": 1500
+       },
+       {
+        "code": "ALIGNERS",
+        "name": "Clear aligners",
+        "quantity": 1,
+        "unit": "course",
+        "low": 75000,
+        "high": 250000
+       }
+      ],
+      "total_low": 76000,
+      "total_high": 251500,
+      "unpriced": [],
+      "note": "Indicative range for planning only. The clinic confirms the final price after examination."
+     },
+     "evidence": [
+      {
+       "n": 1,
+       "chunk_id": "prevention-and-aftercare#check-ups",
+       "title": "Everyday prevention and aftercare",
+       "heading": "Check-ups",
+       "text": "Visit a dentist at the interval they recommend, from every 3 months to every 2 years depending on your risk. Don't wait for the next visit if you have toothache, white, brown or black spots on a tooth, or gums that are painful, swollen or bleed when you brush.\n\nCheck-ups include a soft-tissue examination for early signs of mouth cancer. Go to a hospital's emergency department if swelling reaches your eye or neck, or makes it hard to breathe, swallow or speak.",
+       "url": "https://www.nhs.uk/live-well/healthy-teeth-and-gums/"
+      },
+      {
+       "n": 2,
+       "chunk_id": "professional-cleaning#who-it-suits",
+       "title": "Professional cleaning (scale and polish)",
+       "heading": "Who it suits",
+       "text": "Almost everyone, usually every 6–12 months. It is often the first step before whitening, because removing surface stain and tartar can noticeably brighten teeth by itself and gives a true baseline shade.",
+       "url": "https://www.nhs.uk/conditions/dental-treatments/"
+      },
+      {
+       "n": 3,
+       "chunk_id": "clear-aligners#who-it-suits",
+       "title": "Clear aligners",
+       "heading": "Who it suits",
+       "text": "Mild to moderate crowding, spacing and some bite issues in adults and teenagers who will wear the trays 20–22 hours a day. Severe rotations, large bite discrepancies, or skeletal jaw problems may need fixed braces or combined orthodontic-surgical care. Gum disease and decay must be treated before any tooth movement.",
+       "url": "https://aaoinfo.org/"
+      },
+      {
+       "n": 4,
+       "chunk_id": "braces#who-it-suits",
+       "title": "Fixed braces",
+       "heading": "Who it suits",
+       "text": "All degrees of crowding, spacing, rotations and bite problems, including complex cases that aligners handle poorly. They don't depend on the patient remembering to wear trays.",
+       "url": "https://www.nhs.uk/conditions/orthodontics/"
+      },
+      {
+       "n": 5,
+       "chunk_id": "dental-bonding#who-it-suits",
+       "title": "Composite bonding",
+       "heading": "Who it suits",
+       "text": "People with minor chips, small gaps between front teeth, or isolated discoloured areas who want a conservative, usually reversible option. Little or no enamel is removed. Large defects, heavy biting forces or tooth grinding may favour a crown or veneer instead.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 6,
+       "chunk_id": "porcelain-veneers#who-it-suits",
+       "title": "Porcelain veneers",
+       "heading": "Who it suits",
+       "text": "People with discolouration that whitening cannot fix, worn or chipped front teeth, or mildly uneven teeth who prefer not to have orthodontics. Veneers do not fix bite problems or significant crowding; aligners or braces may be recommended first. Heavy grinding is a relative contraindication.",
+       "url": "https://www.mouthhealthy.org/"
+      },
+      {
+       "n": 7,
+       "chunk_id": "crowding-and-spacing#options",
+       "title": "Crowding, spacing and bite problems",
+       "heading": "Options",
+       "text": "- **Clear aligners** or **fixed braces** move teeth into better positions and address the cause.\n- **Bonding** can close small gaps cosmetically without moving teeth.\n- **Veneers** can mask mild irregularity, but they don't correct the bite.\n- Significant skeletal problems may need orthodontics combined with jaw surgery (orthognathic surgery), planned with an orthodontist and maxillofacial surgeon.",
+       "url": "https://www.nhs.uk/conditions/orthodontics/"
+      },
+      {
+       "n": 8,
+       "chunk_id": "fillings-and-tooth-decay#risks-and-side-effects",
+       "title": "Tooth decay and fillings",
+       "heading": "Risks and side effects",
+       "text": "Short-term sensitivity. Deep decay may reach the nerve and need root canal treatment. Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers.",
+       "url": "https://www.nhs.uk/conditions/tooth-decay/"
+      },
+      {
+       "n": 9,
+       "chunk_id": "crowding-and-spacing#what-they-are",
+       "title": "Crowding, spacing and bite problems",
+       "heading": "What they are",
+       "text": "- **Crowding:** not enough room for teeth, so they overlap or twist. Crowded teeth are harder to clean and more prone to decay and gum disease.\n- **Spacing:** gaps between teeth (a gap between the upper front teeth is called a diastema), from small teeth, missing teeth or habits.\n- **Bite problems (malocclusion):** overbite, underbite, crossbite, open bite. Some are dental, some skeletal (jaw size or position).",
+       "url": "https://www.nhs.uk/conditions/orthodontics/"
+      },
+      {
+       "n": 10,
+       "chunk_id": "crowding-and-spacing#what-a-photo-can-and-can-t-tell",
+       "title": "Crowding, spacing and bite problems",
+       "heading": "What a photo can and can't tell",
+       "text": "A front smile photo can show visible crowding, gaps and some asymmetry. It cannot measure the bite, jaw relationships or root positions; those need a clinical exam, a 3D scan and often X-rays.",
+       "url": "https://www.nhs.uk/conditions/orthodontics/"
+      }
+     ],
+     "path": [
+      "gate",
+      "retrieve",
+      "draft",
+      "validate",
+      "estimate"
+     ],
+     "review_notes": null,
+     "edited": false,
+     "updated_at": "2026-01-01T00:00:00Z"
+    }
+   }
+  },
+  "urgent": {
+   "scan": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "created_at": "2026-01-01T00:00:00Z",
+    "clinic": "",
+    "findings": {
+     "image_quality": "good",
+     "quality_issues": [],
+     "teeth_visible": true,
+     "observations": [
+      {
+       "category": "visible_decay",
+       "location": "upper left lateral incisor and canine near the gum line",
+       "severity": "moderate",
+       "confidence": 0.78,
+       "evidence": "Two dark brown spots close to the gum.",
+       "teeth": [
+        22,
+        23
+       ]
+      },
+      {
+       "category": "gum_inflammation",
+       "location": "gums around the upper left front teeth",
+       "severity": "moderate",
+       "confidence": 0.72,
+       "evidence": "The gum is redder and fuller there than on the other side.",
+       "teeth": [
+        21,
+        22,
+        23
+       ]
+      },
+      {
+       "category": "plaque_or_calculus",
+       "location": "lower front teeth near the gum line",
+       "severity": "moderate",
+       "confidence": 0.7,
+       "evidence": "A yellowish film where the teeth meet the gum.",
+       "teeth": [
+        31,
+        32,
+        33,
+        41,
+        42,
+        43
+       ]
+      }
+     ],
+     "summary": "There are two dark spots near the gum on the upper left side, and the gum around them is redder than on the other side."
+    },
+    "scores": null,
+    "deductions": [],
+    "triage": {
+     "level": "see_dentist",
+     "reasons": [
+      "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+     ]
+    },
+    "preview_available": false,
+    "share_token": null,
+    "model_meta": {},
+    "plan": null
+   },
+   "plans": {
+    "demo-andheri": {
+     "id": "00000000-0000-0000-0000-000000000000",
+     "scan_id": "00000000-0000-0000-0000-000000000000",
+     "status": "escalated",
+     "draft": {
+      "steps": [
+       {
+        "code": "EXAM",
+        "quantity": 1,
+        "rationale": "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work.",
+        "citations": [
+         1
+        ]
+       }
+      ],
+      "alternatives": [],
+      "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+     },
+     "estimate": null,
+     "evidence": [
+      {
+       "n": 1,
+       "chunk_id": "prevention-and-aftercare#check-ups",
+       "title": "Everyday prevention and aftercare",
+       "heading": "Check-ups",
+       "text": "Visit a dentist at the interval they recommend, from every 3 months to every 2 years depending on your risk. Don't wait for the next visit if you have toothache, white, brown or black spots on a tooth, or gums that are painful, swollen or bleed when you brush.\n\nCheck-ups include a soft-tissue examination for early signs of mouth cancer. Go to a hospital's emergency department if swelling reaches your eye or neck, or makes it hard to breathe, swallow or speak.",
+       "url": "https://www.nhs.uk/live-well/healthy-teeth-and-gums/"
+      }
+     ],
+     "path": [
+      "gate",
+      "escalate"
+     ],
+     "review_notes": null,
+     "edited": false,
+     "updated_at": "2026-01-01T00:00:00Z"
+    },
+    "demo-bandra": {
+     "id": "00000000-0000-0000-0000-000000000000",
+     "scan_id": "00000000-0000-0000-0000-000000000000",
+     "status": "escalated",
+     "draft": {
+      "steps": [
+       {
+        "code": "EXAM",
+        "quantity": 1,
+        "rationale": "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work.",
+        "citations": [
+         1
+        ]
+       }
+      ],
+      "alternatives": [],
+      "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+     },
+     "estimate": null,
+     "evidence": [
+      {
+       "n": 1,
+       "chunk_id": "prevention-and-aftercare#check-ups",
+       "title": "Everyday prevention and aftercare",
+       "heading": "Check-ups",
+       "text": "Visit a dentist at the interval they recommend, from every 3 months to every 2 years depending on your risk. Don't wait for the next visit if you have toothache, white, brown or black spots on a tooth, or gums that are painful, swollen or bleed when you brush.\n\nCheck-ups include a soft-tissue examination for early signs of mouth cancer. Go to a hospital's emergency department if swelling reaches your eye or neck, or makes it hard to breathe, swallow or speak.",
+       "url": "https://www.nhs.uk/live-well/healthy-teeth-and-gums/"
+      }
+     ],
+     "path": [
+      "gate",
+      "escalate"
+     ],
+     "review_notes": null,
+     "edited": false,
+     "updated_at": "2026-01-01T00:00:00Z"
+    }
+   }
+  }
+ }
+}

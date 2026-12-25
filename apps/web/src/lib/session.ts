@@ -13,7 +13,7 @@ const CLINIC_KEY = "smileos.clinic";
 let memoryVisitor: string | null = null;
 const tokens = new Map<string, Promise<string>>();
 
-function randomId(): string {
+export function randomId(): string {
   // randomUUID only exists on https and localhost; the dev server is also opened over a LAN address.
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");

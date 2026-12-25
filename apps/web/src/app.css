@@ -79,6 +79,14 @@ html.dark:has(.app) {
   }
 }
 
+/* On every page of the online version: that it isn't real. */
+.made-up {
+  max-width: 46rem;
+  margin: 0 auto 1.4rem;
+  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+}
+
 /* ---- What's on the sheet ------------------------------------------------------------------------ */
 .verdict {
   font-size: clamp(2.5rem, min(3.4vw, 7.6vh), 3.9rem);

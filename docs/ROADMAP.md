@@ -15,7 +15,7 @@ mentions a price beside it, the months in between, or a score.
 
 - [x] **1. Everything so far, online.** The new landing page and app, on Vercel
 - [x] **2. Landing page fixes.** Bigger menu and logo, the hero text higher, two new lines
-- [ ] **3. Example mouths.** Photographed from the 3D jaw, so every page works online without a server
+- [x] **3. Example mouths.** Three made-up people with our own 3D teeth, so every page works online without a server
 - [ ] **4. Try-on from a photo.** Cleaned, whiter, straight and metal braces, each with its price
 - [ ] **5. A score out of 10.** For now and for after, with stricter rules
 - [x] **6. Six safety gaps closed.** See below

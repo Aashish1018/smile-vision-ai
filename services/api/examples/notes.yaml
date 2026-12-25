@@ -1,0 +1,146 @@
+# What we say about the example mouths, written by hand in the shape an AI answers in. Everything that follows from it
+# (triage, score, order, sources, prices) is worked out by the server's own code, in record.py.
+#
+# The mouths are made on a computer (apps/web/scripts/people), so what's wrong with each of them is known, not guessed.
+# `cites` names the article a step relies on, because the numbers are only given out when the library is searched.
+
+# What can be asked. The app suggests the first three that fit. Online, where no AI can read a question or write an answer,
+# these are all there is, each answered with a passage of our library, word for word. Only `serious` ones are offered when
+# a dentist comes first.
+questions:
+  - ask: How long does whitening last?
+    cites: teeth-whitening#timeline-and-results
+  - ask: Is bonding reversible?
+    cites: dental-bonding#who-it-suits
+  - ask: Do teeth move back after aligners?
+    cites: clear-aligners#timeline-and-results
+  - ask: Does whitening hurt?
+    cites: teeth-whitening#risks-and-side-effects
+  - ask: Can veneers come off again?
+    cites: porcelain-veneers#timeline-and-results
+  - ask: What can't a photo tell?
+    cites: crowding-and-spacing#what-a-photo-can-and-can-t-tell
+    serious: true
+  - ask: When can't it wait?
+    cites: prevention-and-aftercare#check-ups
+    serious: true
+  - ask: What if a sore doesn't heal?
+    cites: mouth-cancer-warning-signs#warning-signs-to-get-checked
+    serious: true
+
+mouths:
+  coffee:
+    findings:
+      image_quality: good
+      teeth_visible: true
+      observations:
+        - category: discoloration
+          location: upper front teeth
+          severity: moderate
+          confidence: 0.91
+          evidence: An even yellow tint, darker between the teeth and along the gum.
+        - category: chipped_or_worn
+          location: upper left central incisor
+          severity: mild
+          confidence: 0.84
+          evidence: A small corner is missing from the biting edge.
+        - category: plaque_or_calculus
+          location: lower front teeth near the gum line
+          severity: mild
+          confidence: 0.58
+          evidence: A pale, uneven film where the teeth meet the gum.
+      summary: >-
+        The teeth have an even yellow tint, a small corner is missing from one upper front tooth, and there's a light film
+        along the lower gum line.
+    plan:
+      steps:
+        - code: CLEAN
+          quantity: 1
+          rationale: Takes off the film and the surface stains first, so the real shade shows.
+          cites: professional-cleaning
+        - code: WHITEN_HOME
+          quantity: 1
+          rationale: Lightens the even yellow tint at home, with trays from the dentist.
+          cites: teeth-whitening
+        - code: BONDING
+          quantity: 1
+          rationale: Rebuilds the missing corner, matched to the new shade.
+          cites: dental-bonding
+      alternatives:
+        - code: WHITEN_OFFICE
+          quantity: 1
+          rationale: The same change in one or two visits.
+          cites: teeth-whitening
+        - code: VENEER
+          quantity: 1
+          rationale: Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.
+          cites: porcelain-veneers
+      patient_summary: >-
+        First a cleaning, so your real shade shows. Then whitening at home with trays from the dentist. Once the shade has
+        settled, a small repair brings the missing corner back.
+
+  gap:
+    findings:
+      image_quality: good
+      teeth_visible: true
+      observations:
+        - category: spacing
+          location: between the upper central incisors
+          severity: moderate
+          confidence: 0.93
+          evidence: A clear gap between the two upper front teeth.
+        - category: misalignment
+          location: upper lateral incisors
+          severity: moderate
+          confidence: 0.81
+          evidence: Both are turned, and one sits further back than its neighbours.
+        - category: crowding
+          location: lower front teeth
+          severity: marked
+          confidence: 0.87
+          evidence: The lower front teeth overlap and stand at different angles.
+      summary: >-
+        There's a gap between the two upper front teeth, the teeth beside them are turned, and the lower front teeth don't
+        have enough room.
+    plan:
+      steps:
+        - code: ALIGNERS
+          quantity: 1
+          rationale: Close the gap, turn the two side teeth, and make room for the lower ones.
+          cites: clear-aligners
+      alternatives:
+        - code: BRACES
+          quantity: 1
+          rationale: Do the same job, fixed to the teeth, and usually cost less.
+          cites: braces
+        - code: BONDING
+          quantity: 2
+          rationale: Closes the gap in one visit, but leaves the turned and crowded teeth as they are.
+          cites: dental-bonding
+      patient_summary: >-
+        Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your
+        teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back.
+
+  urgent:
+    findings:
+      image_quality: good
+      teeth_visible: true
+      observations:
+        - category: visible_decay
+          location: upper left lateral incisor and canine near the gum line
+          severity: moderate
+          confidence: 0.78
+          evidence: Two dark brown spots close to the gum.
+        - category: gum_inflammation
+          location: gums around the upper left front teeth
+          severity: moderate
+          confidence: 0.72
+          evidence: The gum is redder and fuller there than on the other side.
+        - category: plaque_or_calculus
+          location: lower front teeth near the gum line
+          severity: moderate
+          confidence: 0.7
+          evidence: A yellowish film where the teeth meet the gum.
+      summary: >-
+        There are two dark spots near the gum on the upper left side, and the gum around them is redder than on the other
+        side.

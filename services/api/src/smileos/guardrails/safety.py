@@ -26,7 +26,7 @@ _CONDITIONS = (
     r"|periodontitis|gingivitis|abscess|caries|cavit(?:y|ies)|infection"
 )
 # Hedged phrasings ("whether this is an infection", "if it's an abscess") are not claims.
-_DEFINITIVE = re.compile(
+DIAGNOSTIC_CLAIM = re.compile(
     rf"\b(?<!whether\s)(?<!if\s)(?:you\s+(?:have|definitely\s+have|are\s+suffering\s+from)|this\s+is|diagnosed\s+with|"
     rf"confirms?|it'?s)\s+(?:clearly\s+)?(?:an?\s+)?(?P<cond>{_CONDITIONS})\b",
     re.IGNORECASE,
@@ -34,7 +34,7 @@ _DEFINITIVE = re.compile(
 
 
 def find_diagnostic_claims(text: str) -> list[str]:
-    return [m.group(0) for m in _DEFINITIVE.finditer(text)]
+    return [m.group(0) for m in DIAGNOSTIC_CLAIM.finditer(text)]
 
 
 def enforce_screening_language(text: str) -> tuple[str, bool]:
@@ -46,7 +46,7 @@ def enforce_screening_language(text: str) -> tuple[str, bool]:
         modified = True
         return f"there may be signs worth checking for {m.group('cond')}"
 
-    out = _DEFINITIVE.sub(_soften, text)
+    out = DIAGNOSTIC_CLAIM.sub(_soften, text)
     if modified and ESCALATION_NOTICE not in out:
         out = f"{out.rstrip()}\n\n{ESCALATION_NOTICE}"
     return out, modified

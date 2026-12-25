@@ -6,12 +6,12 @@ import { PageError } from "@/components/PageError";
 import { toNotes } from "@/components/scan/notes";
 import { Changes } from "@/components/scans/Changes";
 import { ScanCard } from "@/components/scans/ScanCard";
-import { scored, summary } from "@/components/scans/trend";
+import { comparable, summary } from "@/components/scans/trend";
 import { Part } from "@/components/shell/Part";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MOST_COLUMNS } from "@/jaw/three/chart";
-import { api, type Scan } from "@/lib/api";
+import { api, EXAMPLE, type Scan } from "@/lib/api";
 import { formatDay, SCORE_PARTS } from "@/lib/labels";
 import { isTall } from "@/lib/screen";
 import { clearStage, setStage } from "@/stage/store";
@@ -35,9 +35,9 @@ function NoScans() {
   return (
     <div className="steady">
       <Gummy as="h1" lines={["No scans yet"]} className="verdict" />
-      <p className="part-lead">One photo starts it, and it takes about a minute</p>
+      <p className="part-lead">{EXAMPLE ? "Borrow a smile and see what happens to it" : "One photo starts it, and it takes about a minute"}</p>
       <Button asChild size="lg" className="mt-8">
-        <Link to="/app/scan">Take the first photo</Link>
+        <Link to="/app/scan">{EXAMPLE ? "Pick a smile" : "Take the first photo"}</Link>
       </Button>
     </div>
   );
@@ -47,7 +47,7 @@ function Scans({ scans }: { scans: Scan[] }) {
   const clinics = useQuery({ queryKey: ["clinics"], queryFn: api.clinics, staleTime: Infinity });
   const [all, setAll] = useState(false);
   const { lines, lead } = summary(scans);
-  const withScores = useMemo(() => scored(scans), [scans]);
+  const withScores = useMemo(() => comparable(scans), [scans]);
   const [now, before] = withScores;
   const serious = scans[0].triage.level === "see_dentist";
 
