@@ -6,6 +6,10 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { live, useStage } from "@/stage/store";
 import NewScanPage from "./NewScanPage";
 
+/** jsdom can't draw, so a real browser checks the drawing itself (e2e/camera.spec.ts). */
+const { redraw } = vi.hoisted(() => ({ redraw: vi.fn() }));
+vi.mock("@/lib/photo", () => ({ redraw }));
+
 const photo = new File(["x"], "smile.jpg", { type: "image/jpeg" });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -16,6 +20,7 @@ let answer: () => Promise<Response>;
 
 beforeEach(() => {
   sent = signal = undefined;
+  redraw.mockReset().mockImplementation(async (file: File) => new File([file], "redrawn.jpg", { type: "image/jpeg" }));
   vi.stubGlobal("scrollTo", () => {});
   URL.createObjectURL = () => "blob:smile";
   URL.revokeObjectURL = () => {};
@@ -61,7 +66,7 @@ describe("NewScanPage", () => {
     await userEvent.click(screen.getByRole("radio", { name: /Clinic B/ }));
     await send();
     expect(sent!.get("clinic")).toBe("b");
-    expect((sent!.get("image") as File).name).toBe("smile.jpg");
+    expect((sent!.get("image") as File).name).toBe("redrawn.jpg"); // never the file as the camera wrote it
     expect(useStage.getState().act).toBe("blow");
     expect(live.photo).toBe("blob:smile");
 
@@ -76,6 +81,15 @@ describe("NewScanPage", () => {
     expect(await screen.findByText("The result", {}, { timeout: 2000 })).toBeInTheDocument();
     expect(live.gum).toBe(0);
     expect(useStage.getState().act).toBe("hello");
+  });
+
+  it("asks for another photo when one doesn't open", async () => {
+    redraw.mockRejectedValue(new DOMException("The source image could not be decoded.", "InvalidStateError"));
+    await open();
+    await userEvent.upload(screen.getByTestId("file-input"), photo);
+    expect(screen.queryByRole("img", { name: "The photo you chose" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Screen my photo" })).toBeDisabled();
+    expect(sent).toBeUndefined();
   });
 
   it("keeps the photo when the screening fails", async () => {

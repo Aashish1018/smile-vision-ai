@@ -10,6 +10,7 @@ import { PageError } from "@/components/PageError";
 import { Button } from "@/components/ui/button";
 import { api, ApiError, streamPost, type Clinic, type Scan } from "@/lib/api";
 import { formatMoney } from "@/lib/labels";
+import { redraw } from "@/lib/photo";
 import { advice, checkPhoto } from "@/lib/photoCheck";
 import { clearStage, live, scene, setStage } from "@/stage/store";
 import "@/components/capture/capture.css";
@@ -84,13 +85,18 @@ export default function NewScanPage() {
     };
   }, [photo]);
 
-  const take = (file: File | undefined) => {
+  const take = async (file: File | undefined) => {
     setCamera(false);
     if (!file) return;
     if (!ACCEPTED.includes(file.type)) return toast.error("Please choose a JPEG, PNG or WebP photo");
     if (file.size > MAX_BYTES) return toast.error("Photos must be under 10 MB");
     setFailed(null);
-    setPhoto({ file, url: URL.createObjectURL(file) });
+    try {
+      const clean = await redraw(file);
+      setPhoto({ file: clean, url: URL.createObjectURL(clean) });
+    } catch {
+      toast.error("That photo doesn't open, so please try another one");
+    }
   };
 
   const submit = async () => {
@@ -164,7 +170,7 @@ export default function NewScanPage() {
           Screen my photo
         </Button>
         <p className="max-w-[40ch] text-sm text-muted-foreground">
-          Nothing is sent until you press this, and location data comes off first
+          Nothing is sent until you press this, and location data never leaves your device
           <span className="mt-1 block">A screening, not a diagnosis</span>
         </p>
       </div>

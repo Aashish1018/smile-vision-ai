@@ -31,7 +31,7 @@ When two designs both work, take the one that:
 | Every string a person typed passes `guardrails/pii.py` before a model reads it, chat history included. | Now |
 | Never state that someone *has* a condition. Say what was noticed and who should look. | Now |
 | Never invent. An unknown price, tooth or date is shown as unknown, not dropped or guessed. If something isn't real yet, the page says so. | Now |
-| Photos are private, re-encoded to strip EXIF, and served only through authorised routes. | Now |
+| Photos are private, redrawn on the phone and re-encoded on the server to lose EXIF, and served only through authorised routes. | Now |
 | A look changes only what its treatment can change. Cleaning doesn't straighten, braces don't whiten. | Step 4 |
 | A try-on happens on the phone. The photo isn't uploaded for it. | Step 4 |
 | Every picture of a future smile says that it's an example, not a prediction. | Now |
@@ -117,7 +117,7 @@ cd apps/web && pnpm test:e2e
 ## Left over from the rebuild
 
 1. **Sign-in, before real photos go online.** The API refuses to start in production without it.
-2. **Docs.** `apps/web/src/stage/` has no page in `docs/` yet, and the README shows none of the new app screens.
+2. **Docs.** `apps/web/src/stage/` has no page in `docs/` yet.
 3. **The browser tests' photo.** `apps/web/e2e/fixtures/smile.jpg` has no source or licence noted, so replace it with a
    picture of the 3D jaw (step 3). `apps/web/src/assets/ref-front.jpg` is the same photo and unused.
 4. **Prompts, with a real model.** See the end of `docs/ROADMAP.md`.

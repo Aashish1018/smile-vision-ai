@@ -10,6 +10,10 @@ preview, and a LangGraph agent drafts a **cited, costed care plan that waits for
 approval**. Patients can ask follow-up questions answered by hybrid RAG over a curated, sourced
 knowledge base.
 
+<p align="center">
+  <img src="docs/media/app.webp" width="840" alt="Two app screens. Left: notes from a photo, numbered on a map of the mouth. Right: the 3D jaw being cleaned, next to a list of treatments with prices.">
+</p>
+
 Built local-first: everything runs on your machine with Ollama, with no API keys and no GPU required for
 the stub-backed demo.
 
@@ -110,10 +114,10 @@ stateDiagram-v2
 - **MCP server.** The clinic tools (`search_knowledge`, `estimate_cost`, `pending_reviews`,
   `list_treatments`) are exposed to any MCP client, such as Claude Desktop or IDE agents, through the same
   service layer as the REST API. They read and never approve: only a signed-in dentist reviews a plan.
-- **Privacy by default.** Photos are re-encoded (EXIF/GPS stripped), stored privately, and served only to
-  their owner or their clinic. PII is redacted before any model call. Share links are opt-in, need explicit
+- **Privacy by default.** The browser redraws a photo before sending it, so its location never leaves the phone. The
+  server re-encodes it again, stores it privately, and serves it only to its owner or their clinic. PII is redacted before any model call. Share links are opt-in, need explicit
   consent, expose only images and scores, and can be revoked.
-- **Production hygiene.** Strict typing (pyright, TS `strict`), 126 backend tests at 93% coverage and 120 for the web
+- **Production hygiene.** Strict typing (pyright, TS `strict`), 126 backend tests at 93% coverage and 121 for the web
   app, Playwright tests of the landing page and the full patient-to-dentist journey, Alembic migrations, multi-stage
   non-root images with baked-in model weights, SBOM and provenance attestations, CodeQL and Dependabot.
 
