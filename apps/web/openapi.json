@@ -128,7 +128,7 @@
      "clinic"
     ],
     "summary": "Treatments",
-    "description": "The whole catalog, with one clinic's own prices when you name it.",
+    "description": "The whole catalog, gentlest first, with one clinic's own prices when you name it.",
     "operationId": "treatments_api_treatments_get",
     "parameters": [
      {

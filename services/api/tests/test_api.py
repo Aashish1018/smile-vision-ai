@@ -231,6 +231,13 @@ async def test_treatments_come_with_the_clinics_own_prices(client):
     assert (await client.get("/api/treatments", params={"clinic": "nowhere"})).status_code == 404
 
 
+async def test_treatments_are_listed_gentlest_first(client):
+    codes = [t["code"] for t in (await client.get("/api/treatments")).json()]
+    assert codes[0] == "EXAM" and codes[-1] == "IMPLANT"
+    for gentler, harsher in [("CLEAN", "SRP"), ("WHITEN_HOME", "BONDING"), ("BONDING", "VENEER"), ("FILLING", "CROWN")]:
+        assert codes.index(gentler) < codes.index(harsher)
+
+
 async def test_every_treatment_has_an_article_with_sources(client):
     articles = {a["slug"]: a for a in (await client.get("/api/knowledge/articles")).json()}
     assert len(articles) == 15

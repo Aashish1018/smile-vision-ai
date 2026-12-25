@@ -7,6 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Response
 from sqlalchemy import text
 
+from smileos.agents.care_plan import gentlest_first
 from smileos.api.deps import ContainerDep, PrincipalDep
 from smileos.api.schemas import ClinicOut, DevLoginIn, MeOut, SharedScanOut, TokenOut, TreatmentOut
 from smileos.core.errors import BadRequest, Forbidden, NotFound
@@ -39,13 +40,13 @@ async def clinics(c: ContainerDep) -> list[ClinicOut]:
 
 @router.get("/api/treatments", response_model=list[TreatmentOut], tags=["clinic"])
 async def treatments(c: ContainerDep, response: Response, clinic: str | None = None) -> list[TreatmentOut]:
-    """The whole catalog, with one clinic's own prices when you name it."""
+    """The whole catalog, gentlest first, with one clinic's own prices when you name it."""
     if clinic and clinic not in c.catalog.clinics:
         raise NotFound()
     prices = c.catalog.clinics[clinic].prices if clinic else {}
     response.headers["Cache-Control"] = "public, max-age=3600"
     out = []
-    for t in c.catalog.treatments.values():
+    for t in gentlest_first(c.catalog):
         low, high = prices.get(t.code, (None, None))
         out.append(TreatmentOut(**t.model_dump(exclude={"kb"}), article=t.kb, low=low, high=high))
     return out

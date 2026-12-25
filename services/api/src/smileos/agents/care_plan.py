@@ -23,7 +23,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from pydantic import BaseModel, Field
 
-from smileos.agents.catalog import Catalog
+from smileos.agents.catalog import Catalog, Treatment
 from smileos.guardrails.safety import enforce_screening_language
 from smileos.llm.client import ChatModel
 from smileos.rag.retriever import HybridRetriever
@@ -96,6 +96,12 @@ option that addresses the observation; put more invasive options under alternati
 two treatments that solve the same problem in steps.
 Never diagnose. The patient_summary must say the plan is a draft pending the dentist's review.
 """
+
+
+def gentlest_first(catalog: Catalog) -> list[Treatment]:
+    """The whole catalog the way a plan weighs it: checks and disease control, then least to most invasive."""
+    rank = {code: i for i, code in enumerate(INVASIVENESS)}
+    return sorted(catalog.treatments.values(), key=lambda t: (rank.get(t.code, -1), PHASE.get(t.code, 9)))
 
 
 def _observed(findings: Findings) -> set[Category]:

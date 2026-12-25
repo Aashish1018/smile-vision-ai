@@ -67,7 +67,7 @@ export interface paths {
         };
         /**
          * Treatments
-         * @description The whole catalog, with one clinic's own prices when you name it.
+         * @description The whole catalog, gentlest first, with one clinic's own prices when you name it.
          */
         get: operations["treatments_api_treatments_get"];
         put?: never;
