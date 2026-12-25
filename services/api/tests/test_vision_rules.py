@@ -47,11 +47,20 @@ def test_poor_photo_is_not_scored(findings_factory):
     assert triage(findings_factory(quality="poor")).level == TriageLevel.RETAKE
 
 
-@pytest.mark.parametrize("category", ["soft_tissue_lesion", "visible_decay", "gum_inflammation"])
+@pytest.mark.parametrize("category", ["soft_tissue_lesion", "visible_decay"])
 def test_only_an_extreme_case_comes_before_everything_else(findings_factory, category):
     assert triage(findings_factory((category, "marked", 0.8))).level == TriageLevel.SEE_DENTIST
     for severity, confidence in (("marked", 0.6), ("moderate", 0.95), ("mild", 0.95)):
         assert triage(findings_factory((category, severity, confidence))).level == TriageLevel.ROUTINE
+
+
+def test_swollen_gums_are_said_first_but_hide_nothing(findings_factory):
+    """A good model called the pink gums of somebody who doesn't exist "marked", and was 0.9 sure."""
+    findings = findings_factory(("gum_inflammation", "marked", 0.9), ("spacing", "moderate", 0.9))
+    result = triage(findings)
+    assert result.level == TriageLevel.ROUTINE and score_findings(findings)
+    assert "before anything cosmetic" in result.reasons[0] and findings.observations[0].location in result.reasons[0]
+    assert not triage(findings_factory(("gum_inflammation", "moderate", 0.9))).reasons
 
 
 def test_a_spot_that_a_small_model_made_up_hides_nothing(findings_factory):

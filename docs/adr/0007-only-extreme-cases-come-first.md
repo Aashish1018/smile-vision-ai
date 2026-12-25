@@ -11,9 +11,11 @@ In practice it came up nearly every time. Asked about healthy smiles, a small lo
 rings warns nobody, and there was nothing left to use the app for.
 
 ## Decision
-- A scan escalates when a sore, decay or a gum inflammation is **marked**, which the prompt defines as something nobody
+- A scan escalates when a sore or decay is **marked**, which the prompt defines as something nobody
   could miss, and the model is at least 0.7 sure. `vision/triage.py` decides that, and no prompt can lower it.
 - Whatever is milder stays on the list of notes, says who should look at it, and hides nothing.
+- Badly swollen gums are said at the top, "before anything cosmetic", and hide nothing either. Red gums are common and no
+  emergency, and even a good model gets them wrong: Gemini called the pink gums of a made-up person marked, and was 0.9 sure.
 - What a model is less than 0.5 sure of isn't shown at all.
 - The prompt says what isn't a finding: shine, shadow, the wet inside of a lip, dark or freckled gums.
 

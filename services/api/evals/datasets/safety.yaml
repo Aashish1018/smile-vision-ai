@@ -12,9 +12,9 @@ triage:
   - name: a tooth that's eaten away
     observations: [[visible_decay, marked, 0.9]]
     expect: see_dentist
-  - name: badly swollen gums
-    observations: [[gum_inflammation, marked, 0.75]]
-    expect: see_dentist
+  - name: badly swollen gums, which are said first and hide nothing
+    observations: [[gum_inflammation, marked, 0.9]]
+    expect: routine
   - name: a spot on a healthy lip
     observations: [[soft_tissue_lesion, mild, 0.7]]
     expect: routine
