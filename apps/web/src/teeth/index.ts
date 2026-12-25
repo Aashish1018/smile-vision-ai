@@ -4,6 +4,7 @@ import { findTeeth, nothingBetween } from "./find";
 import type { Point } from "./outline";
 import { measure } from "./ruler";
 
+export { findTeeth } from "./find";
 export { getReady } from "./finder";
 
 /** No outline needs more points than this to look right. */
