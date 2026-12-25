@@ -22,6 +22,7 @@ from smileos.core.security import TokenVerifier
 from smileos.db.session import DbUsageRecorder, make_engine, make_sessionmaker
 from smileos.llm.client import ChatModel, OpenAICompatChatModel
 from smileos.llm.providers import AIs, Choice
+from smileos.painting.painter import GeminiPainter, Painter
 from smileos.rag.documents import Document, chunk_document, load_documents
 from smileos.rag.models import Embedder, FastEmbedEmbedder, FastEmbedReranker, Reranker
 from smileos.rag.retriever import HybridRetriever
@@ -44,6 +45,7 @@ class Container:
     objects: ObjectStore
     verifier: TokenVerifier
     care_plan_graph: Any
+    painter: Painter
     choice: Choice | None = None
 
     @classmethod
@@ -54,6 +56,7 @@ class Container:
         *,
         llm: ChatModel | None = None,
         http: httpx2.AsyncClient | None = None,
+        painter: Painter | None = None,
         embedder: Embedder | None = None,
         reranker: Reranker | Literal["default"] | None = "default",
     ) -> AsyncIterator[Container]:
@@ -90,6 +93,7 @@ class Container:
                     objects=LocalObjectStore(settings.data_dir / "objects"),
                     verifier=TokenVerifier(settings),
                     care_plan_graph=graph,
+                    painter=painter or GeminiPainter(http),
                 )
             finally:
                 await http.aclose()

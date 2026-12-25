@@ -1062,6 +1062,94 @@
     }
    }
   },
+  "/api/paint": {
+   "post": {
+    "tags": [
+     "try-on"
+    ],
+    "summary": "Paint a look on the teeth in a photo, through Google and with the person's own key",
+    "description": "Returns only the painted teeth: a picture of the photo's shape that is see-through everywhere else. Nothing is kept. It is an example and not a prediction, and whoever shows it has to say so.",
+    "operationId": "paint_api_paint_post",
+    "parameters": [
+     {
+      "name": "X-AI-Provider",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Provider"
+      }
+     },
+     {
+      "name": "X-AI-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Key"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_paint_api_paint_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "image/webp": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/clinic/reviews": {
    "get": {
     "tags": [
@@ -1550,6 +1638,31 @@
      "clinic"
     ],
     "title": "Body_create_scan_api_scans_post"
+   },
+   "Body_paint_api_paint_post": {
+    "properties": {
+     "photo": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Photo"
+     },
+     "look": {
+      "$ref": "#/components/schemas/Look"
+     },
+     "teeth": {
+      "type": "string",
+      "maxLength": 60000,
+      "title": "Teeth",
+      "description": "The outline of every tooth, as a JSON list of `Outline`."
+     }
+    },
+    "type": "object",
+    "required": [
+     "photo",
+     "look",
+     "teeth"
+    ],
+    "title": "Body_paint_api_paint_post"
    },
    "Category": {
     "type": "string",
@@ -2165,6 +2278,17 @@
      "last"
     ],
     "title": "LLMOperationStats"
+   },
+   "Look": {
+    "type": "string",
+    "enum": [
+     "cleaned",
+     "straight",
+     "closed",
+     "veneers",
+     "whiter"
+    ],
+    "title": "Look"
    },
    "LookIn": {
     "properties": {

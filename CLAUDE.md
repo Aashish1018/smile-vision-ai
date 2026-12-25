@@ -37,7 +37,9 @@ When two designs both work, take the one that:
 | Photos are private, redrawn on the phone and re-encoded on the server to lose EXIF, and served only through authorised routes. | Now |
 | A key that somebody brings for their own AI stays in their browser. The server uses it for one request and never stores, logs or repeats it. | Now |
 | A look changes only what its treatment can change. Cleaning doesn't straighten, braces don't whiten. | Now |
-| A try-on happens on the phone. The photo isn't uploaded for it. | Now |
+| A photo stays on the phone for a try-on, unless its owner presses the button that sends it. That button says where it goes and what it costs, and it takes their own key (ADR 10). | Now |
+| What costs somebody money happens once per press. Nothing tries again by itself, and nobody pays twice for the same picture. | Now |
+| A model that paints changes only the teeth that a treatment is for. `painting/canvas.py` checks it, and takes the rest from the photo. | Now |
 | Every picture of a future smile says that it's an example, not a prediction. | Now |
 | A treatment that can't be undone says so wherever it's offered. | Step 7 |
 | Clinics never pay for a patient and are never ranked by what they pay. | Step 18 |
@@ -69,6 +71,7 @@ services/api/             FastAPI, Python 3.12 (uv)
     container.py          the only place dependencies are wired
     services/             use cases. REST routes and MCP both call these, never each other
     vision/ imaging/      photo to findings, scoring, triage; whitening mask
+    painting/             a look that a model paints: our words for it, and the checks on what comes back (ADR 10)
     agents/               care-plan graph and treatment catalogue
     rag/                  hybrid retrieval and cited answers
     guardrails/ llm/      wording, privacy and injection filters; model client with fallback, the AIs that people can pick
@@ -126,7 +129,8 @@ cd apps/web && pnpm test:e2e
   every request from recordings. Whatever a page says about AI, sending or saving has to be true there as well. A new
   endpoint, or a new rule for a dentist's changes, goes in there too.
 - **There is no sign-in, on purpose.** `apps/web/src/lib/session.ts` gives each browser its own id. Anyone can open the
-  clinic side, so the online version has no server. Your own photo works there only for the try-on, which sends it nowhere.
+  clinic side, so the online version has no server. Your own photo works there only for the try-on, which sends it nowhere:
+  painted looks need the server, so they aren't offered there.
 - A decision that is hard to reverse gets an ADR. If it overturns an old one, mark the old one superseded.
 - Never commit a real person's mouth. Fixtures are synthetic or licensed, with the licence noted. Need a photo? Make a
   person up with `apps/web/scripts/people`.

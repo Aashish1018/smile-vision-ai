@@ -1,6 +1,6 @@
 # 6. A try-on changes your own teeth, and nothing is generated
 
-**Status:** accepted
+**Status:** accepted. A painted look is the one exception, for whoever presses for it ([ADR 10](0010-a-model-paints-only-when-you-press.md))
 
 ## Context
 People should see a treatment on their own photo, whatever their camera and light are like. There are two ways to make that

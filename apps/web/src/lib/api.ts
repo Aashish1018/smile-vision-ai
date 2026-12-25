@@ -23,6 +23,7 @@ export type Evidence = Schemas["Evidence"];
 export type Treatment = Schemas["TreatmentOut"];
 export type Article = Schemas["ArticleOut"];
 export type SeeingModel = Schemas["SeeingModel"];
+export type PaintedLook = Schemas["Look"];
 
 /**
  * Where the API is. "/" is the page's own address, which works on this computer and on a phone alike: whoever serves the page
@@ -132,6 +133,16 @@ export const api = {
   review: (planId: string, answer: { action: "approve" | "reject"; notes: string | null; draft?: PlanDraft }) =>
     request<Plan>(`/api/clinic/plans/${planId}/review`, { method: "POST", json: answer }),
   metrics: () => request<Metrics>("/api/clinic/metrics"),
+  /** The teeth in this look, see-through all around. It costs money, so nothing here may ever ask twice by itself. */
+  paint: async (photo: Blob, teeth: Measured["teeth"], look: PaintedLook, ai: Record<string, string>): Promise<Blob> => {
+    const body = new FormData();
+    body.set("photo", photo, "mouth.jpg");
+    body.set("teeth", JSON.stringify(teeth));
+    body.set("look", look);
+    const res = await sendWithSession("/api/paint", { method: "POST", body, headers: ai });
+    if (!res.ok) throw await toError(res);
+    return res.blob();
+  },
   shared: (token: string) => request<SharedScan>(`/api/public/share/${token}`, { auth: false }),
 };
 

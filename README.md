@@ -67,13 +67,14 @@ your computer to screen your own photo with a real model.
 flowchart LR
   subgraph Web["apps/web · React + TS"]
     P[Patient app] --- D[Dentist console]
-    P --- T[Try-on<br/>stays on the device]
+    P --- T[Try-on<br/>on the device]
   end
   subgraph API["services/api · FastAPI"]
     R[REST + SSE] --> S[services]
     M[MCP server] --> S
     S --> V[Vision screening<br/>structured output]
     S --> I[Teeth-mask<br/>whitening]
+    S --> B[Painted looks<br/>only if pressed]
     S --> G[LangGraph<br/>care-plan agent]
     S --> Q[Grounded chat]
     G --> H[Hybrid retriever]
@@ -82,6 +83,7 @@ flowchart LR
     GR[Guardrails<br/>PII · diagnosis · injection] -.-> Q & G & V
   end
   L --> O[(Ollama / any<br/>OpenAI-compatible API)]
+  B -- your own key --> N[(Google Gemini)]
   H --> PG[(Postgres 17<br/>pgvector HNSW + FTS)]
   G --> CK[(LangGraph checkpoints)]
   API --> OT[OpenTelemetry → Jaeger / Langfuse]
@@ -112,11 +114,15 @@ stateDiagram-v2
   flattens into a map of the mouth, lets you fly inside and turns into an X-ray, all tied to the scroll position.
   The words show after about 230 KB, a frame costs at most 8.6 ms on integrated laptop graphics, and machines without
   a graphics card get still pictures ([how it works](docs/landing-page.md)).
-- **A try-on that never uploads your photo.** Take a picture, even in a dim room, and scroll from today to ideal: your own
+- **A try-on that keeps your photo on your phone.** Take a picture, even in a dim room, and scroll from today to ideal: your own
   teeth, cleaned, then in line, then whiter, each with its price. The phone finds the face with MediaPipe, our code finds
   the lines between the teeth and moves each one as a stiff piece. Nothing is generated, so "braces don't whiten" and
   "nothing outside the lips changes" are [tests](apps/web/src/tryon/simulate.test.ts), not promises
   ([why](docs/adr/0006-a-try-on-changes-your-own-teeth.md)).
+- **A look painted by AI, only if you press for it.** Google's Gemini repaints the teeth: cleaned, straight, a gap closed,
+  veneers or whiter. The button says that the photo goes to Google and what it costs (about ₹4, with your own key), and a
+  picture that's paid for stays in your browser. Our code decides which teeth may change, refuses a picture in which
+  anything else did, and takes the colour back to what the treatment can do ([why](docs/adr/0010-a-model-paints-only-when-you-press.md)).
 - **Crooked teeth, measured in millimetres.** A small network in the browser outlines every tooth in the photo, and our code
   lays a regular 3D jaw over them and measures who's out of line. The photo shows the outlines before anything is sent, the
   server gets numbers and finds the words ([why](docs/adr/0008-the-phone-measures-the-teeth.md)).
@@ -145,8 +151,8 @@ stateDiagram-v2
 - **Your own AI, if you like.** Google, OpenAI, Anthropic or OpenRouter instead of the model on your computer. The page says
   roughly what a photo costs and who gets it before you send it. Your key stays in your browser: the server uses it for one
   request and never stores or logs it, and a test looks for it in the database, the logs, the traces and the errors.
-- **Production hygiene.** Strict typing (pyright, TS `strict`), 365 backend tests at 95% coverage and 233 for the web
-  app, Playwright tests of the landing page, the full patient-to-dentist journey, the try-on and the online version, Alembic
+- **Production hygiene.** Strict typing (pyright, TS `strict`), over 400 backend tests at 95% coverage and 250 for the
+  web app, Playwright tests of the landing page, the full patient-to-dentist journey, the try-on and the online version, Alembic
   migrations, multi-stage non-root images with baked-in model weights, SBOM and provenance attestations, CodeQL and
   Dependabot.
 
@@ -228,9 +234,10 @@ apps/web/              React 19 · Vite · TypeScript (strict) · TanStack Query
   src/stage/           the jaw on every app screen: map, close-ups, score chart
   src/teeth/           finds every tooth in a photo and measures how straight they stand, on the device
   src/tryon/           the try-on: finds a face and changes its own teeth, on the device
+  src/components/paint the painted looks: what's sent, and the pictures that this browser keeps
   src/example/         the online version: borrowed smiles, recorded answers, and what stands in for the server
 services/api/          FastAPI · Python 3.12 · uv · Pydantic v2 · SQLAlchemy 2 · Alembic
-  src/smileos/         api · services · vision · imaging · rag · agents · guardrails · llm · mcp
+  src/smileos/         api · services · vision · imaging · painting · rag · agents · guardrails · llm · mcp
   knowledge/           15 sourced patient-education articles + treatment catalog & clinic price sheets
   evals/               datasets, thresholds, runner
   examples/            records the answers for the online version
@@ -241,7 +248,7 @@ docs/                  ROADMAP.md (where this is going) · landing-page.md · ad
 
 ## Known limitations
 
-- **There are no accounts, so don't host the server with real photos.** (The try-on is fine, it sends nothing.) Each browser gets its own patient id, but anyone who
+- **There are no accounts, so don't host the server with real photos.** (The try-on is fine: it sends nothing, unless you press for a painted look, and that isn't stored.) Each browser gets its own patient id, but anyone who
   opens the clinic side sees every scan sent to that demo clinic. The API refuses to start in production mode while
   this is on (`ALLOW_DEV_LOGIN`). It already verifies tokens from an outside sign-in provider, so adding accounts is
   mostly work on the web side.
@@ -255,6 +262,8 @@ docs/                  ROADMAP.md (where this is going) · landing-page.md · ad
 - **The try-on has only been measured on people we made up:** three of them, in good light and in 24 kinds of bad photos. It
   needs a face from the front with teeth showing. The lower teeth stay as they are, and it can't mend a chip or fill a
   gap where a tooth is missing. Where it can't tell the teeth apart, it says so and moves nothing.
+- **Painted looks have hardly been tried for real.** Three pictures of people we made up: a cleaning, veneers and a closed gap.
+  Straight and whiter have only been tested with a stand-in. The model guesses whatever the photo doesn't show.
 - **How straight teeth are is measured in one photo from the front.** On 87 clinic photos that we sorted by eye, it flags 14 of 16
   clearly crooked mouths, 7 of 26 slightly crooked ones and 7 of 45 straight ones. It can't see how the jaws bite.
 - **Findings are only as good as the vision model.** Small local models miss subtle issues; that's why

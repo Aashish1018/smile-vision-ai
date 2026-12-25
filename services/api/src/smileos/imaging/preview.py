@@ -94,7 +94,7 @@ def _wider(mask: np.ndarray, by: int = 1) -> np.ndarray:
     return np.asarray(ndimage.binary_dilation(mask, iterations=by), dtype=bool)
 
 
-def _daylight(rgb: np.ndarray) -> np.ndarray:
+def daylight(rgb: np.ndarray) -> np.ndarray:
     """What it takes to see a photo as if it had been taken in good, neutral light. What shines most counts as white,
     within reason: a bulb is warm and a room is dim, but a photo without anything white in it stays as it is."""
     white = np.maximum(np.percentile(_srgb_to_linear(rgb / 255.0), 99, axis=(0, 1)), 0.001)
@@ -149,7 +149,7 @@ def tooth_mask(rgb: np.ndarray) -> np.ndarray:
     mask = np.zeros(rgb.shape[:2], dtype=bool)
     step = max(1, round(min(mask.shape) / FIND_AT))
     small = rgb[::step, ::step]
-    gain = _daylight(small)
+    gain = daylight(small)
     opening = _opening(rgb_to_lab(small, gain))
     if opening is None:
         return mask

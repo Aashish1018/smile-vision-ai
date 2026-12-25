@@ -54,11 +54,11 @@ _SAYS_HERE = {
 class YourAIFailed(ModelUnavailable):
     """The AI that somebody picked can't be used as it is. They picked it, so they get to know why."""
 
-    def __init__(self, fault: Fault, who: str) -> None:
+    def __init__(self, fault: Fault, who: str, says: str | None = None) -> None:
         self.fault = fault
         self.code = f"ai_{fault}"
         self.status_code = _STATUS.get(fault, 503)
-        says = (who == LOCAL_NAME and _SAYS_HERE.get(fault)) or _SAYS[fault].format(who=who)
+        says = says or (who == LOCAL_NAME and _SAYS_HERE.get(fault)) or _SAYS[fault].format(who=who)
         super().__init__(says, detail=f"{who}: {fault}")
 
 

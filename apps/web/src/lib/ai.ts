@@ -102,7 +102,8 @@ function subscribe(tell: () => void) {
   };
 }
 
-export function useAiChoice(): AiChoice {
+/** What's picked now, or what was picked last at one company. Its key stays when somebody goes back to this computer. */
+export function useAiChoice(provider?: AiProvider): AiChoice {
   const text = useSyncExternalStore(subscribe, raw);
-  return useMemo(() => pickOf(read(text)), [text]);
+  return useMemo(() => pickOf(read(text), provider), [text, provider]);
 }

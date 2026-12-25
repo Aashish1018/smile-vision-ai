@@ -276,6 +276,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/paint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paint a look on the teeth in a photo, through Google and with the person's own key
+         * @description Returns only the painted teeth: a picture of the photo's shape that is see-through everywhere else. Nothing is kept. It is an example and not a prediction, and whoever shows it has to say so.
+         */
+        post: operations["paint_api_paint_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/reviews": {
         parameters: {
             query?: never;
@@ -424,6 +444,17 @@ export interface components {
              * @description What the phone measured, as JSON. See `Measured`.
              */
             teeth?: string | null;
+        };
+        /** Body_paint_api_paint_post */
+        Body_paint_api_paint_post: {
+            /** Photo */
+            photo: string;
+            look: components["schemas"]["Look"];
+            /**
+             * Teeth
+             * @description The outline of every tooth, as a JSON list of `Outline`.
+             */
+            teeth: string;
         };
         /**
          * Category
@@ -701,6 +732,11 @@ export interface components {
              */
             last: components["schemas"]["LLMCallOut"][];
         };
+        /**
+         * Look
+         * @enum {string}
+         */
+        Look: "cleaned" | "straight" | "closed" | "veneers" | "whiter";
         /** LookIn */
         LookIn: {
             /** @description Measured on the phone, for a photo that came without. */
@@ -1643,6 +1679,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    paint_api_paint_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-AI-Provider"?: string | null;
+                "X-AI-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_paint_api_paint_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": unknown;
                 };
             };
             /** @description Validation Error */

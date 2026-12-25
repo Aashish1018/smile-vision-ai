@@ -20,6 +20,7 @@ from smileos.core.security import Principal
 from smileos.db.models import Scan
 from smileos.vision.measured import Measured
 from smileos.vision.screening import StageCallback, screen_photo
+from smileos.vision.triage import TriageLevel
 
 
 def _can_read(principal: Principal, scan: Scan) -> bool:
@@ -99,6 +100,20 @@ async def get_scan(c: Container, principal: Principal, scan_id: uuid.UUID) -> Sc
     if not _can_read(principal, scan):
         raise NotFound()  # don't reveal existence
     return scan
+
+
+async def dentist_first(c: Container, principal: Principal) -> bool:
+    """Does the newest photo that somebody looked at show something that can't wait? One that was too dark, or that got
+    no answer, doesn't lift an earlier warning (apps/web does the same with `lastWord`)."""
+    level = Scan.triage["level"].astext
+    stmt = (
+        select(level)
+        .where(Scan.owner_id == principal.sub, level.in_([TriageLevel.ROUTINE, TriageLevel.SEE_DENTIST]))
+        .order_by(Scan.created_at.desc())
+        .limit(1)
+    )
+    async with c.sessionmaker() as session:
+        return (await session.execute(stmt)).scalar() == TriageLevel.SEE_DENTIST
 
 
 async def list_scans(c: Container, principal: Principal) -> list[Scan]:
