@@ -14,7 +14,7 @@ from pydantic import SecretStr
 
 from smileos.core.errors import AppError
 from smileos.core.logging import log
-from smileos.llm.faults import Fault, YourAIFailed, fault_in, fault_of
+from smileos.llm.faults import Fault, YourAIFailed, fault_in, fault_of, said
 
 WHO = "Google"
 #: What to do about it when it's about painting, where there's no other model to pick.
@@ -67,23 +67,25 @@ class GeminiPainter:
         try:
             answer = await self._http.post(self.URL, headers=headers, json=request, timeout=self._patience_s)
         except httpx2.HTTPError as exc:
-            raise _failed(fault_in(exc)) from None
+            raise _failed(fault_in(exc), exc, key) from None
         try:
-            said = answer.json()
+            body = answer.json()
         except ValueError:
-            said = None
-        said = said if isinstance(said, dict) else {}
+            body = None
         if not answer.is_success:
-            raise _refusal(answer.status_code, said)
-        tokens = (said.get("usage") or {}).get("total_tokens")
-        log.info("painted", model=self.MODEL, tokens=tokens, ms=int((time.perf_counter() - started) * 1000))
-        for step in said.get("steps") or []:
+            raise _refusal(answer.status_code, body, key)
+        told = body if isinstance(body, dict) else {}
+        tokens = (told.get("usage") or {}).get("total_tokens")
+        ms = int((time.perf_counter() - started) * 1000)
+        for step in told.get("steps") or []:
             if step.get("type") != "model_output":
                 continue  # what it tried while it was thinking
             for part in step.get("content") or []:
                 if part.get("type") == "image" and part.get("data"):
+                    log.info("painted", model=self.MODEL, tokens=tokens, ms=ms)
                     return base64.b64decode(part["data"])
-        raise NothingPainted(detail=f"painting: no picture, status {said.get('status')}")
+        log.warning("nothing_painted", model=self.MODEL, tokens=tokens, ms=ms)
+        raise NothingPainted(detail="painting: an answer without a picture")
 
 
 def _picture(png: bytes, what: str) -> dict[str, Any]:
@@ -95,14 +97,15 @@ def _picture(png: bytes, what: str) -> dict[str, Any]:
     }
 
 
-def _failed(fault: Fault) -> YourAIFailed:
+def _failed(fault: Fault, why: object, key: SecretStr) -> YourAIFailed:
+    """Google's own words go to the log, without the key and the photo. A person gets ours."""
+    log.warning("painting_failed", fault=fault, said=said(why, key.get_secret_value()))
     return YourAIFailed(fault, WHO, _SAYS.get(fault))
 
 
-def _refusal(status: int, said: dict[str, Any]) -> AppError:
-    """Google's own words stay out of it, and out of the log: they can quote what was sent."""
-    error = said.get("error")
+def _refusal(status: int, body: object, key: SecretStr) -> AppError:
+    error = body.get("error") if isinstance(body, dict) else None
     code = str(error.get("code", "")) if isinstance(error, dict) else ""
-    if code in _BLOCKED or code.startswith("image_"):
-        return NothingPainted(detail=f"painting: {status} {code[:40]}")
-    return _failed(Fault.CREDIT if code == "failed_precondition" else fault_of(status, said))  # billing is switched off
+    failed = _failed(Fault.CREDIT if code == "failed_precondition" else fault_of(status, body), body, key)
+    # It didn't like the photo, so the key is fine. It's in the log either way.
+    return NothingPainted() if code in _BLOCKED or code.startswith("image_") else failed

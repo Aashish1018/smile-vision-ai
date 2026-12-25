@@ -20,6 +20,7 @@ from smileos.painting.canvas import OtherPicture, paint
 from smileos.painting.looks import WORDS, Look
 from smileos.painting.painter import GeminiPainter, NothingPainted
 from smileos.vision.measured import Outline
+from tests.hosts import FakeHosts, all_logs, fails_with
 from tests.test_imaging import MOUTHS
 
 KEY = SecretStr("AIza-a-key-that-nobody-may-see")
@@ -279,11 +280,16 @@ async def test_what_goes_wrong_at_google_is_said_in_our_words(status, code, ours
     assert KEY.get_secret_value() not in seen
 
 
-async def test_a_key_that_isnt_valid_says_so():
-    # Google answers 400 to a key that it doesn't know.
-    refusal = {"error": {"code": "invalid_request", "message": "API key not valid. Please pass a valid API key."}}
-    with pytest.raises(YourAIFailed, match="Google: key"):
-        await ask(gemini(lambda _: httpx2.Response(400, json=refusal)))
+@pytest.mark.parametrize("name", fails_with(""))
+async def test_whatever_they_say_the_key_and_the_photo_are_neither_logged_nor_repeated(name):
+    key, photo = KEY.get_secret_value(), base64.b64encode(b"a photo of a mouth" * 40).decode()
+    for secret in (key, key[:12] + "…", photo):
+        reply, fault = fails_with(secret)[name]
+        hosts = FakeHosts({"generativelanguage.googleapis.com": reply})
+        with all_logs() as logs, pytest.raises(AppError) as caught:
+            await ask(GeminiPainter(hosts.http()))
+        assert caught.value.code in (f"ai_{fault}", "nothing_painted") and len(hosts.sent) == 1
+        assert logs and secret not in f"{logs} {caught.value!r} {caught.value.public_message}"
 
 
 @pytest.mark.parametrize("answer", [an_answer(), an_answer({"type": "text", "text": "I'd rather not"}), {}, []])
