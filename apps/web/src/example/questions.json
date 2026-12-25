@@ -1,0 +1,98 @@
+[
+ {
+  "ask": "How long does whitening last?",
+  "serious": false,
+  "passage": {
+   "n": 1,
+   "chunk_id": "teeth-whitening#timeline-and-results",
+   "title": "Teeth whitening",
+   "heading": "Timeline and results",
+   "text": "Results typically last 6 months to 3 years depending on diet and smoking. Touch-up sessions maintain the shade.",
+   "url": "https://www.nhs.uk/conditions/teeth-whitening/"
+  }
+ },
+ {
+  "ask": "Is bonding reversible?",
+  "serious": false,
+  "passage": {
+   "n": 1,
+   "chunk_id": "dental-bonding#who-it-suits",
+   "title": "Composite bonding",
+   "heading": "Who it suits",
+   "text": "People with minor chips, small gaps between front teeth, or isolated discoloured areas who want a conservative, usually reversible option. Little or no enamel is removed. Large defects, heavy biting forces or tooth grinding may favour a crown or veneer instead.",
+   "url": "https://www.mouthhealthy.org/"
+  }
+ },
+ {
+  "ask": "Do teeth move back after aligners?",
+  "serious": false,
+  "passage": {
+   "n": 1,
+   "chunk_id": "clear-aligners#timeline-and-results",
+   "title": "Clear aligners",
+   "heading": "Timeline and results",
+   "text": "Typical treatment runs 6–18 months depending on complexity. **Retainers are required afterwards**, usually worn every night long-term, otherwise teeth tend to drift back.",
+   "url": "https://aaoinfo.org/"
+  }
+ },
+ {
+  "ask": "Does whitening hurt?",
+  "serious": false,
+  "passage": {
+   "n": 1,
+   "chunk_id": "teeth-whitening#risks-and-side-effects",
+   "title": "Teeth whitening",
+   "heading": "Risks and side effects",
+   "text": "Temporary tooth sensitivity and gum irritation are the most common. Gels used by non-dental providers may be unregulated or too strong. Existing restorations will not lighten and may need replacing to match.",
+   "url": "https://www.nhs.uk/conditions/teeth-whitening/"
+  }
+ },
+ {
+  "ask": "Can veneers come off again?",
+  "serious": false,
+  "passage": {
+   "n": 1,
+   "chunk_id": "porcelain-veneers#timeline-and-results",
+   "title": "Porcelain veneers",
+   "heading": "Timeline and results",
+   "text": "Porcelain veneers commonly last 10–15 years with good care. Because enamel is removed, the treatment is not reversible: a veneer will always need replacing with another restoration.",
+   "url": "https://www.mouthhealthy.org/"
+  }
+ },
+ {
+  "ask": "What can't a photo tell?",
+  "serious": true,
+  "passage": {
+   "n": 1,
+   "chunk_id": "crowding-and-spacing#what-a-photo-can-and-can-t-tell",
+   "title": "Crowding, spacing and bite problems",
+   "heading": "What a photo can and can't tell",
+   "text": "A front smile photo can show visible crowding, gaps and some asymmetry. It cannot measure the bite, jaw relationships or root positions; those need a clinical exam, a 3D scan and often X-rays.",
+   "url": "https://www.nhs.uk/conditions/orthodontics/"
+  }
+ },
+ {
+  "ask": "When can't it wait?",
+  "serious": true,
+  "passage": {
+   "n": 1,
+   "chunk_id": "prevention-and-aftercare#check-ups",
+   "title": "Everyday prevention and aftercare",
+   "heading": "Check-ups",
+   "text": "Visit a dentist at the interval they recommend, from every 3 months to every 2 years depending on your risk. Don't wait for the next visit if you have toothache, white, brown or black spots on a tooth, or gums that are painful, swollen or bleed when you brush.\n\nCheck-ups include a soft-tissue examination for early signs of mouth cancer. Go to a hospital's emergency department if swelling reaches your eye or neck, or makes it hard to breathe, swallow or speak.",
+   "url": "https://www.nhs.uk/live-well/healthy-teeth-and-gums/"
+  }
+ },
+ {
+  "ask": "What if a sore doesn't heal?",
+  "serious": true,
+  "passage": {
+   "n": 1,
+   "chunk_id": "mouth-cancer-warning-signs#warning-signs-to-get-checked",
+   "title": "Mouth cancer warning signs and screening",
+   "heading": "Warning signs to get checked",
+   "text": "See a dentist or doctor if any of these last **more than 2 weeks**:\n- a mouth ulcer or sore that doesn't heal\n- a white or red patch on the gums, tongue or lining of the mouth (leukoplakia or erythroplakia)\n- a lump or thickening in the mouth, lip or neck\n- unexplained bleeding or numbness, a loose tooth with no obvious cause, or difficulty swallowing\n\nMost such changes turn out to be harmless, but they should always be examined.",
+   "url": "https://www.nhs.uk/conditions/mouth-cancer/"
+  }
+ }
+]

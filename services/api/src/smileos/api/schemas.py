@@ -8,8 +8,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
-from smileos.agents.care_plan import PlanDraft
-from smileos.agents.catalog import CostEstimate
+from smileos.agents.care_plan import PHASE, PlanDraft
+from smileos.agents.catalog import Clinic, CostEstimate, Treatment
 from smileos.db.models import CarePlan, Scan
 from smileos.guardrails.safety import screening_text
 from smileos.rag.documents import Document
@@ -143,6 +143,10 @@ class ClinicOut(BaseModel):
     name: str
     currency: str
 
+    @classmethod
+    def of(cls, c: Clinic) -> ClinicOut:
+        return cls(slug=c.slug, name=c.name, currency=c.currency)
+
 
 class TreatmentOut(BaseModel):
     code: str
@@ -155,6 +159,13 @@ class TreatmentOut(BaseModel):
     article: str = Field(description="Slug of the knowledge article about it.")
     low: int | None = Field(default=None, description="Lowest price per unit at the clinic asked for, in its currency.")
     high: int | None = None
+
+    @classmethod
+    def of(cls, t: Treatment, clinic: Clinic | None) -> TreatmentOut:
+        low, high = (clinic.prices if clinic else {}).get(t.code, (None, None))
+        return cls(
+            **t.model_dump(exclude={"kb", "passage"}), phase=PHASE.get(t.code, 9), article=t.kb, low=low, high=high
+        )
 
 
 class ArticleSection(BaseModel):

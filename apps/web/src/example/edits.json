@@ -1,0 +1,825 @@
+[
+ {
+  "about": "two teeth instead of one",
+  "mouth": "coffee",
+  "clinic": "demo-bandra",
+  "draft": {
+   "steps": [
+    {
+     "code": "EXAM",
+     "quantity": 1,
+     "rationale": "Confirm screening findings in person.",
+     "citations": [
+      1
+     ]
+    },
+    {
+     "code": "CLEAN",
+     "quantity": 1,
+     "rationale": "Takes off the film and the surface stains first, so the real shade shows.",
+     "citations": [
+      2
+     ]
+    },
+    {
+     "code": "WHITEN_HOME",
+     "quantity": 1,
+     "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
+     "citations": [
+      4
+     ]
+    },
+    {
+     "code": "BONDING",
+     "quantity": 2,
+     "rationale": "Rebuilds the missing corner, matched to the new shade.",
+     "citations": [
+      5
+     ]
+    }
+   ],
+   "alternatives": [
+    {
+     "code": "WHITEN_OFFICE",
+     "quantity": 1,
+     "rationale": "The same change in one or two visits.",
+     "citations": [
+      4
+     ]
+    },
+    {
+     "code": "VENEER",
+     "quantity": 1,
+     "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
+     "citations": [
+      7
+     ]
+    }
+   ],
+   "patient_summary": "First a cleaning, so your real shade shows. Then whitening at home with trays from the dentist. Once the shade has settled, a small repair brings the missing corner back."
+  },
+  "plan": {
+   "status": "approved",
+   "draft": {
+    "steps": [
+     {
+      "code": "EXAM",
+      "quantity": 1,
+      "rationale": "Confirm screening findings in person.",
+      "citations": [
+       1
+      ]
+     },
+     {
+      "code": "CLEAN",
+      "quantity": 1,
+      "rationale": "Takes off the film and the surface stains first, so the real shade shows.",
+      "citations": [
+       2
+      ]
+     },
+     {
+      "code": "WHITEN_HOME",
+      "quantity": 1,
+      "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
+      "citations": [
+       4
+      ]
+     },
+     {
+      "code": "BONDING",
+      "quantity": 2,
+      "rationale": "Rebuilds the missing corner, matched to the new shade.",
+      "citations": [
+       5
+      ]
+     }
+    ],
+    "alternatives": [
+     {
+      "code": "WHITEN_OFFICE",
+      "quantity": 1,
+      "rationale": "The same change in one or two visits.",
+      "citations": [
+       4
+      ]
+     },
+     {
+      "code": "VENEER",
+      "quantity": 1,
+      "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
+      "citations": [
+       7
+      ]
+     }
+    ],
+    "patient_summary": "First a cleaning, so your real shade shows. Then whitening at home with trays from the dentist. Once the shade has settled, a small repair brings the missing corner back."
+   },
+   "estimate": {
+    "clinic": "Bandra demo clinic",
+    "currency": "INR",
+    "lines": [
+     {
+      "code": "EXAM",
+      "name": "Comprehensive dental examination",
+      "quantity": 1,
+      "unit": "visit",
+      "low": 1000,
+      "high": 1500
+     },
+     {
+      "code": "CLEAN",
+      "name": "Professional cleaning (scale and polish)",
+      "quantity": 1,
+      "unit": "visit",
+      "low": 2500,
+      "high": 4000
+     },
+     {
+      "code": "WHITEN_HOME",
+      "name": "Dentist-supervised home whitening",
+      "quantity": 1,
+      "unit": "course",
+      "low": 12000,
+      "high": 18000
+     },
+     {
+      "code": "BONDING",
+      "name": "Composite bonding",
+      "quantity": 2,
+      "unit": "tooth",
+      "low": 20000,
+      "high": 30000
+     }
+    ],
+    "total_low": 35500,
+    "total_high": 53500,
+    "unpriced": [],
+    "note": "Indicative range for planning only. The clinic confirms the final price after examination."
+   },
+   "path": [
+    "gate",
+    "retrieve",
+    "draft",
+    "validate",
+    "estimate",
+    "review"
+   ]
+  },
+  "cites": {
+   "1": "prevention-and-aftercare#check-ups",
+   "2": "professional-cleaning#who-it-suits",
+   "4": "teeth-whitening#who-it-suits",
+   "5": "dental-bonding#who-it-suits",
+   "7": "porcelain-veneers#who-it-suits"
+  }
+ },
+ {
+  "about": "a step of their own, out of order",
+  "mouth": "coffee",
+  "clinic": "demo-andheri",
+  "draft": {
+   "steps": [
+    {
+     "code": "EXAM",
+     "quantity": 1,
+     "rationale": "Confirm screening findings in person.",
+     "citations": [
+      1
+     ]
+    },
+    {
+     "code": "CLEAN",
+     "quantity": 1,
+     "rationale": "Takes off the film and the surface stains first, so the real shade shows.",
+     "citations": [
+      2
+     ]
+    },
+    {
+     "code": "WHITEN_HOME",
+     "quantity": 1,
+     "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
+     "citations": [
+      4
+     ]
+    },
+    {
+     "code": "BONDING",
+     "quantity": 1,
+     "rationale": "Rebuilds the missing corner, matched to the new shade.",
+     "citations": [
+      5
+     ]
+    },
+    {
+     "code": "SRP",
+     "quantity": 4,
+     "rationale": "Added by your dentist",
+     "citations": []
+    }
+   ],
+   "alternatives": [
+    {
+     "code": "WHITEN_OFFICE",
+     "quantity": 1,
+     "rationale": "The same change in one or two visits.",
+     "citations": [
+      4
+     ]
+    },
+    {
+     "code": "VENEER",
+     "quantity": 1,
+     "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
+     "citations": [
+      7
+     ]
+    }
+   ],
+   "patient_summary": "First a cleaning, so your real shade shows. Then whitening at home with trays from the dentist. Once the shade has settled, a small repair brings the missing corner back."
+  },
+  "plan": {
+   "status": "approved",
+   "draft": {
+    "steps": [
+     {
+      "code": "EXAM",
+      "quantity": 1,
+      "rationale": "Confirm screening findings in person.",
+      "citations": [
+       1
+      ]
+     },
+     {
+      "code": "CLEAN",
+      "quantity": 1,
+      "rationale": "Takes off the film and the surface stains first, so the real shade shows.",
+      "citations": [
+       2
+      ]
+     },
+     {
+      "code": "SRP",
+      "quantity": 4,
+      "rationale": "Added by your dentist",
+      "citations": [
+       3
+      ]
+     },
+     {
+      "code": "WHITEN_HOME",
+      "quantity": 1,
+      "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
+      "citations": [
+       4
+      ]
+     },
+     {
+      "code": "BONDING",
+      "quantity": 1,
+      "rationale": "Rebuilds the missing corner, matched to the new shade.",
+      "citations": [
+       5
+      ]
+     }
+    ],
+    "alternatives": [
+     {
+      "code": "WHITEN_OFFICE",
+      "quantity": 1,
+      "rationale": "The same change in one or two visits.",
+      "citations": [
+       4
+      ]
+     },
+     {
+      "code": "VENEER",
+      "quantity": 1,
+      "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
+      "citations": [
+       7
+      ]
+     }
+    ],
+    "patient_summary": "First a cleaning, so your real shade shows. Then whitening at home with trays from the dentist. Once the shade has settled, a small repair brings the missing corner back."
+   },
+   "estimate": {
+    "clinic": "Andheri demo clinic",
+    "currency": "INR",
+    "lines": [
+     {
+      "code": "EXAM",
+      "name": "Comprehensive dental examination",
+      "quantity": 1,
+      "unit": "visit",
+      "low": 500,
+      "high": 1000
+     },
+     {
+      "code": "CLEAN",
+      "name": "Professional cleaning (scale and polish)",
+      "quantity": 1,
+      "unit": "visit",
+      "low": 1800,
+      "high": 3300
+     },
+     {
+      "code": "SRP",
+      "name": "Deep cleaning (scaling and root planing)",
+      "quantity": 4,
+      "unit": "quadrant",
+      "low": 12800,
+      "high": 24000
+     },
+     {
+      "code": "WHITEN_HOME",
+      "name": "Dentist-supervised home whitening",
+      "quantity": 1,
+      "unit": "course",
+      "low": 8000,
+      "high": 12000
+     },
+     {
+      "code": "BONDING",
+      "name": "Composite bonding",
+      "quantity": 1,
+      "unit": "tooth",
+      "low": 5000,
+      "high": 8000
+     }
+    ],
+    "total_low": 28100,
+    "total_high": 48300,
+    "unpriced": [],
+    "note": "Indicative range for planning only. The clinic confirms the final price after examination."
+   },
+   "path": [
+    "gate",
+    "retrieve",
+    "draft",
+    "validate",
+    "estimate",
+    "review"
+   ]
+  },
+  "cites": {
+   "1": "prevention-and-aftercare#check-ups",
+   "2": "professional-cleaning#who-it-suits",
+   "3": "gum-disease#who-it-suits",
+   "4": "teeth-whitening#who-it-suits",
+   "5": "dental-bonding#who-it-suits",
+   "7": "porcelain-veneers#who-it-suits"
+  }
+ },
+ {
+  "about": "no visit, and a diagnosis",
+  "mouth": "gap",
+  "clinic": "demo-andheri",
+  "draft": {
+   "steps": [
+    {
+     "code": "ALIGNERS",
+     "quantity": 1,
+     "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
+     "citations": [
+      3
+     ]
+    }
+   ],
+   "alternatives": [
+    {
+     "code": "BRACES",
+     "quantity": 1,
+     "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+     "citations": [
+      4
+     ]
+    },
+    {
+     "code": "BONDING",
+     "quantity": 2,
+     "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
+     "citations": [
+      5
+     ]
+    }
+   ],
+   "patient_summary": "You have gingivitis. Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
+  },
+  "plan": {
+   "status": "approved",
+   "draft": {
+    "steps": [
+     {
+      "code": "EXAM",
+      "quantity": 1,
+      "rationale": "Confirm screening findings in person.",
+      "citations": [
+       1
+      ]
+     },
+     {
+      "code": "ALIGNERS",
+      "quantity": 1,
+      "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
+      "citations": [
+       3
+      ]
+     }
+    ],
+    "alternatives": [
+     {
+      "code": "BRACES",
+      "quantity": 1,
+      "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+      "citations": [
+       4
+      ]
+     },
+     {
+      "code": "BONDING",
+      "quantity": 2,
+      "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
+      "citations": [
+       5
+      ]
+     }
+    ],
+    "patient_summary": "there may be signs worth checking for gingivitis. Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back.\n\nSomething in this photo should be looked at by a dentist soon. Please book an in-person examination; if a sore, patch or lump has lasted more than two weeks, mention that when booking."
+   },
+   "estimate": {
+    "clinic": "Andheri demo clinic",
+    "currency": "INR",
+    "lines": [
+     {
+      "code": "EXAM",
+      "name": "Comprehensive dental examination",
+      "quantity": 1,
+      "unit": "visit",
+      "low": 500,
+      "high": 1000
+     },
+     {
+      "code": "ALIGNERS",
+      "name": "Clear aligners",
+      "quantity": 1,
+      "unit": "course",
+      "low": 60000,
+      "high": 145000
+     }
+    ],
+    "total_low": 60500,
+    "total_high": 146000,
+    "unpriced": [],
+    "note": "Indicative range for planning only. The clinic confirms the final price after examination."
+   },
+   "path": [
+    "gate",
+    "retrieve",
+    "draft",
+    "validate",
+    "estimate",
+    "review"
+   ]
+  },
+  "cites": {
+   "1": "prevention-and-aftercare#check-ups",
+   "3": "clear-aligners#who-it-suits",
+   "4": "braces#who-it-suits",
+   "5": "dental-bonding#who-it-suits"
+  }
+ },
+ {
+  "about": "a diagnosis that fills the page",
+  "mouth": "gap",
+  "clinic": "demo-andheri",
+  "draft": {
+   "steps": [
+    {
+     "code": "EXAM",
+     "quantity": 1,
+     "rationale": "Confirm screening findings in person.",
+     "citations": [
+      1
+     ]
+    },
+    {
+     "code": "ALIGNERS",
+     "quantity": 1,
+     "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
+     "citations": [
+      3
+     ]
+    }
+   ],
+   "alternatives": [
+    {
+     "code": "BRACES",
+     "quantity": 1,
+     "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+     "citations": [
+      4
+     ]
+    },
+    {
+     "code": "BONDING",
+     "quantity": 2,
+     "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
+     "citations": [
+      5
+     ]
+    }
+   ],
+   "patient_summary": "This is an infection. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. "
+  },
+  "plan": {
+   "status": "approved",
+   "draft": {
+    "steps": [
+     {
+      "code": "EXAM",
+      "quantity": 1,
+      "rationale": "Confirm screening findings in person.",
+      "citations": [
+       1
+      ]
+     },
+     {
+      "code": "ALIGNERS",
+      "quantity": 1,
+      "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
+      "citations": [
+       3
+      ]
+     }
+    ],
+    "alternatives": [
+     {
+      "code": "BRACES",
+      "quantity": 1,
+      "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+      "citations": [
+       4
+      ]
+     },
+     {
+      "code": "BONDING",
+      "quantity": 2,
+      "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
+      "citations": [
+       5
+      ]
+     }
+    ],
+    "patient_summary": "there may be signs worth checking for infection. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day. Brush twice a day.…\n\nSomething in this photo should be looked at by a dentist soon. Please book an in-person examination; if a sore, patch or lump has lasted more than two weeks, mention that when booking."
+   },
+   "estimate": {
+    "clinic": "Andheri demo clinic",
+    "currency": "INR",
+    "lines": [
+     {
+      "code": "EXAM",
+      "name": "Comprehensive dental examination",
+      "quantity": 1,
+      "unit": "visit",
+      "low": 500,
+      "high": 1000
+     },
+     {
+      "code": "ALIGNERS",
+      "name": "Clear aligners",
+      "quantity": 1,
+      "unit": "course",
+      "low": 60000,
+      "high": 145000
+     }
+    ],
+    "total_low": 60500,
+    "total_high": 146000,
+    "unpriced": [],
+    "note": "Indicative range for planning only. The clinic confirms the final price after examination."
+   },
+   "path": [
+    "gate",
+    "retrieve",
+    "draft",
+    "validate",
+    "estimate",
+    "review"
+   ]
+  },
+  "cites": {
+   "1": "prevention-and-aftercare#check-ups",
+   "3": "clear-aligners#who-it-suits",
+   "4": "braces#who-it-suits",
+   "5": "dental-bonding#who-it-suits"
+  }
+ },
+ {
+  "about": "a specialist as well",
+  "mouth": "urgent",
+  "clinic": "demo-andheri",
+  "draft": {
+   "steps": [
+    {
+     "code": "EXAM",
+     "quantity": 1,
+     "rationale": "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work.",
+     "citations": [
+      1
+     ]
+    },
+    {
+     "code": "SPECIALIST_REFERRAL",
+     "quantity": 1,
+     "rationale": "Added by your dentist",
+     "citations": []
+    }
+   ],
+   "alternatives": [],
+   "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+  },
+  "plan": {
+   "status": "approved",
+   "draft": {
+    "steps": [
+     {
+      "code": "EXAM",
+      "quantity": 1,
+      "rationale": "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work.",
+      "citations": [
+       1
+      ]
+     },
+     {
+      "code": "SPECIALIST_REFERRAL",
+      "quantity": 1,
+      "rationale": "Added by your dentist",
+      "citations": [
+       2
+      ]
+     }
+    ],
+    "alternatives": [],
+    "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+   },
+   "estimate": null,
+   "path": [
+    "gate",
+    "escalate",
+    "review"
+   ]
+  },
+  "cites": {
+   "1": "prevention-and-aftercare#check-ups",
+   "2": "mouth-cancer-warning-signs#warning-signs-to-get-checked"
+  }
+ },
+ {
+  "about": "whitening before the visit",
+  "mouth": "urgent",
+  "clinic": "demo-andheri",
+  "draft": {
+   "steps": [
+    {
+     "code": "EXAM",
+     "quantity": 1,
+     "rationale": "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work.",
+     "citations": [
+      1
+     ]
+    },
+    {
+     "code": "WHITEN_HOME",
+     "quantity": 1,
+     "rationale": "Added by your dentist",
+     "citations": []
+    }
+   ],
+   "alternatives": [],
+   "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+  },
+  "refused": "WHITEN_HOME can't be in this plan until the patient has been examined."
+ },
+ {
+  "about": "something that the photo doesn't call for",
+  "mouth": "gap",
+  "clinic": "demo-andheri",
+  "draft": {
+   "steps": [
+    {
+     "code": "EXAM",
+     "quantity": 1,
+     "rationale": "Confirm screening findings in person.",
+     "citations": [
+      1
+     ]
+    },
+    {
+     "code": "ALIGNERS",
+     "quantity": 1,
+     "rationale": "Close the gap, turn the two side teeth, and make room for the lower ones.",
+     "citations": [
+      3
+     ]
+    },
+    {
+     "code": "IMPLANT",
+     "quantity": 1,
+     "rationale": "Added by your dentist",
+     "citations": []
+    }
+   ],
+   "alternatives": [
+    {
+     "code": "BRACES",
+     "quantity": 1,
+     "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+     "citations": [
+      4
+     ]
+    },
+    {
+     "code": "BONDING",
+     "quantity": 2,
+     "rationale": "Closes the gap in one visit, but leaves the turned and crowded teeth as they are.",
+     "citations": [
+      5
+     ]
+    }
+   ],
+   "patient_summary": "Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
+  },
+  "refused": "IMPLANT can't be in this plan because nothing noted in the photo calls for it."
+ },
+ {
+  "about": "the same thing twice, once without a source",
+  "mouth": "coffee",
+  "clinic": "demo-andheri",
+  "draft": {
+   "steps": [
+    {
+     "code": "EXAM",
+     "quantity": 1,
+     "rationale": "Confirm screening findings in person.",
+     "citations": [
+      1
+     ]
+    },
+    {
+     "code": "CLEAN",
+     "quantity": 1,
+     "rationale": "Takes off the film and the surface stains first, so the real shade shows.",
+     "citations": [
+      2
+     ]
+    },
+    {
+     "code": "WHITEN_HOME",
+     "quantity": 1,
+     "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
+     "citations": [
+      4
+     ]
+    },
+    {
+     "code": "BONDING",
+     "quantity": 1,
+     "rationale": "Rebuilds the missing corner, matched to the new shade.",
+     "citations": [
+      5
+     ]
+    },
+    {
+     "code": "CLEAN",
+     "quantity": 1,
+     "rationale": "Added by your dentist",
+     "citations": [
+      99
+     ]
+    }
+   ],
+   "alternatives": [
+    {
+     "code": "WHITEN_OFFICE",
+     "quantity": 1,
+     "rationale": "The same change in one or two visits.",
+     "citations": [
+      4
+     ]
+    },
+    {
+     "code": "VENEER",
+     "quantity": 1,
+     "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
+     "citations": [
+      7
+     ]
+    }
+   ],
+   "patient_summary": "First a cleaning, so your real shade shows. Then whitening at home with trays from the dentist. Once the shade has settled, a small repair brings the missing corner back."
+  },
+  "refused": "CLEAN is listed twice. CLEAN needs a source from this plan's list."
+ }
+]
