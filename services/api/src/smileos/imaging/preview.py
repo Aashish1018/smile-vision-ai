@@ -98,9 +98,8 @@ def _wider(mask: np.ndarray, by: int = 1) -> np.ndarray:
 def _daylight(rgb: np.ndarray) -> np.ndarray:
     """What it takes to see a photo as if it had been taken in good, neutral light. What shines most counts as white,
     within reason: a bulb is warm and a room is dim, but a photo without anything white in it stays as it is."""
-    white = np.percentile(_srgb_to_linear(rgb / 255.0), 99, axis=(0, 1))
-    tint = np.clip(white / white.mean(), 0.6, 1.5)
-    return np.clip(0.8 / max(white.mean(), 0.01), 1, 5) / tint
+    white = np.maximum(np.percentile(_srgb_to_linear(rgb / 255.0), 99, axis=(0, 1)), 0.001)
+    return np.clip(0.8 / white.mean(), 1, 5) / np.clip(white / white.mean(), 0.6, 1.5)
 
 
 def _opening(lab: np.ndarray) -> np.ndarray | None:
@@ -114,6 +113,7 @@ def _opening(lab: np.ndarray) -> np.ndarray | None:
     skin = red[solid & (red > 5)]
     if not skin.size:
         return None
+    as_red_as_lips = np.median(skin) + RIM
     radius = max(2, int(min(teeth.shape) * 0.02))
     disk = np.hypot(*np.ogrid[-radius : radius + 1, -radius : radius + 1]) <= radius
     mouths: list[tuple[float, np.ndarray]] = []
@@ -130,7 +130,7 @@ def _opening(lab: np.ndarray) -> np.ndarray | None:
                 break
             hole = holes == i + 1
             rim = _wider(hole, 5) & ~_wider(hole)
-            if red[rim].mean() > np.median(skin) + RIM:
+            if red[rim].mean() > as_red_as_lips:
                 mouths.append((float(shown[i]), hole))
                 break
     if not mouths:

@@ -75,9 +75,9 @@ def between(tree: bpy.types.NodeTree, value, low: float, high: float) -> bpy.typ
     return maths(tree, "SUBTRACT", 1.0, between(tree, value, high, low))
 
 
-def blend(tree: bpy.types.NodeTree, how_much, a, b, mode: str = "MIX") -> bpy.types.NodeSocket:
+def blend(tree: bpy.types.NodeTree, how_much, a, b) -> bpy.types.NodeSocket:
     n = tree.nodes.new("ShaderNodeMix")
-    n.data_type, n.blend_type = "RGBA", mode
+    n.data_type = "RGBA"
     for index, value in ((0, how_much), (6, a), (7, b)):
         if isinstance(value, bpy.types.NodeSocket):
             tree.links.new(value, n.inputs[index])
@@ -240,9 +240,7 @@ def tooth_look(mouth: dict, holes: list) -> bpy.types.Material:
     settled = maths(tree, "ADD", maths(tree, "MULTIPLY", between(tree, bare, 3.4, 0.0), 0.75), maths(tree, "MULTIPLY", hidden, 0.9))
     coffee = maths(tree, "ADD", maths(tree, "MULTIPLY", settled, maths(tree, "ADD", 0.45, grain)), maths(tree, "MULTIPLY", streaks, 0.12))
     coffee = maths(tree, "MULTIPLY", coffee, mouth["coffee"], clamp=True)
-    colour = blend(tree, coffee, colour, (0.33, 0.155, 0.055), "MULTIPLY") if mouth["coffee"] < 0 else blend(
-        tree, maths(tree, "MULTIPLY", coffee, 0.62), colour, (0.36, 0.17, 0.06)
-    )
+    colour = blend(tree, maths(tree, "MULTIPLY", coffee, 0.62), colour, (0.36, 0.17, 0.06))
 
     # Plaque: a dull cream film at the gum's edge.
     edge = maths(tree, "ADD", bare, maths(tree, "MULTIPLY", speck, -2.2))

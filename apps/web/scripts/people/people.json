@@ -1,6 +1,5 @@
 {
   "coffee": {
-    "title": "Coffee, and a chip",
     "face": { "identity001": 0.7, "identity002": -0.5, "identity004": 0.6, "identity007": -0.4 },
     "expression": { "mouthSmile": 0.7, "mouthUpperUp": 0.5, "mouthLowerDown": 1.0, "mouthStretch": 0.25, "cheekSquint": 0.4, "eyeSquint": 0.2, "jawOpen": 0.02 },
     "skin": { "pigment": 0.72, "blood": 0.3, "lips": 0.34, "lipPigment": 0.26, "beard": 0.0, "freckles": 0.25 },
@@ -14,7 +13,6 @@
     }
   },
   "gap": {
-    "title": "A gap, and a crowd",
     "face": { "identity000": -0.6, "identity003": 0.6, "identity005": 0.7, "identity008": 0.5 },
     "expression": { "mouthSmile": 0.6, "mouthUpperUp": 0.55, "mouthLowerDown": 1.35, "mouthStretch": 0.4, "cheekSquint": 0.35, "eyeSquint": 0.15, "jawOpen": 0.025 },
     "skin": { "pigment": 1.05, "blood": 0.38, "lips": 0.34, "lipPigment": 0.28, "beard": 0.8, "freckles": 0.05 },
@@ -28,7 +26,6 @@
     }
   },
   "urgent": {
-    "title": "Dentist first",
     "face": { "identity001": -0.6, "identity004": -0.5, "identity006": 0.7, "identity009": 0.6 },
     "expression": { "mouthSmile": 0.55, "mouthUpperUp": 0.95, "mouthLowerDown": 0.95, "mouthStretch": 0.3, "cheekSquint": 0.25, "eyeSquint": 0.15, "jawOpen": 0.03 },
     "skin": { "pigment": 0.5, "blood": 0.34, "lips": 0.36, "lipPigment": 0.14, "beard": 0.35, "freckles": 0.1 },
