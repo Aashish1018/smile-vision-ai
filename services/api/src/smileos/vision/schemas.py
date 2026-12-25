@@ -9,9 +9,10 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from smileos.guardrails.safety import screening_text
+from smileos.vision.teeth import teeth_at
 
 EVIDENCE_MAX = 240
 SUMMARY_MAX = 600
@@ -49,6 +50,12 @@ class Observation(BaseModel):
     severity: Severity
     confidence: float = Field(ge=0, le=1, description="How sure you are this is visible in the photo.")
     evidence: str = Field(max_length=EVIDENCE_MAX, description="What in the image supports this, in plain words.")
+
+    @computed_field(description="FDI numbers of the teeth `location` means. Empty if it can't be placed.")
+    @property
+    def teeth(self) -> list[int]:
+        """Worked out by rule from the words, so it isn't part of what the model is asked for."""
+        return teeth_at(self.location)
 
 
 class Findings(BaseModel):

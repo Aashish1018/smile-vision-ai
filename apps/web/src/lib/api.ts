@@ -3,6 +3,7 @@
  * (`pnpm gen:api`), so a backend contract change surfaces as a compile error here.
  */
 import type { components } from "./api-types";
+import { chosenClinic, sessionToken, sideOf, type Side } from "./session";
 import { parseSSE } from "./sse";
 
 type Schemas = components["schemas"];
@@ -13,14 +14,17 @@ export type PlanStep = Schemas["PlanStep"];
 export type Observation = Schemas["Observation"];
 export type Scores = Schemas["Scores"];
 export type Clinic = Schemas["ClinicOut"];
-export type Me = Schemas["MeOut"];
 export type Metrics = Schemas["MetricsOut"];
 export type SharedScan = Schemas["SharedScanOut"];
 export type ChatTurn = Schemas["ChatTurn"];
 export type Evidence = Schemas["Evidence"];
 export type Treatment = Schemas["TreatmentOut"];
+export type Article = Schemas["ArticleOut"];
 
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8000";
+
+/** A finished build that was never told where the API is, such as the one on Vercel. Its pages say that there's no server. */
+export const NO_SERVER = import.meta.env.PROD && !import.meta.env.VITE_API_URL;
 
 export class ApiError extends Error {
   constructor(
@@ -32,45 +36,74 @@ export class ApiError extends Error {
   }
 }
 
-type TokenProvider = () => Promise<string | null>;
-let getToken: TokenProvider = async () => null;
-export const setTokenProvider = (fn: TokenProvider) => {
-  getToken = fn;
-};
+/** `fetch` that reports an unreachable server as an ApiError (status 0) the pages can explain. */
+async function send(path: string, init?: RequestInit): Promise<Response> {
+  if (NO_SERVER) throw new ApiError(0, "unreachable", "This online copy has no server yet");
+  try {
+    return await fetch(`${API_URL}${path}`, init);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw new ApiError(0, "unreachable", "The SmileOS API isn't running");
+  }
+}
 
-async function headers(extra?: HeadersInit): Promise<Headers> {
-  const h = new Headers(extra);
-  const token = await getToken();
-  if (token) h.set("Authorization", `Bearer ${token}`);
-  return h;
+async function issueToken(email: string, side: Side): Promise<string> {
+  let clinic: string | null = null;
+  if (side === "dentist") {
+    const clinics = await request<Clinic[]>("/api/clinics", { auth: false });
+    const saved = chosenClinic();
+    clinic = clinics.find((c) => c.slug === saved)?.slug ?? clinics[0]?.slug ?? null;
+  }
+  const { access_token } = await request<Schemas["TokenOut"]>("/api/auth/dev-login", {
+    method: "POST",
+    json: { email, role: side, clinic },
+    auth: false,
+  });
+  return access_token;
+}
+
+/** Send with this browser's session, renewing it once if it has expired. */
+async function sendWithSession(path: string, init: RequestInit = {}): Promise<Response> {
+  const side = sideOf(window.location.pathname);
+  const attempt = async (fresh: boolean) => {
+    const h = new Headers(init.headers);
+    h.set("Authorization", `Bearer ${await sessionToken(side, issueToken, { fresh })}`);
+    return send(path, { ...init, headers: h });
+  };
+  const res = await attempt(false);
+  return res.status === 401 ? attempt(true) : res;
 }
 
 async function toError(res: Response): Promise<ApiError> {
   try {
     const body = await res.json();
     if (body?.error) return new ApiError(res.status, body.error.code, body.error.message);
-    if (body?.detail) return new ApiError(res.status, "validation_error", "Some fields are invalid.");
+    if (body?.detail) return new ApiError(res.status, "validation_error", "Some fields are invalid");
   } catch {
     /* non-JSON error body */
   }
-  return new ApiError(res.status, "http_error", `Request failed (${res.status}).`);
+  return new ApiError(res.status, "http_error", `Request failed (${res.status})`);
 }
 
-async function request<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
-  const { json, ...rest } = init;
-  const h = await headers(rest.headers);
-  if (json !== undefined) h.set("Content-Type", "application/json");
-  const res = await fetch(`${API_URL}${path}`, { ...rest, headers: h, body: json !== undefined ? JSON.stringify(json) : rest.body });
+async function request<T>(
+  path: string,
+  { json, auth = true, ...init }: RequestInit & { json?: unknown; auth?: boolean } = {},
+): Promise<T> {
+  if (json !== undefined) {
+    init.headers = { ...init.headers, "Content-Type": "application/json" };
+    init.body = JSON.stringify(json);
+  }
+  const res = await (auth ? sendWithSession(path, init) : send(path, init));
   if (!res.ok) throw await toError(res);
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
 export const api = {
-  devLogin: (email: string, role: Me["role"], clinic: string | null) =>
-    request<Schemas["TokenOut"]>("/api/auth/dev-login", { method: "POST", json: { email, role, clinic } }),
-  me: () => request<Me>("/api/me"),
-  clinics: () => request<Clinic[]>("/api/clinics"),
-  treatments: () => request<Treatment[]>("/api/treatments"),
+  clinics: () => request<Clinic[]>("/api/clinics", { auth: false }),
+  /** With a clinic, its own prices come along. */
+  treatments: (clinic?: string) =>
+    request<Treatment[]>(`/api/treatments${clinic ? `?clinic=${encodeURIComponent(clinic)}` : ""}`, { auth: false }),
+  articles: () => request<Article[]>("/api/knowledge/articles", { auth: false }),
   scans: () => request<Scan[]>("/api/scans"),
   scan: (id: string) => request<Scan>(`/api/scans/${id}`),
   deleteScan: (id: string) => request<void>(`/api/scans/${id}`, { method: "DELETE" }),
@@ -78,15 +111,16 @@ export const api = {
     request<Scan>(`/api/scans/${id}/share`, { method: "PUT", json: { enabled, consent } }),
   createPlan: (id: string) => request<Plan>(`/api/scans/${id}/plan`, { method: "POST" }),
   reviewQueue: () => request<Scan[]>("/api/clinic/reviews"),
-  review: (planId: string, action: "approve" | "reject", notes: string | null) =>
-    request<Plan>(`/api/clinic/plans/${planId}/review`, { method: "POST", json: { action, notes } }),
+  /** `draft` is what the dentist made of the plan. Leave it out to approve the draft as it is. */
+  review: (planId: string, answer: { action: "approve" | "reject"; notes: string | null; draft?: PlanDraft }) =>
+    request<Plan>(`/api/clinic/plans/${planId}/review`, { method: "POST", json: answer }),
   metrics: () => request<Metrics>("/api/clinic/metrics"),
-  shared: (token: string) => request<SharedScan>(`/api/public/share/${token}`),
+  shared: (token: string) => request<SharedScan>(`/api/public/share/${token}`, { auth: false }),
 };
 
 /** Fetch an image that needs auth and return an object URL (an <img> tag can't send headers). */
 export async function fetchImage(path: string, { auth = true } = {}): Promise<string> {
-  const res = await fetch(`${API_URL}${path}`, { headers: auth ? await headers() : undefined });
+  const res = await (auth ? sendWithSession(path) : send(path));
   if (!res.ok) throw await toError(res);
   return URL.createObjectURL(await res.blob());
 }
@@ -99,10 +133,9 @@ export async function streamPost(
   signal?: AbortSignal,
 ): Promise<void> {
   const isForm = body instanceof FormData;
-  const h = await headers(isForm ? undefined : { "Content-Type": "application/json" });
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await sendWithSession(path, {
     method: "POST",
-    headers: h,
+    headers: isForm ? undefined : { "Content-Type": "application/json" },
     body: isForm ? body : JSON.stringify(body),
     signal,
   });

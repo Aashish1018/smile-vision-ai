@@ -3,64 +3,55 @@
 @tailwind utilities;
 
 @layer base {
+  /* The landing page's colours: gum pink, enamel cream, plum ink, and blue for whatever the software points at. */
+  :root {
+    --background: 32 100% 97%;
+    --foreground: 348 56% 11%;
+    --card: 32 100% 97%;
+    --primary: 348 56% 11%;
+    --primary-foreground: 32 100% 97%;
+    --mark: 233 66% 43%;
+    --secondary: 14 62% 90%;
+    --secondary-foreground: 348 56% 11%;
+    --muted: 14 50% 89%;
+    --muted-foreground: 354 38% 33%;
+    --accent: 14 62% 90%;
+    --accent-foreground: 348 56% 11%;
+    --destructive: 358 57% 42%;
+    --destructive-foreground: 32 100% 97%;
+    --border: 12 48% 80%;
+    --input: 12 40% 74%;
+    --ring: 233 66% 43%;
+    /* The landing page's text size. It also follows the height, so a short laptop window gets smaller text instead of cut-off text. */
+    --text: clamp(0.85rem, min(0.94rem + 0.28vw, 2.42vh), 1.25rem);
+    --spring: linear(0, 0.36 8%, 0.86 18%, 1.09 27%, 1.13 33%, 1.06 45%, 0.99 58%, 0.985 68%, 1);
+    --ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
 
-  :root, .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 115 22% 68%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 115 22% 68%;
-    --radius: 0.5rem;
-
-    --bg-dark: #0d1117;
-    --card-bg: #161b22;
-    --text-ivory: #f8f5e6;
-    --surface-soft: rgba(255, 255, 255, 0.04);
-    --surface-strong: rgba(255, 255, 255, 0.08);
-    --page-gradient: radial-gradient(circle at top, rgba(158, 193, 155, 0.12), transparent 38%);
+    --page: #f8c3ba;
+    --page-gradient: radial-gradient(90vw 70vh at 50% 0, #fde0d6, transparent);
   }
 
-  .light {
-    --background: 38 45% 97%;
-    --foreground: 222.2 30% 18%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 30% 18%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 30% 18%;
-    --primary: 117 24% 43%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 35 36% 93%;
-    --secondary-foreground: 222.2 30% 18%;
-    --muted: 35 30% 93%;
-    --muted-foreground: 215 16% 42%;
-    --accent: 35 30% 93%;
-    --accent-foreground: 222.2 30% 18%;
-    --destructive: 0 62.8% 50%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 35 22% 86%;
-    --input: 35 22% 86%;
-    --ring: 117 24% 43%;
+  .dark {
+    --background: 346 58% 12%;
+    --foreground: 16 100% 95%;
+    --card: 346 52% 14%;
+    --primary: 5 82% 81%;
+    --primary-foreground: 348 56% 11%;
+    --mark: 232 100% 86%;
+    --secondary: 346 38% 21%;
+    --secondary-foreground: 16 100% 95%;
+    --muted: 346 34% 23%;
+    --muted-foreground: 8 68% 82%;
+    --accent: 346 38% 21%;
+    --accent-foreground: 16 100% 95%;
+    --destructive: 358 57% 42%;
+    --destructive-foreground: 16 100% 95%;
+    --border: 346 32% 26%;
+    --input: 346 30% 32%;
+    --ring: 232 100% 86%;
 
-    --bg-dark: #fbf7f1;
-    --card-bg: #ffffff;
-    --text-ivory: #1e293b;
-    --surface-soft: rgba(148, 163, 184, 0.12);
-    --surface-strong: rgba(148, 163, 184, 0.2);
-    --page-gradient: radial-gradient(circle at top, rgba(158, 193, 155, 0.16), transparent 44%);
+    --page: #22080f;
+    --page-gradient: radial-gradient(90vw 70vh at 50% 0, #47141f, transparent);
   }
 
   * {
@@ -68,10 +59,10 @@
   }
 
   html, body {
-    background-color: var(--bg-dark);
+    background-color: var(--page);
     background-image: var(--page-gradient);
     background-repeat: no-repeat;
-    font-family: "Plus Jakarta Sans", sans-serif;
+    font-family: "Google Sans Flex Variable", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
@@ -81,44 +72,40 @@
   body {
     min-height: 100vh;
   }
+
+  h1, h2 {
+    letter-spacing: -0.03em;
+  }
 }
 
-@layer utilities {
-  .dv-shell {
-    @apply bg-background-dark text-ivory;
+@layer components {
+  /* The name: the same letters at the same size on every page. */
+  .brand {
+    color: inherit;
+    font-size: calc(1.65 * var(--text));
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    text-decoration: none;
+    transition: font-variation-settings 0.4s;
+  }
+  .brand:hover {
+    font-variation-settings: "ROND" 100;
   }
 
-  .dv-panel {
-    background: color-mix(in srgb, var(--card-bg) 92%, transparent);
-    border: 1px solid color-mix(in srgb, hsl(var(--border)) 72%, transparent);
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  /* Buttons give a little, like gum. The same press as on the landing page. */
+  .gum-button {
+    transition:
+      transform 0.5s var(--spring),
+      background-color 0.25s,
+      color 0.25s,
+      font-variation-settings 0.4s;
   }
-
-  .dv-panel-soft {
-    background: var(--surface-soft);
-    border: 1px solid color-mix(in srgb, hsl(var(--border)) 65%, transparent);
+  .gum-button:hover {
+    transform: scale(1.04, 1.02);
+    font-variation-settings: "ROND" 100;
   }
-
-  .dv-topbar {
-    background: color-mix(in srgb, var(--bg-dark) 88%, transparent);
-    backdrop-filter: blur(16px);
-  }
-
-  .dv-muted {
-    color: hsl(var(--muted-foreground));
-  }
-
-  .dv-input-surface {
-    background: color-mix(in srgb, var(--card-bg) 96%, transparent);
-    border: 1px solid color-mix(in srgb, hsl(var(--border)) 78%, transparent);
-  }
-
-  .dv-hover {
-    transition: all 180ms ease;
-  }
-
-  .dv-hover:hover {
-    border-color: color-mix(in srgb, hsl(var(--ring)) 42%, transparent);
-    background: color-mix(in srgb, var(--card-bg) 98%, white 2%);
+  .gum-button:active {
+    transform: scale(0.96, 0.92);
+    transition-duration: 0.1s;
   }
 }

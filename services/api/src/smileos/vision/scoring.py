@@ -6,13 +6,13 @@ observation that affects it, weighted by severity and the model's confidence:
     dimension = 100 - sum(SEVERITY_PENALTY[severity] * confidence)   (clamped to 0..100)
     overall   = weighted mean of the dimensions (WEIGHTS)
 
-The same findings always give the same scores, and every point lost traces back to an
-observation the UI can show.
+The same findings always give the same scores, and `deductions` traces every point lost back to
+the observation that took it, so the UI can show why.
 """
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from smileos.vision.schemas import Category, Findings, Severity
 
@@ -48,15 +48,30 @@ class Scores(BaseModel):
     overall: int
 
 
+class Deduction(BaseModel):
+    """Points that one observation took from one dimension."""
+
+    dimension: str
+    observation: int = Field(description="Its position in the list of observations, from 0.")
+    points: float
+
+
+def deductions(findings: Findings) -> list[Deduction]:
+    return [
+        Deduction(dimension=dim, observation=i, points=SEVERITY_PENALTY[o.severity] * o.confidence)
+        for dim, categories in DIMENSIONS.items()
+        for i, o in enumerate(findings.observations)
+        if o.category in categories
+    ]
+
+
 def score_findings(findings: Findings) -> Scores | None:
     """Return None when the photo can't support scoring (poor quality or no teeth visible)."""
     if findings.image_quality == "poor" or not findings.teeth_visible:
         return None
-    dims: dict[str, int] = {}
-    for dim, categories in DIMENSIONS.items():
-        penalty = sum(
-            SEVERITY_PENALTY[o.severity] * o.confidence for o in findings.observations if o.category in categories
-        )
-        dims[dim] = round(max(0.0, min(100.0, 100.0 - penalty)))
+    lost = dict.fromkeys(DIMENSIONS, 0.0)
+    for d in deductions(findings):
+        lost[d.dimension] += d.points
+    dims = {dim: round(max(0.0, 100.0 - points)) for dim, points in lost.items()}
     overall = round(sum(dims[d] * w for d, w in WEIGHTS.items()))
     return Scores(**dims, overall=overall)

@@ -38,6 +38,14 @@ class Document:
     def sha256(self) -> str:
         return hashlib.sha256(self.body.encode()).hexdigest()
 
+    @property
+    def sections(self) -> list[tuple[str, str]]:
+        """Heading and text of each `##` section. Text before the first one is called "Overview"."""
+        parts = _SECTION.split(self.body)  # [preamble, heading1, body1, heading2, body2, ...]
+        preamble = re.sub(r"^# .+\n?", "", parts[0]).strip()
+        found = [("Overview", preamble)] if preamble else []
+        return found + [(parts[i].strip(), parts[i + 1].strip()) for i in range(1, len(parts) - 1, 2)]
+
 
 @dataclass(frozen=True, slots=True)
 class Chunk:
@@ -84,16 +92,8 @@ def load_documents(directory: Path) -> list[Document]:
 
 
 def chunk_document(doc: Document, *, max_chars: int = 1200) -> list[Chunk]:
-    parts = _SECTION.split(doc.body)
-    # parts = [preamble, heading1, body1, heading2, body2, ...]
-    sections: list[tuple[str, str]] = []
-    preamble = re.sub(r"^# .+\n?", "", parts[0]).strip()
-    if preamble:
-        sections.append(("Overview", preamble))
-    sections += [(parts[i].strip(), parts[i + 1].strip()) for i in range(1, len(parts) - 1, 2)]
-
     chunks: list[Chunk] = []
-    for heading, body in sections:
+    for heading, body in doc.sections:
         buf: list[str] = []
         pieces: list[str] = []
         for para in (p.strip() for p in body.split("\n\n") if p.strip()):

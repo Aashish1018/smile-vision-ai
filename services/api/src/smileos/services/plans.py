@@ -12,11 +12,12 @@ from langgraph.types import Command
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from smileos.agents.care_plan import check_edit
+from smileos.agents.care_plan import check_edit, evidence_from
 from smileos.container import Container
-from smileos.core.errors import Conflict, NotFound
+from smileos.core.errors import BadRequest, Conflict, NotFound
 from smileos.core.security import Principal
 from smileos.db.models import CarePlan, Scan
+from smileos.rag.documents import chunk_document
 from smileos.services.scans import get_scan, require_clinician, require_dentist
 
 
@@ -24,10 +25,16 @@ def _config(thread_id: str) -> dict[str, Any]:
     return {"configurable": {"thread_id": thread_id}}
 
 
+def _require_prices(c: Container, scan: Scan) -> None:
+    if scan.clinic_slug not in c.catalog.clinics:
+        raise BadRequest("This clinic is no longer on SmileOS, so its prices can't be looked up.")
+
+
 async def generate_plan(c: Container, principal: Principal, scan_id: uuid.UUID) -> CarePlan:
     scan = await get_scan(c, principal, scan_id)
     if scan.plan is not None:
         return scan.plan
+    _require_prices(c, scan)
 
     thread_id = f"care-plan:{scan.id}"
     state = await c.care_plan_graph.ainvoke(
@@ -61,6 +68,29 @@ async def pending_reviews(c: Container, principal: Principal) -> list[CarePlan]:
         return list((await session.execute(stmt)).scalars())
 
 
+def _with_sources(
+    c: Container, draft: dict[str, Any], evidence: list[dict[str, Any]]
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """A step that the dentist added comes without a source. The library's article on that treatment becomes one."""
+    evidence = list(evidence)
+    articles = {a.slug: a for a in c.articles}
+
+    def _cite(step: dict[str, Any]) -> dict[str, Any]:
+        treatment = c.catalog.treatments.get(step["code"])
+        if step["citations"] or treatment is None or treatment.kb not in articles:
+            return step
+        found = next((e for e in evidence if e["chunk_id"].split("#")[0] == treatment.kb), None)
+        if found is None:
+            chunks = chunk_document(articles[treatment.kb])
+            chunk = next((k for k in chunks if k.heading == "Who it suits"), chunks[0])
+            found = evidence_from(max((e["n"] for e in evidence), default=0) + 1, chunk)
+            evidence.append(found)
+        return {**step, "citations": [found["n"]]}
+
+    parts = {part: [_cite(s) for s in draft.get(part, [])] for part in ("steps", "alternatives")}
+    return {**draft, **parts}, evidence
+
+
 async def review_plan(
     c: Container,
     principal: Principal,
@@ -76,25 +106,31 @@ async def review_plan(
         raise NotFound()
     if plan.status not in ("pending_review", "escalated"):
         raise Conflict("This plan has already been reviewed.")
+    _require_prices(c, plan.scan)
+    evidence = plan.evidence
     if edited_draft is not None:
+        edited_draft, evidence = _with_sources(c, edited_draft, evidence)
         # Checked before resuming, so a refused edit leaves the review open for another try.
         check_edit(
             edited_draft,
             findings=plan.scan.findings,
             triage=plan.scan.triage,
-            evidence=plan.evidence,
+            evidence=evidence,
             catalog=c.catalog,
         )
 
     state = await c.care_plan_graph.ainvoke(
-        Command(resume={"action": action, "notes": notes, "draft": edited_draft}), _config(plan.thread_id)
+        Command(resume={"action": action, "notes": notes, "draft": edited_draft, "evidence": evidence}),
+        _config(plan.thread_id),
     )
     async with c.sessionmaker.begin() as session:
         plan = await session.get(CarePlan, plan_id)
         assert plan is not None
+        plan.edited = action == "approve" and edited_draft is not None and edited_draft != plan.draft
         plan.status = state["status"]
         plan.draft = state.get("draft")
         plan.estimate = state.get("estimate")
+        plan.evidence = state.get("evidence", plan.evidence)
         plan.path = state.get("path", plan.path)
         plan.reviewer_id = principal.sub
         plan.review_notes = notes

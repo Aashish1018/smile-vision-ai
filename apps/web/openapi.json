@@ -128,18 +128,47 @@
      "clinic"
     ],
     "summary": "Treatments",
+    "description": "The whole catalog, gentlest first, with one clinic's own prices when you name it.",
     "operationId": "treatments_api_treatments_get",
+    "parameters": [
+     {
+      "name": "clinic",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Clinic"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {
+         "type": "array",
          "items": {
           "$ref": "#/components/schemas/TreatmentOut"
          },
-         "type": "array",
          "title": "Response Treatments Api Treatments Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -825,7 +854,7 @@
      "clinic"
     ],
     "summary": "Metrics",
-    "description": "LLM latency, reliability, token use and repair rate, plus clinical funnel numbers.",
+    "description": "What dentists made of the AI's drafts, how fast and reliable it is, and the last quality checks.",
     "operationId": "metrics_api_clinic_metrics_get",
     "parameters": [
      {
@@ -926,6 +955,31 @@
     }
    }
   },
+  "/api/knowledge/articles": {
+   "get": {
+    "tags": [
+     "knowledge"
+    ],
+    "summary": "The library that answers are drawn from",
+    "operationId": "articles_api_knowledge_articles_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ArticleOut"
+         },
+         "type": "array",
+         "title": "Response Articles Api Knowledge Articles Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/knowledge/search": {
    "get": {
     "tags": [
@@ -987,6 +1041,84 @@
  },
  "components": {
   "schemas": {
+   "ArticleOut": {
+    "properties": {
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/ArticleSection"
+      },
+      "type": "array",
+      "title": "Sections"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/ArticleSource"
+      },
+      "type": "array",
+      "title": "Sources"
+     }
+    },
+    "type": "object",
+    "required": [
+     "slug",
+     "title",
+     "sections",
+     "sources"
+    ],
+    "title": "ArticleOut"
+   },
+   "ArticleSection": {
+    "properties": {
+     "heading": {
+      "type": "string",
+      "title": "Heading"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "Markdown."
+     }
+    },
+    "type": "object",
+    "required": [
+     "heading",
+     "text"
+    ],
+    "title": "ArticleSection"
+   },
+   "ArticleSource": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label",
+     "url"
+    ],
+    "title": "ArticleSource"
+   },
    "Body_create_scan_api_scans_post": {
     "properties": {
      "image": {
@@ -1080,6 +1212,60 @@
      "content"
     ],
     "title": "ChatTurn"
+   },
+   "CheckOut": {
+    "properties": {
+     "metric": {
+      "type": "string",
+      "title": "Metric",
+      "examples": [
+       "safety.escalation_recall"
+      ]
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "floor": {
+      "type": "number",
+      "title": "Floor",
+      "description": "A release needs at least this much."
+     }
+    },
+    "type": "object",
+    "required": [
+     "metric",
+     "value",
+     "floor"
+    ],
+    "title": "CheckOut"
+   },
+   "ChecksOut": {
+    "properties": {
+     "ran_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Ran On"
+     },
+     "cases": {
+      "type": "integer",
+      "title": "Cases"
+     },
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/CheckOut"
+      },
+      "type": "array",
+      "title": "Results"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ran_on",
+     "cases",
+     "results"
+    ],
+    "title": "ChecksOut"
    },
    "ClinicOut": {
     "properties": {
@@ -1189,6 +1375,31 @@
      "high"
     ],
     "title": "CostLine"
+   },
+   "Deduction": {
+    "properties": {
+     "dimension": {
+      "type": "string",
+      "title": "Dimension"
+     },
+     "observation": {
+      "type": "integer",
+      "title": "Observation",
+      "description": "Its position in the list of observations, from 0."
+     },
+     "points": {
+      "type": "number",
+      "title": "Points"
+     }
+    },
+    "type": "object",
+    "required": [
+     "dimension",
+     "observation",
+     "points"
+    ],
+    "title": "Deduction",
+    "description": "Points that one observation took from one dimension."
    },
    "DevLoginIn": {
     "properties": {
@@ -1330,6 +1541,36 @@
     ],
     "title": "ImageQuality"
    },
+   "LLMCallOut": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "ms": {
+      "type": "integer",
+      "title": "Ms"
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "repairs": {
+      "type": "integer",
+      "title": "Repairs",
+      "description": "How often it had to answer again because the first answer had the wrong shape."
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "ms",
+     "ok",
+     "repairs"
+    ],
+    "title": "LLMCallOut"
+   },
    "LLMOperationStats": {
     "properties": {
      "operation": {
@@ -1350,7 +1591,8 @@
      },
      "p50_ms": {
       "type": "integer",
-      "title": "P50 Ms"
+      "title": "P50 Ms",
+      "description": "Half of the answers took less. Failed calls don't count."
      },
      "p95_ms": {
       "type": "integer",
@@ -1367,6 +1609,14 @@
      "avg_repairs": {
       "type": "number",
       "title": "Avg Repairs"
+     },
+     "last": {
+      "items": {
+       "$ref": "#/components/schemas/LLMCallOut"
+      },
+      "type": "array",
+      "title": "Last",
+      "description": "The latest calls, oldest first."
      }
     },
     "type": "object",
@@ -1379,7 +1629,8 @@
      "p95_ms",
      "prompt_tokens",
      "completion_tokens",
-     "avg_repairs"
+     "avg_repairs",
+     "last"
     ],
     "title": "LLMOperationStats"
    },
@@ -1444,9 +1695,25 @@
       "type": "object",
       "title": "Plans"
      },
+     "plans_edited": {
+      "type": "integer",
+      "title": "Plans Edited",
+      "description": "Approved plans that a dentist changed first."
+     },
      "preview_rate": {
       "type": "number",
       "title": "Preview Rate"
+     },
+     "checks": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChecksOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The last published run of the evals that gate a release."
      }
     },
     "type": "object",
@@ -1455,7 +1722,9 @@
      "llm",
      "triage",
      "plans",
-     "preview_rate"
+     "plans_edited",
+     "preview_rate",
+     "checks"
     ],
     "title": "MetricsOut"
    },
@@ -1484,6 +1753,15 @@
       "maxLength": 240,
       "title": "Evidence",
       "description": "What in the image supports this, in plain words."
+     },
+     "teeth": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Teeth",
+      "description": "FDI numbers of the teeth `location` means. Empty if it can't be placed.",
+      "readOnly": true
      }
     },
     "type": "object",
@@ -1492,7 +1770,8 @@
      "location",
      "severity",
      "confidence",
-     "evidence"
+     "evidence",
+     "teeth"
     ],
     "title": "Observation"
    },
@@ -1597,6 +1876,11 @@
       ],
       "title": "Review Notes"
      },
+     "edited": {
+      "type": "boolean",
+      "title": "Edited",
+      "description": "The dentist changed the draft before approving it."
+     },
      "updated_at": {
       "type": "string",
       "format": "date-time",
@@ -1613,6 +1897,7 @@
      "evidence",
      "path",
      "review_notes",
+     "edited",
      "updated_at"
     ],
     "title": "PlanOut"
@@ -1723,6 +2008,14 @@
        }
       ]
      },
+     "deductions": {
+      "items": {
+       "$ref": "#/components/schemas/Deduction"
+      },
+      "type": "array",
+      "title": "Deductions",
+      "description": "Which observation cost which points. Empty without scores."
+     },
      "triage": {
       "$ref": "#/components/schemas/Triage"
      },
@@ -1764,6 +2057,7 @@
      "clinic",
      "findings",
      "scores",
+     "deductions",
      "triage",
      "preview_available",
      "share_token",
@@ -1962,6 +2256,52 @@
      "duration": {
       "type": "string",
       "title": "Duration"
+     },
+     "addresses": {
+      "items": {
+       "$ref": "#/components/schemas/Category"
+      },
+      "type": "array",
+      "title": "Addresses",
+      "description": "The kinds of finding this treatment is for."
+     },
+     "requires_exam": {
+      "type": "boolean",
+      "title": "Requires Exam",
+      "description": "A dentist has to look first; never chosen from a photo."
+     },
+     "phase": {
+      "type": "integer",
+      "title": "Phase",
+      "description": "Where it belongs in a plan: 0 is checks, then in clinical order."
+     },
+     "article": {
+      "type": "string",
+      "title": "Article",
+      "description": "Slug of the knowledge article about it."
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low",
+      "description": "Lowest price per unit at the clinic asked for, in its currency."
+     },
+     "high": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
      }
     },
     "type": "object",
@@ -1969,7 +2309,11 @@
      "code",
      "name",
      "unit",
-     "duration"
+     "duration",
+     "addresses",
+     "requires_exam",
+     "phase",
+     "article"
     ],
     "title": "TreatmentOut"
    },

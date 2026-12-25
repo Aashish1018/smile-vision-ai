@@ -1,0 +1,318 @@
+/* The jaw's stage, and the numbered pins that follow its teeth. Where the stage sits is up to app.css. */
+.stage {
+  color: var(--stage-ink);
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.stage:active {
+  cursor: grabbing;
+}
+.stage[data-on-tooth] {
+  cursor: pointer;
+}
+.stage-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.stage-canvas {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+[data-ready] .stage-canvas {
+  opacity: 1;
+}
+.stage-room {
+  position: absolute;
+  pointer-events: none;
+}
+.stage-room > * {
+  pointer-events: auto;
+}
+
+/* ---- Pins -------------------------------------------------------------------------------------- */
+.pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pin,
+.pin-line {
+  --wait: 0s;
+}
+.pin-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.25s;
+}
+.pin-line line {
+  stroke: var(--pin);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.12s;
+}
+.pin-line circle {
+  fill: var(--pin);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  width: 0;
+  height: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--pin-ink);
+  cursor: pointer;
+}
+.pin b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0 -1rem;
+  border-radius: 50%;
+  background: var(--pin);
+  font-size: 0.95rem;
+  font-weight: 720;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pink) 60%, transparent);
+  scale: 0;
+  transition:
+    scale 0.14s ease-in,
+    opacity 0.25s;
+}
+.pin[data-show] {
+  pointer-events: auto;
+}
+.pin[data-show] b {
+  scale: 1;
+  transition:
+    scale 0.55s var(--spring) var(--wait),
+    opacity 0.25s;
+}
+.pin:hover b {
+  scale: 1.16;
+}
+.pin-line[data-show] line {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.4s var(--wait);
+}
+/* Up close a dot shows the exact spot. On the map the line is short enough to say it alone. */
+.pin-line[data-close] circle {
+  opacity: 1;
+}
+.pins[data-landing] :is(.pin, .pin-line) {
+  --wait: calc(1.7s + var(--i) * 0.13s);
+}
+:is(.pin, .pin-line)[data-faint] {
+  opacity: 0.28;
+}
+/* Up close, the pin opens into a label. */
+.pin-label {
+  display: grid;
+  margin-left: 1.55rem;
+  padding: 0.5rem 1rem 0.55rem;
+  border-radius: 1.1rem;
+  background: #fff7ee;
+  color: #2a0c12;
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+  opacity: 0;
+  scale: 0.8;
+  transform-origin: left;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    scale 0.4s var(--spring);
+}
+.pin[data-close] .pin-label {
+  opacity: 1;
+  scale: 1;
+  transition-delay: 0.45s;
+}
+.pin-label strong {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.pin-label small {
+  font-size: 0.85rem;
+  color: #64242e;
+}
+@media (max-aspect-ratio: 9/10) {
+  .pin b {
+    width: 1.7rem;
+    height: 1.7rem;
+    margin: 0 -0.85rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* ---- The words around the chart's columns ------------------------------------------------------ */
+.columns {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.columns > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  display: grid;
+  justify-content: center;
+  justify-items: center;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+[data-charted] .columns > * {
+  opacity: 1;
+  transition: opacity 0.4s;
+}
+.columns a {
+  display: grid;
+}
+[data-charted] .columns a {
+  pointer-events: auto;
+}
+.columns a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.columns b {
+  font-size: clamp(1.3rem, 2.2vw, 2.4rem);
+  font-weight: 780;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  translate: 0 -110%;
+}
+.columns span {
+  width: 6.5em;
+  margin-top: 0.45em; /* clear of the column's rounded foot */
+  font-size: clamp(0.72rem, 0.9vw, 0.95rem);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* ---- The camera's frame, while the jaw shows how to stand --------------------------------------- */
+.finder {
+  position: absolute;
+  inset: 0;
+  width: fit-content;
+  height: min(100%, 92cqw);
+  aspect-ratio: 1.06;
+  max-width: 100%;
+  margin: auto;
+  opacity: 0;
+  scale: 1.06;
+  pointer-events: none;
+  transition:
+    opacity 0.4s,
+    scale 0.6s var(--spring);
+}
+.stage-room {
+  container-type: size;
+}
+[data-act="pose"] .finder {
+  opacity: 1;
+}
+[data-framed] .finder {
+  scale: 1;
+}
+.finder i {
+  position: absolute;
+  width: 13%;
+  aspect-ratio: 1;
+  border: 3px solid var(--stage-ink);
+  border-width: 3px 0 0 3px;
+  border-radius: 38% 0 0 0;
+  transition: border-color 0.3s;
+}
+.finder i:nth-of-type(2) {
+  right: 0;
+  rotate: 90deg;
+}
+.finder i:nth-of-type(3) {
+  right: 0;
+  bottom: 0;
+  rotate: 180deg;
+}
+.finder i:nth-of-type(4) {
+  bottom: 0;
+  rotate: 270deg;
+}
+[data-framed] .finder i {
+  border-color: var(--pin);
+}
+.finder p {
+  position: absolute;
+  inset: auto 0 1.5%;
+  display: grid;
+  justify-items: center;
+  font-size: clamp(1rem, 1.5vw, 1.5rem);
+  font-weight: 720;
+  letter-spacing: -0.03em;
+}
+.finder span {
+  grid-area: 1 / 1;
+  transition: opacity 0.25s;
+}
+[data-framed] .finder span:last-child,
+.stage:not([data-framed]) .finder span:first-child {
+  opacity: 0;
+}
+
+/* ---- What's being done to the teeth ------------------------------------------------------------- */
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+/* On a label of its own, because tools and teeth pass behind it. */
+.caption > span {
+  display: grid;
+  padding: 0.55rem 1.3rem 0.7rem;
+  border-radius: 1.4rem;
+  background: #fff7ee;
+  color: #2a0c12;
+  animation: caption-in 0.45s var(--ease-out);
+}
+.caption strong {
+  font-size: clamp(0.78rem, 0.9vw, 0.95rem);
+  font-weight: 560;
+}
+.caption span span {
+  max-width: 24ch;
+  font-size: clamp(1.02rem, 1.4vw, 1.5rem);
+  font-weight: 760;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  text-wrap: balance;
+  animation: caption-in 0.45s var(--ease-out);
+}
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caption span {
+    animation: none;
+  }
+}

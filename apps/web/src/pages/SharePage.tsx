@@ -1,59 +1,89 @@
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ReactCompareSlider, ReactCompareSliderImage } from "react-compare-slider";
-import { Brand } from "@/components/AppShell";
-import { useApiImage } from "@/hooks/useApiImage";
+import { Link, useParams } from "react-router-dom";
+import { Gummy } from "@/components/Gummy";
+import { Missing } from "@/components/Missing";
+import { PageError } from "@/components/PageError";
+import { BeforeAfter } from "@/components/scan/BeforeAfter";
+import { ScoreParts } from "@/components/scan/ScoreCard";
+import { Part } from "@/components/shell/Part";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api } from "@/lib/api";
-import { formatDate } from "@/lib/labels";
+import { useApiImage } from "@/hooks/useApiImage";
+import { api, ApiError, type SharedScan } from "@/lib/api";
+import { formatDate, SCORE_PARTS } from "@/lib/labels";
+import { clearStage, usePrint } from "@/stage/store";
+import { useAct } from "@/stage/useAct";
 
+/** What somebody sees who was sent a link: two photos and the score, but no notes. The jaw hands them over. */
 export default function SharePage() {
   const { token = "" } = useParams();
-  const { data, isLoading, error } = useQuery({ queryKey: ["shared", token], queryFn: () => api.shared(token), retry: false });
-  const before = useApiImage(data ? `/api/public/share/${token}/image/original` : null, { auth: false });
-  const after = useApiImage(data ? `/api/public/share/${token}/image/preview` : null, { auth: false });
+  const { data, error, refetch } = useQuery({ queryKey: ["shared", token], queryFn: () => api.shared(token) });
+
+  // Whoever has the link may look, but it's nothing for search engines.
+  useEffect(() => {
+    const robots = Object.assign(document.createElement("meta"), { name: "robots", content: "noindex" });
+    document.head.append(robots);
+    return () => robots.remove();
+  }, []);
+
+  if (error instanceof ApiError && error.status === 404)
+    return (
+      <Missing what="link" title={["This link", "is switched off"]} lead="Whoever sent it may have stopped sharing, or a letter got lost on the way">
+        <TryIt variant="secondary" />
+      </Missing>
+    );
+  if (error) return <PageError error={error} onRetry={refetch} />;
+  if (!data) return <Skeleton className="h-[60svh] rounded-[2rem]" />;
+  return <Smile shared={data} from={`/api/public/share/${token}/image`} />;
+}
+
+function Smile({ shared: { scores, clinic_name, created_at }, from }: { shared: SharedScan; from: string }) {
+  const before = useApiImage(`${from}/original`, { auth: false });
+  const after = useApiImage(`${from}/preview`, { auth: false });
+  const [taken, setTaken] = useState(false);
+  const top = useAct<HTMLDivElement>(taken ? "smile" : "print");
+  const chart = useMemo(() => ({ columns: scores ? SCORE_PARTS.map(({ key, name }) => ({ name, value: scores[key] })) : [] }), [scores]);
+  usePrint(before.url);
+  useEffect(() => clearStage, []);
 
   return (
-    <div className="min-h-screen max-w-3xl mx-auto px-4 py-10 space-y-6">
-      <Brand />
-      {isLoading ? (
-        <Skeleton className="aspect-square rounded-3xl" />
-      ) : error || !data ? (
-        <div className="dv-panel rounded-3xl p-10 text-center">
-          <p className="font-semibold">This link is no longer available</p>
-          <p className="dv-muted text-sm mt-1">The owner may have stopped sharing it.</p>
+    <div className="roomy">
+      <div ref={top}>
+        <Gummy as="h1" lines={["Someone sent", "you a smile"]} className="verdict" />
+        <p className="part-lead">
+          From a screening on {formatDate(created_at)} at {clinic_name}, and they said yes to showing you
+        </p>
+        {/* Once you take the photo's line, the jaw drops its print and whitens along. */}
+        <div className="mt-8" onPointerDown={() => setTaken(true)} onKeyDown={() => setTaken(true)}>
+          <BeforeAfter before={before} after={after} name="Their photo" />
         </div>
-      ) : (
-        <>
-          <div>
-            <h1 className="text-3xl font-bold">Smile preview</h1>
-            <p className="dv-muted mt-1">
-              {data.clinic_name} · {formatDate(data.created_at)}
-            </p>
-          </div>
-          <div className="rounded-3xl overflow-hidden dv-panel">
-            {before.url && after.url ? (
-              <ReactCompareSlider
-                itemOne={<ReactCompareSliderImage src={before.url} alt="Before" />}
-                itemTwo={<ReactCompareSliderImage src={after.url} alt="Whitening preview" />}
-              />
-            ) : (
-              <Skeleton className="aspect-square" />
-            )}
-          </div>
-          <p className="text-xs dv-muted">
-            Simulated whitening preview, shared with the patient's consent. Real results vary; ask a dentist.
-          </p>
-          {data.scores && (
-            <p className="text-sm">
-              Smile aesthetics index: <b>{data.scores.overall}</b>
-            </p>
-          )}
-          <Link to="/" className="inline-block text-sm text-primary font-semibold">
-            Try SmileOS →
-          </Link>
-        </>
+        <p className="part-lead">Drag the line and only the teeth change, as a preview and not a promise</p>
+      </div>
+      {scores && (
+        <Part
+          id="score"
+          act="chart"
+          subject={chart}
+          title={[`${scores.overall} out of 100`]}
+          lead="A cosmetic summary, not a clinical measurement. The notes behind it stay with them"
+        >
+          <ScoreParts scores={scores} />
+        </Part>
       )}
+      <Part id="you" act="pose" title={["Now you"]} lead="One photo from your phone is enough, and there's no account to make">
+        <div className="mt-8">
+          <TryIt />
+        </div>
+      </Part>
     </div>
+  );
+}
+
+function TryIt({ variant }: { variant?: "secondary" }) {
+  return (
+    <Button asChild size="lg" variant={variant}>
+      <Link to="/app/scan">Try a screening</Link>
+    </Button>
   );
 }

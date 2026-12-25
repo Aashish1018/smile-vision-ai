@@ -30,7 +30,7 @@ def _plan(*steps, alternatives=(), summary="Draft pending your dentist's review.
     return {"steps": list(steps), "alternatives": list(alternatives), "patient_summary": summary}
 
 
-async def _paused(retriever, catalog, findings, *, draft=None, clinic="smile-studio-pune"):
+async def _paused(retriever, catalog, findings, *, draft=None, clinic="demo-andheri"):
     llm = FakeChatModel(responses={"PlanDraft": PlanDraft.model_validate(draft)} if draft else {})
     graph = build_care_plan_graph(AgentDeps(llm=llm, retriever=retriever, catalog=catalog), InMemorySaver())
     config = {"configurable": {"thread_id": "t"}}
@@ -77,7 +77,7 @@ async def test_an_edit_is_reordered_reworded_and_keeps_the_exam(retriever, catal
 
 
 async def test_an_agent_cannot_review_a_plan():
-    agent = Principal(sub="mcp:x", role="dentist", clinic="smile-studio-pune", is_agent=True)
+    agent = Principal(sub="mcp:x", role="dentist", clinic="demo-andheri", is_agent=True)
     with pytest.raises(Forbidden):
         await plans.review_plan(None, agent, uuid.uuid4(), "approve", None, None)  # type: ignore[arg-type]
 
@@ -154,7 +154,7 @@ def test_scans_saved_before_the_rule_are_held_to_it(findings_factory):
     )  # fmt: skip
     scan.plan = CarePlan(
         id=uuid.uuid4(), scan_id=scan.id, status="approved", draft=_plan(_step("EXAM", rationale=CLAIM)), evidence=[],
-        path=[], updated_at=now,
+        path=[], updated_at=now, edited=False,
         estimate={"clinic": "c", "currency": "INR", "lines": [], "total_low": 1, "total_high": 2},
     )  # fmt: skip
     out = ScanOut.of(scan)
@@ -182,8 +182,8 @@ async def test_chat_history_is_redacted(retriever):
 
 def test_a_missing_price_is_reported_not_dropped(catalog):
     c = catalog.model_copy(deep=True)
-    del c.clinics["smile-studio-pune"].prices["VENEER"]
-    est = c.estimate("smile-studio-pune", [("EXAM", 1), ("VENEER", 8), ("NOT_A_CODE", 1)])
+    del c.clinics["demo-andheri"].prices["VENEER"]
+    est = c.estimate("demo-andheri", [("EXAM", 1), ("VENEER", 8), ("NOT_A_CODE", 1)])
     assert [line.code for line in est.lines] == ["EXAM"]
     assert [(u.code, u.quantity) for u in est.unpriced] == [("VENEER", 8), ("NOT_A_CODE", 1)]
 

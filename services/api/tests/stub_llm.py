@@ -3,12 +3,15 @@
 Point the API at it with
     LLM_PROVIDERS='[{"name":"stub","base_url":"http://localhost:9100/v1","chat_model":"stub","vision_model":"stub"}]'
 and run `uv run python -m tests.stub_llm`. Responses are chosen by the requested JSON schema name,
-so the real client, parsing and validation code paths are all exercised.
+so the real client, parsing and validation code paths are all exercised. With `--slow` it takes about as
+long as a real model, to try out how the app waits.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
+import random
 import sys
 import time
 
@@ -63,13 +66,20 @@ CANNED: dict[str, dict] = {
         "alternatives": [
             {"code": "VENEER", "quantity": 2, "rationale": "Longer-lasting but irreversible option.", "citations": [2]}
         ],
-        "patient_summary": "This is a draft pending your dentist's review: a cleaning, whitening, then bonding one tooth.",
+        "patient_summary": "First a cleaning, so your real shade shows. Then whitening, and a small repair to one front tooth.",
     },
     "Judgement": {"faithful": True, "unsupported_claims": [], "refused": False},
 }
+SECONDS = {"Findings": 5, "PlanDraft": 7}
 ANSWER = "Professional whitening results usually last from six months to three years [1]. Avoid strongly coloured food and drink for 48 hours afterwards [1]."
 
+SLOW = "--slow" in sys.argv
 app = FastAPI()
+
+
+async def wait(seconds: float) -> None:
+    if SLOW:
+        await asyncio.sleep(seconds * random.lognormvariate(0, 0.25))
 
 
 @app.post("/v1/chat/completions")
@@ -77,8 +87,10 @@ async def completions(request: Request):
     body = await request.json()
     if body.get("stream"):
 
-        def chunks():
+        async def chunks():
+            await wait(1)
             for word in ANSWER.split(" "):
+                await wait(0.08)
                 delta = {"choices": [{"index": 0, "delta": {"content": word + " "}}]}
                 yield f"data: {json.dumps({'id': 's', 'object': 'chat.completion.chunk', 'created': 0, 'model': 'stub', **delta})}\n\n"
             usage = {"prompt_tokens": 400, "completion_tokens": 30, "total_tokens": 430}
@@ -89,6 +101,7 @@ async def completions(request: Request):
 
     name = (body.get("response_format") or {}).get("json_schema", {}).get("name", "")
     content = json.dumps(CANNED.get(name, {}))
+    await wait(SECONDS.get(name, 1))
     return JSONResponse(
         {
             "id": "stub",

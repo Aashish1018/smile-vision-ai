@@ -1,0 +1,543 @@
+/*
+ * The dentist's desk: a row of photo prints, and beneath it a pile of papers with one case on top.
+ */
+.desk {
+  --paper: color-mix(in srgb, hsl(var(--secondary)) 42%, hsl(var(--card)));
+  --line: rgb(42 12 18 / 0.12);
+  --ink-stop: #a92f35;
+}
+.dark .desk {
+  --paper: color-mix(in srgb, hsl(var(--secondary)) 70%, hsl(var(--card)));
+  --line: rgb(255 236 229 / 0.14);
+  --ink-stop: #ff9d96;
+}
+.app .desk:focus {
+  outline: none;
+}
+
+.desk-top {
+  display: grid;
+  gap: 0.8rem 1.5rem;
+}
+@media (min-width: 62rem), (min-width: 40rem) and (max-aspect-ratio: 9/10) {
+  .desk-top {
+    grid-template-columns: 1fr auto;
+  }
+  .desk-top .part-lead {
+    grid-column: 1 / -1;
+  }
+  .desk-top .pick {
+    grid-area: 1 / 2;
+    align-self: start;
+  }
+}
+
+/* ---- Who's waiting ------------------------------------------------------------------------------ */
+.prints {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.6rem -0.75rem 0;
+  padding: 0.75rem 0.75rem 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.prints button {
+  width: 5.5rem;
+  padding: 0.35rem 0.35rem 0;
+  border-radius: 0.8rem;
+  background: #fffdfa;
+  color: #2a0c12;
+  box-shadow: 0 8px 18px -10px rgb(122 37 48 / 0.65);
+  font-size: 0.76rem;
+  font-weight: 640;
+  rotate: -2.2deg;
+  transition:
+    rotate 0.5s var(--spring),
+    translate 0.5s var(--spring);
+}
+.prints li:nth-child(even) button {
+  rotate: 1.8deg;
+}
+.prints button:enabled:hover {
+  translate: 0 -0.2rem;
+}
+.prints button[aria-pressed="true"] {
+  rotate: 0deg;
+  translate: 0 -0.2rem;
+  box-shadow: 0 0 0 3px hsl(var(--mark));
+}
+.prints button > :first-child {
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 0.5rem;
+}
+.prints span {
+  display: block;
+  padding: 0.3rem 0 0.45rem;
+}
+
+/* ---- The pile ----------------------------------------------------------------------------------- */
+.pile {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  margin-top: 1rem;
+}
+/* The next papers stick out from under the top one. */
+.pile::before,
+.pile::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: min(100%, 36rem);
+  border-radius: 2rem;
+  background: color-mix(in srgb, hsl(var(--secondary)) 85%, hsl(var(--card)));
+  rotate: 1.4deg;
+}
+.pile::after {
+  background: hsl(var(--border));
+  z-index: -2;
+  rotate: -1.3deg;
+}
+.pile[data-under="0"]::before,
+.pile:not([data-under="2"])::after {
+  display: none;
+}
+.case {
+  position: relative;
+  padding: clamp(1rem, 2.2vw, 1.75rem);
+  border-radius: 2rem;
+  background: var(--paper);
+  animation: case-in 0.55s var(--ease-out) backwards;
+}
+@keyframes case-in {
+  from {
+    transform: rotate(1.4deg) scale(0.985);
+  }
+}
+.case-flag {
+  margin-bottom: 1.2rem;
+  padding: 0.9rem 1.3rem 1rem;
+  border-radius: 1.4rem;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: 620;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.case-top {
+  display: grid;
+  grid-template-columns: 44% minmax(0, 1fr);
+  align-items: start;
+  gap: 1.4rem;
+}
+/* It stays beside a long list of notes. */
+.case-photo {
+  position: sticky;
+  top: 1.2rem;
+  aspect-ratio: 1.08;
+  border-radius: 1.4rem;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.case-photo svg {
+  position: absolute;
+  inset: auto 0.7rem 0.7rem auto;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0.68rem;
+  border-radius: 50%;
+  background: #fff7ee;
+  color: #2a0c12;
+  transition: transform 0.5s var(--spring);
+}
+.case-photo:hover svg {
+  transform: scale(1.12);
+}
+.case .note:not(.note-on) {
+  background: hsl(var(--card) / 0.8);
+}
+.case .note:not(.note-on):enabled:hover {
+  background: hsl(var(--card));
+}
+.case-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  margin: 2.2rem 0 0.4rem;
+}
+.case-title h2 {
+  font-size: 1.75rem;
+  font-weight: 760;
+}
+.case-title button,
+.others button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+.case-title svg,
+.others svg {
+  width: 1rem;
+  height: 1rem;
+}
+.case-title button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* ---- The draft ---------------------------------------------------------------------------------- */
+.steps li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  padding: 1rem 0 1.15rem;
+  animation: step-in 0.5s var(--ease-out) backwards;
+}
+.steps li + li {
+  border-top: 1px solid var(--line);
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.6rem);
+  }
+}
+.steps-n {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: 720;
+}
+.steps h3 {
+  padding-top: 0.25rem;
+  font-size: 1.18rem;
+  font-weight: 720;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+.case .grow-field {
+  margin: 0.35rem -0.7rem 0;
+}
+.case .grow-field textarea {
+  background: hsl(var(--card) / 0.5);
+}
+.case .grow-field textarea:is(:hover, :focus) {
+  background: hsl(var(--card));
+}
+.steps-money {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin-top: 0.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 99px;
+  background: hsl(var(--card));
+}
+.stepper > span {
+  min-width: 4.6rem;
+  text-align: center;
+}
+.stepper button,
+.steps-x {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  transition:
+    background-color 0.25s,
+    transform 0.5s var(--spring);
+}
+:is(.stepper button, .steps-x):enabled:hover {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+:is(.stepper button, .steps-x):enabled:active {
+  transform: scale(0.88);
+}
+:is(.stepper button, .steps-x):disabled {
+  opacity: 0.3;
+}
+:is(.stepper, .steps-x) svg {
+  width: 1rem;
+  height: 1rem;
+}
+.others {
+  padding: 1rem 1.2rem 1.1rem;
+  border-radius: 1.4rem;
+  border: 2px dashed var(--line);
+}
+.others h3 {
+  font-weight: 640;
+}
+.others li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  margin-top: 0.5rem;
+}
+.others li > span {
+  max-width: 48ch;
+}
+.others strong {
+  display: block;
+  letter-spacing: -0.015em;
+}
+.others button {
+  padding: 0.5rem 1rem 0.5rem 0.8rem;
+  border-radius: 99px;
+  background: hsl(var(--card));
+}
+.others button:enabled:hover {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.others button:disabled {
+  opacity: 0.4;
+}
+.case .pick select {
+  background-color: hsl(var(--card));
+}
+
+/* ---- Words for the patient ---------------------------------------------------------------------- */
+.case-words {
+  display: grid;
+  gap: 1.3rem;
+  margin-top: 2.2rem;
+}
+.case-words label {
+  display: block;
+  font-size: 1.18rem;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+}
+.case-words .grow-field {
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.made {
+  margin-top: 1.6rem;
+}
+.made summary {
+  cursor: pointer;
+  font-weight: 640;
+}
+/* What happened, in order. */
+.made ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.9rem 0 1.4rem;
+}
+.made li {
+  padding: 0.35rem 0.9rem;
+  border-radius: 99px;
+  background: hsl(var(--card));
+  font-size: 0.9rem;
+  font-weight: 560;
+}
+
+/* ---- The bar with the costs and the two answers. It stays in sight while the paper scrolls. ------ */
+.case-bar {
+  position: sticky;
+  bottom: 1.5rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 1.8rem;
+  padding: 0.55rem;
+  border-radius: 1.9rem;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.case-bar p {
+  flex: 99 1 13.5rem;
+  padding: 0.15rem 1rem;
+  line-height: 1.25;
+}
+.case-bar strong {
+  display: block;
+  font-size: 1.18rem;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.case-bar p span {
+  font-size: 0.85rem;
+  font-weight: 560;
+  opacity: 0.8;
+}
+.case-bar button {
+  flex: 1 0 auto;
+  height: 3.1rem;
+}
+.case-bar button:last-child {
+  background: hsl(var(--primary-foreground));
+  color: hsl(var(--primary));
+}
+.case-bar button:first-of-type:hover {
+  background: hsl(var(--primary-foreground) / 0.14);
+  color: inherit;
+}
+
+/* ---- The stamp ---------------------------------------------------------------------------------- */
+.stamp-over {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  pointer-events: none;
+}
+.stamp {
+  position: sticky;
+  top: 36svh;
+  margin: 30svh 0 10rem;
+  padding: 0.55rem 1.8rem 0.9rem;
+  border: 0.45rem solid;
+  border-radius: 1.5rem;
+  color: hsl(var(--mark));
+  filter: url(#ink);
+  font-size: clamp(2.9rem, 5.4vw, 4.9rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-align: center;
+  rotate: -8deg;
+  animation: stamp-hover 0.65s var(--ease-out) both;
+}
+.stamp[data-answer="reject"] {
+  color: var(--ink-stop);
+}
+.stamp small {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.stamp[data-down] {
+  animation: stamp-land 0.13s ease-in both;
+}
+@keyframes stamp-hover {
+  from {
+    opacity: 0;
+    scale: 2.8;
+  }
+  to {
+    opacity: 0.3;
+    scale: 1.6;
+  }
+}
+@keyframes stamp-land {
+  from {
+    opacity: 0.3;
+    scale: 1.8;
+  }
+}
+/* The paper feels it. */
+.case[data-stamped] {
+  animation: thump 0.42s 0.12s var(--spring);
+}
+@keyframes thump {
+  0% {
+    transform: none;
+  }
+  12% {
+    transform: translateY(0.55rem) rotate(-0.5deg) scale(0.985);
+  }
+}
+.case[data-leaving] {
+  opacity: 0;
+  transform: translateX(70%) rotate(9deg);
+  transition:
+    transform 0.45s cubic-bezier(0.5, 0, 0.9, 0.6),
+    opacity 0.45s ease-in;
+}
+.case[data-leaving][data-stamped="reject"] {
+  transform: translateX(-70%) rotate(-9deg);
+}
+
+.keys {
+  display: none;
+  margin-top: 1.6rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.9rem;
+}
+.keys kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 0.05em 0.4em;
+  border-radius: 0.45em;
+  background: hsl(var(--secondary));
+  color: hsl(var(--foreground));
+  font-family: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+@media (hover: hover) and (pointer: fine) {
+  .keys {
+    display: block;
+  }
+}
+
+/* ---- Narrow papers and tall screens ------------------------------------------------------------- */
+@container (max-width: 32rem) {
+  .case-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .case-photo {
+    position: relative;
+    top: 0;
+    width: 100%;
+    max-height: 62svh;
+  }
+}
+@media (max-aspect-ratio: 9/10) {
+  .case-bar {
+    bottom: calc(var(--bar) + 0.6rem);
+  }
+  .stamp {
+    top: 52svh;
+  }
+}
+@media (pointer: coarse) {
+  .stepper button,
+  .steps-x {
+    width: 2.7rem;
+    height: 2.7rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .case,
+  .steps li,
+  .stamp,
+  .stamp[data-down],
+  .case[data-stamped] {
+    animation: none;
+  }
+  .case[data-leaving] {
+    transform: none;
+  }
+}

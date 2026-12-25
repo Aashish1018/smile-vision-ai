@@ -71,6 +71,32 @@ infra/             docker compose (postgres+pgvector, api, web, optional langfus
 - [x] **7. CI/CD:** workflows, hardened images
 - [x] **8. Polish:** frontend on the real API, README, ADRs
 
+## Landing page and new look (December 2026)
+
+- [x] New landing page around a 3D jaw made in code ([how it works, sources, competitors](../landing-page.md))
+- [x] Sign-up and sign-in removed, so every page opens directly. Supabase is gone from the web app
+- [x] Demo clinics moved to Mumbai, with prices in rupees that follow published starting prices
+- [x] App screens in the same look: light pink by default, dark plum as the other theme
+- [x] React 19; browser tests for the landing page; no requests to other sites
+- [x] App screens rebuilt to the landing page's standard, reusing its bubblegum and two-minute brushing timer
+  - [x] One 3D jaw stays on screen for every patient page and does that page's job
+  - [x] Results: numbered notes on the jaw, close-ups, whitening slider, score with its reasons
+  - [x] New scan: camera with a smile outline, light and sharpness checked on the device, bubble gum while it waits
+  - [x] My scans: every score is a tooth in a row, and each scan's own map while you point at it
+  - [x] Solutions: every treatment acted out on the jaw, sorted by the photo's notes, gentlest first, with the clinic's
+        prices, and two minutes of brushing together. A photo that needs a dentist only gets the visit
+  - [x] Clinic review: a pile of cases, each with the photo, its notes and a draft the dentist can change line by line,
+        with live costs, before a stamp signs it off. Shortcuts for the whole desk
+  - [x] AI metrics: how many drafts went out as written, every call as a bar, a typical wait acted out by the jaw for
+        exactly as long, and the published results of the evals that gate a release
+  - [x] Shared links: the jaw slides out the photo like an instant camera. Wrong addresses and switched-off links: a
+        front tooth has fallen out, and can be put back
+- [ ] The care-plan prompt has no eval suite. Version 4 no longer asks the model to call its text a draft, because the
+  app shows the plan's status itself and an approved plan still said "draft". Only checked with the stand-in model
+- [ ] The screening prompt never says whose left and right it means. `vision/teeth.py` assumes the patient's own, so
+  a mirrored answer lands on the wrong side of the map. Needs a new prompt version and an eval run on a real vision model
+- [ ] Sign-in, before the app is hosted with real photos
+
 ## Deviations from the original plan
 | Planned | Built | Why |
 |---|---|---|
@@ -78,7 +104,6 @@ infra/             docker compose (postgres+pgvector, api, web, optional langfus
 | Presidio PII redaction | Pattern-based redactor with the same interface | Deterministic, no spaCy model download; Presidio can be swapped in |
 | Self-hosted Langfuse | Generic OTLP export (Jaeger profile in compose) + in-app metrics | Langfuse v3 needs ClickHouse/Redis/MinIO; OTLP works with Langfuse, Jaeger or Honeycomb unchanged |
 | MediaPipe mouth landmarks | Lab-colour segmentation + lip connected components | No heavy CV dependency; declines when unsure. Limitations documented in the README |
-| Dentist can edit drafts in the UI | API and agent support edited drafts; the UI offers approve/reject with notes | Scope; the edit path is covered by an agent test |
 | Supabase Storage for photos | Private local/volume object store behind an `ObjectStore` protocol | Works offline; an S3/Supabase implementation would use signed URLs |
 
 ## Found and fixed by testing against reality

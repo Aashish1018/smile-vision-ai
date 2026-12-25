@@ -6,9 +6,8 @@ COPY package.json pnpm-lock.yaml ./
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 COPY . .
 ARG VITE_API_URL=http://localhost:8000
-ARG VITE_ENABLE_DEV_LOGIN=false
-ARG VITE_SUPABASE_URL=
-ARG VITE_SUPABASE_ANON_KEY=
+# Where the site will live, for link previews (https://smileos.example). Optional.
+ARG VITE_SITE_URL=
 RUN pnpm build
 
 # Unprivileged nginx: listens on 8080 and runs as a non-root user.

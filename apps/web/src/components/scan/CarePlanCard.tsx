@@ -1,147 +1,115 @@
-import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink } from "lucide-react";
+import { Cites, Evidence } from "@/components/scan/Evidence";
 import { api, type Plan, type PlanStep } from "@/lib/api";
 import { formatMoney, PLAN_STATUS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 const TONE = {
   neutral: "bg-muted",
-  warn: "bg-amber-500/15 text-amber-800 dark:text-amber-200",
-  good: "bg-primary/15 text-primary",
-  bad: "bg-red-500/15 text-red-700 dark:text-red-300",
+  warn: "bg-amber-500/20 text-amber-900 dark:text-amber-200",
+  good: "bg-mark text-card",
+  bad: "bg-destructive text-destructive-foreground",
 };
 
-function Step({ step, index, names }: { step: PlanStep; index?: number; names: Record<string, string> }) {
+function Step({ step, name }: { step: PlanStep; name: string }) {
   return (
-    <li className="dv-panel-soft rounded-2xl p-4 flex gap-3">
-      {index !== undefined && (
-        <span className="size-7 shrink-0 rounded-full bg-primary/15 text-primary text-sm font-bold flex items-center justify-center">
-          {index + 1}
-        </span>
-      )}
-      <div className="text-sm">
-        <p className="font-semibold">
-          {names[step.code] ?? step.code}
-          {step.quantity > 1 && <span className="dv-muted font-normal"> × {step.quantity}</span>}
-        </p>
-        <p className="dv-muted mt-0.5">
-          {step.rationale}{" "}
-          {step.citations.map((n) => (
-            <a key={n} href={`#evidence-${n}`} className="text-primary font-medium hover:underline">
-              [{n}]
-            </a>
-          ))}
-        </p>
-      </div>
-    </li>
+    <div>
+      <p className="text-lg font-bold leading-tight tracking-[-0.025em]">
+        {name}
+        {step.quantity > 1 && <span className="font-normal text-muted-foreground"> × {step.quantity}</span>}
+      </p>
+      <p className="mt-1 max-w-[56ch] text-muted-foreground">
+        {step.rationale} <Cites numbers={step.citations} />
+      </p>
+    </div>
   );
 }
 
-export function CarePlanCard({ plan, actions }: { plan: Plan; actions?: ReactNode }) {
+/** A drafted plan with its costs and sources, as the patient sees it. */
+export function CarePlanCard({ plan }: { plan: Plan }) {
   const status = PLAN_STATUS[plan.status];
   const alternatives = plan.draft?.alternatives ?? [];
-  const unpriced = plan.estimate?.unpriced ?? [];
-  const { data: treatments } = useQuery({ queryKey: ["treatments"], queryFn: api.treatments, staleTime: Infinity });
-  const names = Object.fromEntries((treatments ?? []).map((t) => [t.code, t.name]));
+  const { data: treatments } = useQuery({ queryKey: ["treatments"], queryFn: () => api.treatments(), staleTime: Infinity });
+  const nameOf = (code: string) => treatments?.find((t) => t.code === code)?.name ?? code;
+  const { estimate } = plan;
+  const unpriced = estimate?.unpriced ?? [];
+  const range = (low: number, high: number) => `${formatMoney(low, estimate!.currency)} – ${formatMoney(high, estimate!.currency)}`;
 
   return (
-    <section className="dv-panel rounded-3xl p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">Care plan</h2>
-        <span className={cn("text-xs font-semibold rounded-full px-3 py-1", TONE[status.tone])}>{status.label}</span>
+    <div className="space-y-9">
+      <div className="space-y-4">
+        <span className={cn("inline-block rounded-full px-4 py-1.5 text-sm font-semibold", TONE[status.tone])}>
+          {status.label}
+          {plan.edited && ", with changes"}
+        </span>
+        {plan.review_notes && (
+          <blockquote className="rounded-3xl bg-mark p-5 text-lg text-card">
+            <span className="block text-sm font-semibold opacity-80">Your dentist says</span>
+            {plan.review_notes}
+          </blockquote>
+        )}
+        {plan.draft && <p className="max-w-[58ch] text-lg">{plan.draft.patient_summary}</p>}
       </div>
 
       {plan.draft && (
-        <>
-          <p className="text-sm">{plan.draft.patient_summary}</p>
-          <ol className="space-y-2">
-            {plan.draft.steps.map((s, i) => (
-              <Step key={s.code} step={s} index={i} names={names} />
-            ))}
-          </ol>
-          {alternatives.length > 0 && (
-            <div>
-              <h3 className="text-sm font-semibold mb-2">Alternatives to discuss</h3>
-              <ul className="space-y-2">
-                {alternatives.map((s) => (
-                  <Step key={s.code} step={s} names={names} />
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
+        <ol className="plan-steps">
+          {plan.draft.steps.map((s) => (
+            <li key={s.code}>
+              <Step step={s} name={nameOf(s.code)} />
+            </li>
+          ))}
+        </ol>
       )}
 
-      {plan.estimate && plan.estimate.lines.length + unpriced.length > 0 && (
-        <div>
-          <h3 className="text-sm font-semibold mb-2">Indicative cost at {plan.estimate.clinic}</h3>
-          <table className="w-full text-sm">
+      {estimate && estimate.lines.length + unpriced.length > 0 && (
+        <div className="rounded-3xl bg-secondary/60 p-6">
+          <h3 className="font-bold tracking-[-0.02em]">Indicative cost at {estimate.clinic}</h3>
+          <table className="mt-3 w-full">
             <tbody>
-              {plan.estimate.lines.map((l) => (
-                <tr key={l.code} className="border-b border-border/60">
-                  <td className="py-1.5">
+              {estimate.lines.map((l) => (
+                <tr key={l.code} className="border-b">
+                  <td className="py-2">
                     {l.name}
-                    {l.quantity > 1 && <span className="dv-muted"> × {l.quantity}</span>}
+                    {l.quantity > 1 && <span className="text-muted-foreground"> × {l.quantity}</span>}
                   </td>
-                  <td className="py-1.5 pl-3 text-right tabular-nums whitespace-nowrap">
-                    {formatMoney(l.low, plan.estimate!.currency)} – {formatMoney(l.high, plan.estimate!.currency)}
-                  </td>
+                  <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{range(l.low, l.high)}</td>
                 </tr>
               ))}
               {unpriced.map((u) => (
-                <tr key={u.code} className="border-b border-border/60">
-                  <td className="py-1.5">
+                <tr key={u.code} className="border-b">
+                  <td className="py-2">
                     {u.name}
-                    {u.quantity > 1 && <span className="dv-muted"> × {u.quantity}</span>}
+                    {u.quantity > 1 && <span className="text-muted-foreground"> × {u.quantity}</span>}
                   </td>
-                  <td className="py-1.5 pl-3 text-right">Price not listed</td>
+                  <td className="py-2 pl-3 text-right">Price not listed</td>
                 </tr>
               ))}
-              <tr className="font-semibold">
-                <td className="pt-2">{unpriced.length ? "Total without unlisted prices" : "Total"}</td>
-                <td className="pt-2 pl-3 text-right tabular-nums whitespace-nowrap">
-                  {formatMoney(plan.estimate.total_low, plan.estimate.currency)} –{" "}
-                  {formatMoney(plan.estimate.total_high, plan.estimate.currency)}
-                </td>
+              <tr className="text-lg font-bold">
+                <td className="pt-3">{unpriced.length ? "Total without unlisted prices" : "Total"}</td>
+                <td className="whitespace-nowrap pl-3 pt-3 text-right tabular-nums">{range(estimate.total_low, estimate.total_high)}</td>
               </tr>
             </tbody>
           </table>
-          {unpriced.length > 0 && (
-            <p className="text-sm mt-2">Ask the clinic what the unlisted treatments cost. The real total will be higher.</p>
-          )}
-          <p className="text-xs dv-muted mt-2">{plan.estimate.note}</p>
+          {unpriced.length > 0 && <p className="mt-2">Ask the clinic what the unlisted treatments cost, because the real total will be higher</p>}
+          <p className="mt-2 text-sm text-muted-foreground">{estimate.note}</p>
         </div>
       )}
 
-      {plan.review_notes && (
-        <blockquote className="border-l-2 border-primary pl-3 text-sm">
-          <span className="font-semibold">Dentist's note:</span> {plan.review_notes}
-        </blockquote>
+      {alternatives.length > 0 && (
+        <div className="space-y-4">
+          <h3 className="font-bold tracking-[-0.02em]">Alternatives to discuss</h3>
+          {alternatives.map((s) => (
+            <Step key={s.code} step={s} name={nameOf(s.code)} />
+          ))}
+        </div>
       )}
 
       {plan.evidence.length > 0 && (
-        <details className="text-sm">
-          <summary className="cursor-pointer font-semibold">Sources ({plan.evidence.length})</summary>
-          <ol className="mt-2 space-y-2">
-            {plan.evidence.map((e) => (
-              <li key={e.n} id={`evidence-${e.n}`} className="dv-panel-soft rounded-xl p-3 scroll-mt-24">
-                <p className="font-medium">
-                  [{e.n}] {e.title} › {e.heading}
-                  {e.url && (
-                    <a href={e.url} target="_blank" rel="noreferrer" className="inline-flex ml-1.5 text-primary">
-                      <ExternalLink size={13} />
-                    </a>
-                  )}
-                </p>
-                <p className="dv-muted mt-1 line-clamp-3">{e.text}</p>
-              </li>
-            ))}
-          </ol>
+        <details className="group">
+          <summary className="cursor-pointer font-bold tracking-[-0.02em]">Where this comes from ({plan.evidence.length})</summary>
+          <Evidence of={plan} />
         </details>
       )}
-
-      {actions}
-    </section>
+    </div>
   );
 }

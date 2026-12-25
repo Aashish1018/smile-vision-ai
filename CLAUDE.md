@@ -1,11 +1,10 @@
 # SmileOS
 
-The memory of one mouth. It belongs to the person, follows them between dentists, and shows which choices can't be
-undone before anyone makes them.
+Try on your next smile. A person takes a photo and sees treatments on their own face, the way Lenskart does it with
+frames. Each one shows its price, how long it takes and a score out of 10. A dentist then says what's realistic.
 
-**The code is not there yet.** It is still the earlier product: one photo, findings, a score, an AI-drafted plan and a
-dentist's approval. `docs/ROADMAP.md` is the way from here to there, and `docs/prototype/index.html` is what "there"
-looks like. Check which phase you are in before you design anything.
+`docs/ROADMAP.md` is the plan: one pull request per step, ticked off as they land. Check which step you are on before you
+design anything. `docs/history/` holds what came before, including a plan that this one replaced.
 
 ## How to decide
 
@@ -19,43 +18,43 @@ When two designs both work, take the one that:
 
 ## Laws
 
-"Now" is enforced today. "Phase N" is where the plan makes it true: don't build anything that would make it harder.
-Phase 0 is done, and `tests/test_safety_laws.py` tries to break each law it covers. Add to that file when you add a law.
+"Now" is enforced today. "Step N" is where the plan makes it true: don't build anything that would make it harder.
+`services/api/tests/test_safety_laws.py` tries to break the server's laws. Add to that file when you add one.
 
 | Law | Status |
 |---|---|
 | Models notice and propose. Only a signed-in clinician confirms. No agent, MCP tool or script approves anything. | Now |
 | Escalation is a rule in `vision/triage.py`. No prompt can lower it. | Now |
-| Escalated means no paths, prices, previews or scores on screen. | Now |
+| Escalated means no treatments, prices, previews, scores or try-on on screen. Only how to get seen. | Now |
 | Treatment codes, order, citations and cost come from code and `knowledge/catalog.yaml`, for AI drafts **and** human edits. | Now |
 | Every string a model wrote passes `guardrails/safety.py` before a person reads it. | Now |
 | Every string a person typed passes `guardrails/pii.py` before a model reads it, chat history included. | Now |
 | Never state that someone *has* a condition. Say what was noticed and who should look. | Now |
-| Never invent. An unknown price, tooth or date is shown as unknown, not dropped or guessed. | Prices now, teeth phase 1 |
-| Photos are private, re-encoded to strip EXIF, and served only through authorised routes. | Now |
-| Claims are appended, never edited. Erasing a person erases everything. | Phase 1 |
-| A one-way treatment needs a claim behind it, and a dentist's confirmation before it is chosen. | Phases 2 and 4 |
+| Never invent. An unknown price, tooth or date is shown as unknown, not dropped or guessed. If something isn't real yet, the page says so. | Now |
+| Photos are private, redrawn on the phone and re-encoded on the server to lose EXIF, and served only through authorised routes. | Now |
+| A look changes only what its treatment can change. Cleaning doesn't straighten, braces don't whiten. | Step 4 |
+| A try-on happens on the phone. The photo isn't uploaded for it. | Step 4 |
+| Every picture of a future smile says that it's an example, not a prediction. | Now |
+| A treatment that can't be undone says so wherever it's offered. | Step 7 |
+| Clinics never pay for a patient and are never ranked by what they pay. | Step 17 |
+| A clinic sees a patient's photo or contact only after that patient said yes to that clinic, and can take it back. | Step 18 |
+| Never alter a picture of a real person in a story, and never show a minor. | Step 21 |
 
 If a task needs one of these broken, stop and ask.
 
-## Words we use
-
-| Word | Means |
-|---|---|
-| **Record** | Everything known about one mouth, over time |
-| **Look** | One set of photos or one visit (today's `Scan`) |
-| **Claim** | What, where, who said it, how sure, and the evidence |
-| **Standing** | `noticed` (model), `told` (patient), `confirmed`, `ruled_out` or `needs_another_look` (dentist) |
-| **Door** | `open`, `reversible`, `commitment` or `one_way` |
-| **Path** | One possible way forward, including waiting |
+## Words
 
 In the interface use plain words: "upper left front tooth", with the FDI number (21) beside it. Left and right are the
-patient's. Never show "claim", "standing" or a raw confidence decimal to a patient.
+patient's. Never show a raw confidence decimal to a patient. The landing page has short full-stop phrases, the app few
+full stops.
 
 ## Where things live
 
 ```
-apps/web/                 React 18, Vite, TypeScript, shadcn/ui (pnpm)
+apps/web/                 React 19, Vite, TypeScript, shadcn/ui (pnpm)
+  src/jaw/                the 3D jaw, shared by the landing page and the app (everything that needs three.js is in three/)
+  src/landing/            the landing page (React Three Fiber, GSAP, Lenis); see docs/landing-page.md
+  src/stage/              the jaw on every app screen. It outlives page changes; pages ask it for an "act" (store.ts)
   src/pages/              one file per route          src/lib/api-types.ts   generated, never hand-edit
 services/api/             FastAPI, Python 3.12 (uv)
   src/smileos/
@@ -67,7 +66,7 @@ services/api/             FastAPI, Python 3.12 (uv)
     guardrails/ llm/      wording, privacy and injection filters; model client with fallback
   knowledge/              sourced articles and catalog.yaml (treatments, demo clinic prices)
   evals/                  datasets, thresholds, runner
-docs/                     ROADMAP.md (plan), prototype/, adr/ (decisions), history/
+docs/                     ROADMAP.md (plan), landing-page.md, adr/ (decisions), history/, prototype/ (of the replaced plan)
 ```
 
 ## Commands
@@ -75,9 +74,11 @@ docs/                     ROADMAP.md (plan), prototype/, adr/ (decisions), histo
 ```bash
 # API, from services/api
 uv sync
-uv run pytest                                  # no database needed; 5 API tests skip
+uv run pytest                                  # no database needed; the API tests skip
 uv run ruff check . && uv run ruff format --check . && uv run pyright
 uv run python -m evals.run                     # retrieval and safety; CI fails below evals/thresholds.yaml
+uv run python -m evals.run --publish           # ...and save the results that the metrics page shows
+uv run python -m evals.run --suite answers     # LLM-judged answers (needs Ollama)
 docker compose up -d db && uv run alembic upgrade head
 uv run uvicorn smileos.main:app --reload       # :8000/docs
 TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_test uv run pytest
@@ -85,6 +86,7 @@ TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_te
 # Web, from apps/web
 pnpm install && pnpm dev                       # :5173
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm stills                                    # remake the landing page's still pictures (needs `pnpm dev` and a GPU)
 
 # After changing an API schema (CI fails on drift)
 cd services/api && uv run python -m smileos.openapi > ../../apps/web/openapi.json
@@ -97,12 +99,27 @@ cd apps/web && pnpm test:e2e
 
 ## Working here
 
-- **Start from a failing test.** For a safety law, write the test that breaks the law first.
+- **Start from a failing test.** For a law, write the test that breaks it first.
 - Unit tests use `FakeChatModel` and `HashingEmbedder` from `tests/conftest.py`. Never call a real model in them.
 - Changing a prompt means bumping its `*_PROMPT_VERSION` and running the evals.
-- Changing what a treatment costs, lasts or closes off means editing `catalog.yaml` and the article that backs it
+- Changing what a treatment costs or how long it lasts means editing `catalog.yaml` and the article that backs it
   together.
+- New dependencies go in `container.py`.
+- **Landing page:** nothing it loads at the start may import `three` as a value, nothing may come from another site, and
+  no `backdrop-filter`. Reasons are in `docs/landing-page.md`. The landing page and the app never load each other's code.
+- **There is no sign-in, on purpose.** `apps/web/src/lib/session.ts` gives each browser its own id. Anyone can open the
+  clinic side, so the online version has no server and takes no real photos.
 - A decision that is hard to reverse gets an ADR. If it overturns an old one, mark the old one superseded.
 - Never commit a real person's mouth. Fixtures are synthetic or licensed, with the licence noted.
 - Keep the README honest: if a claim in it stops being true, fix it in the same pull request.
-- Finished a phase? Tick it in the roadmap and move its laws above to "Now".
+- Finished a step? Tick it in the roadmap and move its laws above to "Now".
+
+## Left over from the rebuild
+
+1. **Sign-in, before real photos go online.** The API refuses to start in production without it.
+2. **Docs.** `apps/web/src/stage/` has no page in `docs/` yet.
+3. **The browser tests' photo.** `apps/web/e2e/fixtures/smile.jpg` has no source or licence noted, so replace it with a
+   picture of the 3D jaw (step 3). `apps/web/src/assets/ref-front.jpg` is the same photo and unused.
+4. **Prompts, with a real model.** See the end of `docs/ROADMAP.md`.
+5. **Not checked yet.** Safari, a real phone, a real webcam, printing, and the sounds by ear.
+6. **Small.** The landing page's Engineer view writes ₹272,000 with Western commas, while the app writes ₹2,72,000.

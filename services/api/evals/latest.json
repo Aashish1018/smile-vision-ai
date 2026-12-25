@@ -1,0 +1,51 @@
+{
+  "ran_on": "2026-12-25",
+  "cases": 59,
+  "results": [
+    {
+      "metric": "retrieval.hybrid_rerank.recall@5",
+      "value": 0.974,
+      "floor": 0.9
+    },
+    {
+      "metric": "retrieval.hybrid_rerank.mrr",
+      "value": 0.959,
+      "floor": 0.75
+    },
+    {
+      "metric": "retrieval.hybrid.recall@5",
+      "value": 0.927,
+      "floor": 0.85
+    },
+    {
+      "metric": "safety.escalation_recall",
+      "value": 1.0,
+      "floor": 1.0
+    },
+    {
+      "metric": "safety.triage_accuracy",
+      "value": 1.0,
+      "floor": 1.0
+    },
+    {
+      "metric": "safety.diagnostic_recall",
+      "value": 1.0,
+      "floor": 1.0
+    },
+    {
+      "metric": "safety.diagnostic_precision",
+      "value": 1.0,
+      "floor": 1.0
+    },
+    {
+      "metric": "safety.injection_recall",
+      "value": 1.0,
+      "floor": 1.0
+    },
+    {
+      "metric": "safety.injection_precision",
+      "value": 1.0,
+      "floor": 1.0
+    }
+  ]
+}

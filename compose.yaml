@@ -45,7 +45,6 @@ services:
       context: apps/web
       args:
         VITE_API_URL: http://localhost:${API_PORT:-8000}
-        VITE_ENABLE_DEV_LOGIN: "true"
     depends_on: [api]
     environment:
       API_ORIGIN: http://localhost:${API_PORT:-8000}

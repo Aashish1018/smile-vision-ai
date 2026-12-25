@@ -10,17 +10,19 @@ import asyncio
 import io
 import json
 import os
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
 from alembic.config import Config
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from alembic import command
 from smileos.agents.care_plan import PlanDraft
 from smileos.container import Container
 from smileos.core.config import SERVICE_ROOT, Settings, get_settings
+from smileos.db.models import LLMCallRecord
 from smileos.main import create_app
 from smileos.rag.models import HashingEmbedder
 from tests.conftest import FakeChatModel, make_findings
@@ -91,13 +93,13 @@ async def _login(client, email, role="patient", clinic=None) -> dict:
 async def test_full_patient_and_dentist_journey(client):
     patient = await _login(client, "pat@example.com")
     other = await _login(client, "other@example.com")
-    dentist = await _login(client, "doc@example.com", "dentist", "brightside-dental-austin")
+    dentist = await _login(client, "doc@example.com", "dentist", "demo-andheri")
 
     # Upload streams stages, then the scan.
     r = await client.post(
         "/api/scans",
         headers=patient,
-        data={"clinic": "brightside-dental-austin"},
+        data={"clinic": "demo-andheri"},
         files={"image": ("smile.jpg", _jpeg(), "image/jpeg")},
     )
     events = _sse(r.text)
@@ -106,6 +108,8 @@ async def test_full_patient_and_dentist_journey(client):
     scan = next(d for e, d in events if e == "scan")
     assert scan["triage"]["level"] == "routine"
     assert scan["scores"]["color"] < 100
+    note = scan["deductions"][0]
+    assert note["dimension"] == "color" and scan["findings"]["observations"][note["observation"]]["teeth"]
     assert scan["preview_available"] is True
     sid = scan["id"]
 
@@ -121,7 +125,7 @@ async def test_full_patient_and_dentist_journey(client):
     plan = (await client.post(f"/api/scans/{sid}/plan", headers=patient)).json()
     assert plan["status"] == "pending_review"
     assert [s["code"] for s in plan["draft"]["steps"]] == ["EXAM", "WHITEN_OFFICE"]
-    assert plan["estimate"]["currency"] == "USD"
+    assert plan["estimate"]["currency"] == "INR"
     assert plan["evidence"]
 
     # Patients can't review; the dentist sees it in the queue and approves.
@@ -159,7 +163,8 @@ async def test_full_patient_and_dentist_journey(client):
     # Metrics are dentist-only.
     assert (await client.get("/api/clinic/metrics", headers=patient)).status_code == 403
     m = (await client.get("/api/clinic/metrics", headers=dentist)).json()
-    assert m["plans"] == {"approved": 1} and m["triage"] == {"routine": 1}
+    assert m["plans"] == {"approved": 1} and m["triage"] == {"routine": 1} and m["plans_edited"] == 0
+    assert {c["metric"] for c in m["checks"]["results"]} >= {"safety.escalation_recall", "retrieval.hybrid.recall@5"}
 
     # Deleting removes the scan for everyone.
     assert (await client.delete(f"/api/scans/{sid}", headers=other)).status_code == 404
@@ -167,11 +172,34 @@ async def test_full_patient_and_dentist_journey(client):
     assert (await client.get(f"/api/scans/{sid}", headers=patient)).status_code == 404
 
 
+async def test_metrics_show_the_last_calls_of_every_kind(client):
+    dentist = await _login(client, "doc@example.com", "dentist", "demo-andheri")
+    now = datetime.now(UTC)
+
+    def call(ago: timedelta, ms: int, **more) -> LLMCallRecord:
+        fields = {"operation": "answer", "provider": "p", "model": "m", "ok": True, "repairs": 0, "prompt_tokens": 10}
+        return LLMCallRecord(created_at=now - ago, latency_ms=ms, **{**fields, **more})
+
+    engine = create_async_engine(DB_URL)
+    async with AsyncSession(engine) as session, session.begin():
+        session.add_all(call(timedelta(minutes=60 - i), 100 * (i + 1), ok=i != 3) for i in range(60))
+        session.add(call(timedelta(days=40), 9999))  # too long ago
+        session.add(call(timedelta(), 50, model="other", repairs=1))
+    await engine.dispose()
+
+    kinds = (await client.get("/api/clinic/metrics", headers=dentist)).json()["llm"]
+    m, other = sorted(kinds, key=lambda k: k["model"])
+    assert (m["calls"], m["prompt_tokens"], m["success_rate"]) == (60, 600, 0.983)
+    assert m["p50_ms"] == 3100  # the failed call isn't a time anyone waited for an answer
+    assert [c["ms"] for c in m["last"]] == [100 * n for n in range(13, 61)]
+    assert len(other["last"]) == 1 and other["last"][0]["repairs"] == 1
+
+
 async def _scan_and_plan(client, patient) -> tuple[dict, dict]:
     r = await client.post(
         "/api/scans",
         headers=patient,
-        data={"clinic": "brightside-dental-austin"},
+        data={"clinic": "demo-bandra"},
         files={"image": ("smile.jpg", _jpeg(), "image/jpeg")},
     )
     scan = next(d for e, d in _sse(r.text) if e == "scan")
@@ -181,7 +209,7 @@ async def _scan_and_plan(client, patient) -> tuple[dict, dict]:
 
 async def test_a_refused_edit_leaves_the_review_open(client):
     patient = await _login(client, "edit@example.com")
-    dentist = await _login(client, "doc@example.com", "dentist", "brightside-dental-austin")
+    dentist = await _login(client, "doc@example.com", "dentist", "demo-bandra")
     scan, plan = await _scan_and_plan(client, patient)
     url = f"/api/clinic/plans/{plan['id']}/review"
 
@@ -198,7 +226,7 @@ async def test_a_refused_edit_leaves_the_review_open(client):
     saved = (await client.get(f"/api/scans/{scan['id']}", headers=patient)).json()["plan"]
     assert saved["status"] == "approved"
     assert [s["code"] for s in saved["draft"]["steps"]] == ["EXAM", "BONDING"]
-    assert saved["estimate"]["total_low"] == 75 + 2 * 300
+    assert saved["estimate"]["total_low"] == 1000 + 2 * 10000
 
 
 async def test_an_escalated_scan_shows_no_preview_score_or_price(client, monkeypatch):
@@ -228,7 +256,7 @@ async def test_rejects_non_images_and_unknown_clinics(client):
     r = await client.post(
         "/api/scans",
         headers=patient,
-        data={"clinic": "brightside-dental-austin"},
+        data={"clinic": "demo-andheri"},
         files={"image": ("x.txt", b"hello", "text/plain")},
     )
     assert next(d for e, d in _sse(r.text) if e == "error")["code"] == "bad_request"
@@ -238,9 +266,100 @@ async def test_rejects_non_images_and_unknown_clinics(client):
     assert next(d for e, d in _sse(r.text) if e == "error")["message"] == "Unknown clinic."
 
 
+async def test_scans_outlive_their_clinic(client):
+    patient = await _login(client, "pat3@example.com")
+    r = await client.post(
+        "/api/scans",
+        headers=patient,
+        data={"clinic": "demo-bandra"},
+        files={"image": ("smile.jpg", _jpeg(), "image/jpeg")},
+    )
+    sid = next(d for e, d in _sse(r.text) if e == "scan")["id"]
+    r = await client.put(f"/api/scans/{sid}/share", headers=patient, json={"enabled": True, "consent": True})
+    token = r.json()["share_token"]
+
+    engine = create_async_engine(DB_URL)
+    async with engine.begin() as conn:
+        await conn.execute(text("UPDATE scans SET clinic_slug = 'closed-down' WHERE id = :id"), {"id": sid})
+    await engine.dispose()
+
+    assert (await client.get(f"/api/scans/{sid}", headers=patient)).status_code == 200
+    assert (await client.get(f"/api/public/share/{token}")).json()["clinic_name"] == "A former clinic"
+    r = await client.post(f"/api/scans/{sid}/plan", headers=patient)
+    assert r.status_code == 400 and "no longer on SmileOS" in r.json()["error"]["message"]
+
+
 async def test_dentist_login_requires_known_clinic(client):
     r = await client.post("/api/auth/dev-login", json={"email": "d@example.com", "role": "dentist", "clinic": "fake"})
     assert r.status_code == 400
+
+
+async def test_treatments_come_with_the_clinics_own_prices(client):
+    plain = {t["code"]: t for t in (await client.get("/api/treatments")).json()}
+    assert plain["BONDING"]["low"] is None
+
+    andheri = {t["code"]: t for t in (await client.get("/api/treatments", params={"clinic": "demo-andheri"})).json()}
+    bandra = {t["code"]: t for t in (await client.get("/api/treatments", params={"clinic": "demo-bandra"})).json()}
+    assert (andheri["BONDING"]["low"], andheri["BONDING"]["high"]) == (5000, 8000)
+    assert bandra["BONDING"]["low"] == 10000
+    assert "spacing" in andheri["BONDING"]["addresses"] and andheri["IMPLANT"]["requires_exam"]
+
+    assert (await client.get("/api/treatments", params={"clinic": "nowhere"})).status_code == 404
+
+
+async def test_a_dentist_can_change_the_draft_before_approving(client):
+    patient = await _login(client, "edit@example.com")
+    dentist = await _login(client, "doc@example.com", "dentist", "demo-andheri")
+
+    async def drafted():
+        files = {"image": ("smile.jpg", _jpeg(), "image/jpeg")}
+        r = await client.post("/api/scans", headers=patient, data={"clinic": "demo-andheri"}, files=files)
+        sid = next(d for e, d in _sse(r.text) if e == "scan")["id"]
+        return (await client.post(f"/api/scans/{sid}/plan", headers=patient)).json()
+
+    async def approve(plan, draft):
+        body = {"action": "approve", "draft": draft}
+        return await client.post(f"/api/clinic/plans/{plan['id']}/review", headers=dentist, json=body)
+
+    plan = await drafted()
+    exam = plan["draft"]["steps"][0]
+    bonding = {"code": "BONDING", "quantity": 2, "rationale": "Added by your dentist", "citations": []}
+    changed = {**plan["draft"], "steps": [exam, bonding]}
+    assert (await approve(plan, {**changed, "steps": [{**bonding, "code": "GOLD_TOOTH"}]})).status_code == 400
+    assert (await approve(plan, {**changed, "steps": []})).status_code == 422
+
+    done = (await approve(plan, changed)).json()
+    # The step came without a source, so the library's article on it became one.
+    [source] = [
+        e["n"] for e in done["evidence"] if e["title"] == "Composite bonding" and e["heading"] == "Who it suits"
+    ]
+    assert done["edited"] is True and done["draft"] == {**changed, "steps": [exam, {**bonding, "citations": [source]}]}
+    prices = {t["code"]: t for t in (await client.get("/api/treatments", params={"clinic": "demo-andheri"})).json()}
+    assert done["estimate"]["total_low"] == prices["EXAM"]["low"] + 2 * prices["BONDING"]["low"]
+    seen = (await client.get(f"/api/scans/{plan['scan_id']}", headers=patient)).json()
+    assert seen["plan"]["edited"] is True
+
+    plan = await drafted()
+    assert (await approve(plan, plan["draft"])).json()["edited"] is False
+
+
+async def test_treatments_are_listed_gentlest_first(client):
+    treatments = (await client.get("/api/treatments")).json()
+    phase = {t["code"]: t["phase"] for t in treatments}
+    assert phase["EXAM"] < phase["CLEAN"] < phase["WHITEN_HOME"] < phase["BONDING"]  # and where each belongs in a plan
+    codes = [t["code"] for t in treatments]
+    assert codes[0] == "EXAM" and codes[-1] == "IMPLANT"
+    for gentler, harsher in [("CLEAN", "SRP"), ("WHITEN_HOME", "BONDING"), ("BONDING", "VENEER"), ("FILLING", "CROWN")]:
+        assert codes.index(gentler) < codes.index(harsher)
+
+
+async def test_every_treatment_has_an_article_with_sources(client):
+    articles = {a["slug"]: a for a in (await client.get("/api/knowledge/articles")).json()}
+    assert len(articles) == 15
+    for t in (await client.get("/api/treatments")).json():
+        article = articles[t["article"]]
+        assert article["sources"] and all(s["text"] for s in article["sections"])
+    assert "What it is" in [s["heading"] for s in articles["dental-bonding"]["sections"]]
 
 
 async def test_health_endpoints(client):

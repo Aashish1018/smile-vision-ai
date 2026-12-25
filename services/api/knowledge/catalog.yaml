@@ -102,43 +102,45 @@ treatments:
     duration: as soon as possible
     requires_exam: true
 
-# Demo clinics. Ranges are indicative, for demonstration only, and vary widely by city and provider.
+# Demo clinics in Mumbai: placeholders, not real businesses. Ranges are indicative, for demonstration only, and vary
+# widely by provider. Where Mumbai clinics publish a starting price, the low end follows it (sources and dates:
+# docs/landing-page.md). The landing page shows the lowest price per treatment; apps/web checks that they match.
 clinics:
-  - slug: smile-studio-pune
-    name: Smile Studio (Pune)
+  - slug: demo-andheri
+    name: Andheri demo clinic
     currency: INR
     prices:
       EXAM: [500, 1000]
-      CLEAN: [1000, 3000]
-      SRP: [2500, 6000]
-      WHITEN_OFFICE: [8000, 20000]
-      WHITEN_HOME: [5000, 12000]
-      BONDING: [2000, 6000]
-      VENEER: [12000, 30000]
-      CROWN: [8000, 20000]
-      ALIGNERS: [80000, 250000]
-      BRACES: [35000, 80000]
-      FILLING: [1000, 3500]
-      RCT: [5000, 12000]
-      IMPLANT: [30000, 70000]
-      BRIDGE: [8000, 18000]
-      SPECIALIST_REFERRAL: [500, 1500]
-  - slug: brightside-dental-austin
-    name: Brightside Dental (Austin)
-    currency: USD
+      CLEAN: [1800, 3300]
+      SRP: [3200, 6000]
+      WHITEN_OFFICE: [12000, 20000]
+      WHITEN_HOME: [8000, 12000]
+      BONDING: [5000, 8000]
+      VENEER: [11600, 22000]
+      CROWN: [3300, 13000]
+      ALIGNERS: [60000, 145000]
+      BRACES: [30000, 96000]
+      FILLING: [1100, 2700]
+      RCT: [5500, 12500]
+      IMPLANT: [33000, 64000]
+      BRIDGE: [6600, 17800]
+      SPECIALIST_REFERRAL: [1000, 2000]
+  - slug: demo-bandra
+    name: Bandra demo clinic
+    currency: INR
     prices:
-      EXAM: [75, 200]
-      CLEAN: [100, 200]
-      SRP: [200, 400]
-      WHITEN_OFFICE: [500, 1000]
-      WHITEN_HOME: [250, 500]
-      BONDING: [300, 600]
-      VENEER: [900, 2500]
-      CROWN: [1000, 2000]
-      ALIGNERS: [3000, 8000]
-      BRACES: [3000, 7000]
-      FILLING: [150, 300]
-      RCT: [700, 1500]
-      IMPLANT: [3000, 5000]
-      BRIDGE: [900, 1600]
-      SPECIALIST_REFERRAL: [100, 300]
+      EXAM: [1000, 1500]
+      CLEAN: [2500, 4000]
+      SRP: [4000, 8000]
+      WHITEN_OFFICE: [12000, 25000]
+      WHITEN_HOME: [12000, 18000]
+      BONDING: [10000, 15000]
+      VENEER: [15000, 30000]
+      CROWN: [15000, 30000]
+      ALIGNERS: [75000, 250000]
+      BRACES: [75000, 120000]
+      FILLING: [2500, 4500]
+      RCT: [7000, 15000]
+      IMPLANT: [45000, 90000]
+      BRIDGE: [15000, 30000]
+      SPECIALIST_REFERRAL: [1000, 2500]

@@ -7,6 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Response
 from sqlalchemy import text
 
+from smileos.agents.care_plan import PHASE, gentlest_first
 from smileos.api.deps import ContainerDep, PrincipalDep
 from smileos.api.schemas import ClinicOut, DevLoginIn, MeOut, SharedScanOut, TokenOut, TreatmentOut
 from smileos.core.errors import BadRequest, Forbidden, NotFound
@@ -38,18 +39,26 @@ async def clinics(c: ContainerDep) -> list[ClinicOut]:
 
 
 @router.get("/api/treatments", response_model=list[TreatmentOut], tags=["clinic"])
-async def treatments(c: ContainerDep, response: Response) -> list[TreatmentOut]:
+async def treatments(c: ContainerDep, response: Response, clinic: str | None = None) -> list[TreatmentOut]:
+    """The whole catalog, gentlest first, with one clinic's own prices when you name it."""
+    if clinic and clinic not in c.catalog.clinics:
+        raise NotFound()
+    prices = c.catalog.clinics[clinic].prices if clinic else {}
     response.headers["Cache-Control"] = "public, max-age=3600"
-    return [
-        TreatmentOut(code=t.code, name=t.name, unit=t.unit, duration=t.duration) for t in c.catalog.treatments.values()
-    ]
+    out = []
+    for t in gentlest_first(c.catalog):
+        low, high = prices.get(t.code, (None, None))
+        phase = PHASE.get(t.code, 9)
+        out.append(TreatmentOut(**t.model_dump(exclude={"kb"}), phase=phase, article=t.kb, low=low, high=high))
+    return out
 
 
 @router.get("/api/public/share/{token}", response_model=SharedScanOut, tags=["public"])
 async def shared(token: str, c: ContainerDep) -> SharedScanOut:
     scan = await scans.get_shared(c, token)
+    clinic = c.catalog.clinics.get(scan.clinic_slug)
     return SharedScanOut(
-        clinic_name=c.catalog.clinics[scan.clinic_slug].name,
+        clinic_name=clinic.name if clinic else "A former clinic",
         created_at=scan.created_at,
         scores=Scores.model_validate(scan.scores) if scan.scores else None,
     )

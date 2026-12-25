@@ -25,7 +25,7 @@ async def _run(retriever, catalog, findings, llm, thread="t1"):
     graph = build_care_plan_graph(AgentDeps(llm=llm, retriever=retriever, catalog=catalog), InMemorySaver())
     config = {"configurable": {"thread_id": thread}}
     state = await graph.ainvoke(
-        {"scan_id": "s", "clinic": "brightside-dental-austin", "findings": findings.model_dump(mode="json"),
+        {"scan_id": "s", "clinic": "demo-andheri", "findings": findings.model_dump(mode="json"),
          "triage": triage(findings).model_dump(mode="json")},
         config,
     )  # fmt: skip
@@ -42,8 +42,8 @@ async def test_routine_path_drafts_sequences_estimates_and_pauses(retriever, cat
     codes = [s["code"] for s in state["draft"]["steps"]]
     assert codes == ["EXAM", "WHITEN_OFFICE", "BONDING"]  # exam added, whitening moved before bonding
     est = state["estimate"]
-    assert est["currency"] == "USD"
-    assert est["total_low"] == 75 + 500 + 2 * 300
+    assert est["currency"] == "INR"
+    assert est["total_low"] == 500 + 12000 + 2 * 5000
     assert state["status"] == "pending_review"
     assert (await graph.aget_state(config)).next == ("review",)  # paused for the dentist
 

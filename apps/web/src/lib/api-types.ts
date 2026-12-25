@@ -65,7 +65,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Treatments */
+        /**
+         * Treatments
+         * @description The whole catalog, gentlest first, with one clinic's own prices when you name it.
+         */
         get: operations["treatments_api_treatments_get"];
         put?: never;
         post?: never;
@@ -276,7 +279,7 @@ export interface paths {
         };
         /**
          * Metrics
-         * @description LLM latency, reliability, token use and repair rate, plus clinical funnel numbers.
+         * @description What dentists made of the AI's drafts, how fast and reliable it is, and the last quality checks.
          */
         get: operations["metrics_api_clinic_metrics_get"];
         put?: never;
@@ -304,6 +307,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/knowledge/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The library that answers are drawn from */
+        get: operations["articles_api_knowledge_articles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/knowledge/search": {
         parameters: {
             query?: never;
@@ -325,6 +345,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ArticleOut */
+        ArticleOut: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Sections */
+            sections: components["schemas"]["ArticleSection"][];
+            /** Sources */
+            sources: components["schemas"]["ArticleSource"][];
+        };
+        /** ArticleSection */
+        ArticleSection: {
+            /** Heading */
+            heading: string;
+            /**
+             * Text
+             * @description Markdown.
+             */
+            text: string;
+        };
+        /** ArticleSource */
+        ArticleSource: {
+            /** Label */
+            label: string;
+            /** Url */
+            url: string | null;
+        };
         /** Body_create_scan_api_scans_post */
         Body_create_scan_api_scans_post: {
             /** Image */
@@ -355,6 +403,33 @@ export interface components {
             role: "user" | "assistant";
             /** Content */
             content: string;
+        };
+        /** CheckOut */
+        CheckOut: {
+            /**
+             * Metric
+             * @example safety.escalation_recall
+             */
+            metric: string;
+            /** Value */
+            value: number;
+            /**
+             * Floor
+             * @description A release needs at least this much.
+             */
+            floor: number;
+        };
+        /** ChecksOut */
+        ChecksOut: {
+            /**
+             * Ran On
+             * Format: date
+             */
+            ran_on: string;
+            /** Cases */
+            cases: number;
+            /** Results */
+            results: components["schemas"]["CheckOut"][];
         };
         /** ClinicOut */
         ClinicOut: {
@@ -399,6 +474,21 @@ export interface components {
             low: number;
             /** High */
             high: number;
+        };
+        /**
+         * Deduction
+         * @description Points that one observation took from one dimension.
+         */
+        Deduction: {
+            /** Dimension */
+            dimension: string;
+            /**
+             * Observation
+             * @description Its position in the list of observations, from 0.
+             */
+            observation: number;
+            /** Points */
+            points: number;
         };
         /** DevLoginIn */
         DevLoginIn: {
@@ -459,6 +549,23 @@ export interface components {
          * @enum {string}
          */
         ImageQuality: "good" | "acceptable" | "poor";
+        /** LLMCallOut */
+        LLMCallOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Ms */
+            ms: number;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Repairs
+             * @description How often it had to answer again because the first answer had the wrong shape.
+             */
+            repairs: number;
+        };
         /** LLMOperationStats */
         LLMOperationStats: {
             /** Operation */
@@ -469,7 +576,10 @@ export interface components {
             calls: number;
             /** Success Rate */
             success_rate: number;
-            /** P50 Ms */
+            /**
+             * P50 Ms
+             * @description Half of the answers took less. Failed calls don't count.
+             */
             p50_ms: number;
             /** P95 Ms */
             p95_ms: number;
@@ -479,6 +589,11 @@ export interface components {
             completion_tokens: number;
             /** Avg Repairs */
             avg_repairs: number;
+            /**
+             * Last
+             * @description The latest calls, oldest first.
+             */
+            last: components["schemas"]["LLMCallOut"][];
         };
         /** MeOut */
         MeOut: {
@@ -506,8 +621,15 @@ export interface components {
             plans: {
                 [key: string]: number;
             };
+            /**
+             * Plans Edited
+             * @description Approved plans that a dentist changed first.
+             */
+            plans_edited: number;
             /** Preview Rate */
             preview_rate: number;
+            /** @description The last published run of the evals that gate a release. */
+            checks: components["schemas"]["ChecksOut"] | null;
         };
         /** Observation */
         Observation: {
@@ -528,6 +650,11 @@ export interface components {
              * @description What in the image supports this, in plain words.
              */
             evidence: string;
+            /**
+             * Teeth
+             * @description FDI numbers of the teeth `location` means. Empty if it can't be placed.
+             */
+            readonly teeth: number[];
         };
         /** PlanDraft */
         PlanDraft: {
@@ -566,6 +693,11 @@ export interface components {
             path: string[];
             /** Review Notes */
             review_notes: string | null;
+            /**
+             * Edited
+             * @description The dentist changed the draft before approving it.
+             */
+            edited: boolean;
             /**
              * Updated At
              * Format: date-time
@@ -622,6 +754,11 @@ export interface components {
             clinic: string;
             findings: components["schemas"]["Findings"];
             scores: components["schemas"]["Scores"] | null;
+            /**
+             * Deductions
+             * @description Which observation cost which points. Empty without scores.
+             */
+            deductions: components["schemas"]["Deduction"][];
             triage: components["schemas"]["Triage"];
             /** Preview Available */
             preview_available: boolean;
@@ -715,6 +852,33 @@ export interface components {
             unit: string;
             /** Duration */
             duration: string;
+            /**
+             * Addresses
+             * @description The kinds of finding this treatment is for.
+             */
+            addresses: components["schemas"]["Category"][];
+            /**
+             * Requires Exam
+             * @description A dentist has to look first; never chosen from a photo.
+             */
+            requires_exam: boolean;
+            /**
+             * Phase
+             * @description Where it belongs in a plan: 0 is checks, then in clinical order.
+             */
+            phase: number;
+            /**
+             * Article
+             * @description Slug of the knowledge article about it.
+             */
+            article: string;
+            /**
+             * Low
+             * @description Lowest price per unit at the clinic asked for, in its currency.
+             */
+            low?: number | null;
+            /** High */
+            high?: number | null;
         };
         /** Triage */
         Triage: {
@@ -847,7 +1011,9 @@ export interface operations {
     };
     treatments_api_treatments_get: {
         parameters: {
-            query?: never;
+            query?: {
+                clinic?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -861,6 +1027,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TreatmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1334,6 +1509,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    articles_api_knowledge_articles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleOut"][];
                 };
             };
         };

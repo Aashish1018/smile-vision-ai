@@ -1,154 +1,130 @@
 # SmileOS: the plan
 
-> **SmileOS becomes the memory of one mouth.** It belongs to the person, follows them between dentists, and shows
-> which choices can't be undone before anyone makes them.
+> **Try on your next smile.** Take a photo and see treatments on your own face, the way Lenskart does it with frames.
+> Each one shows its price, how long it takes and your score out of 10. A dentist then says what's realistic.
 
-Click through it: [`docs/prototype/index.html`](prototype/index.html) (open the file in a browser).
-The previous plan, fully completed, is in [`history/2026-rebuild-log.md`](history/2026-rebuild-log.md).
+What was built before this is in [`history/`](history/): the [rebuild](history/2026-rebuild-log.md), and
+[an earlier plan](history/2026-record-plan.md) that this one replaces.
 
-## The turn
+## Where there's room
 
-Today SmileOS is a funnel. One photo goes in, a score and a costed plan come out, a dentist approves it, and the story
-ends. That is a crowded shape: SmileMate, from DentalMonitoring, is a white-label photo consultation that a dentist's
-review praises for [bringing in leads for aligners and veneers][smilemate].
+[SmileView][smileview], [makeO][makeo] and [Banuba][banuba] already show people a nicer smile. None of the pages we read
+mentions a price beside it, the months in between, or a score.
 
-The harder problem sits on the other side of the desk. When 43 patients were each examined by several dentists, only
-[22% of the teeth that got a treatment recommendation got a unanimous one][agree]. The study is from 1993, so read it
-as evidence of the problem and not of its size today. A patient hears one opinion, with one price, from the person who
-will be paid for it, and some of the options remove enamel that never comes back.
+## Steps, one pull request each
 
-So the main character changes from the scan to the mouth.
+- [x] **1. Everything so far, online.** The new landing page and app, on Vercel
+- [ ] **2. Landing page fixes.** Bigger menu and logo, the hero text higher, two new lines
+- [ ] **3. Example mouths.** Photographed from the 3D jaw, so every page works online without a server
+- [ ] **4. Try-on from a photo.** Cleaned, whiter, straight and metal braces, each with its price
+- [ ] **5. A score out of 10.** For now and for after, with stricter rules
+- [x] **6. Six safety gaps closed.** See below
+- [ ] **7. The other looks.** Gap closed, chip fixed, veneers, aligners, ceramic braces. Two side by side, favourites
+- [ ] **8. Slide through time.** Braces go on, teeth move, braces come off, the cost adds up. Then 15 years of upkeep
+- [ ] **9. A live mirror** to talk and laugh in
+- [ ] **10. Is it worth it?** Cost per month, a budget slider, the friend test, the big day
+- [ ] **11. Jaw lab.** Push the 3D jaw out of line, then watch what puts it right. Needs a library article on bites
+- [ ] **12. Lines on your photo.** Midline, eyes, smile and chin in millimetres. Even it out. Two halves
+- [ ] **13. The jaw becomes yours.** Your colour, gaps and tilt, on every page
+- [ ] **14. The dentist's version and the smile card**
+- [ ] **15. A tooth finder** trained on pictures that the 3D jaw takes of itself, with its results on the metrics page
+- [ ] **16. A try-on scene on the landing page**, new hero words, and a README with a moving picture
 
-| Today | Reimagined |
-|---|---|
-| A scan, then another unrelated scan | One record per mouth, tooth by tooth, over years |
-| A 0 to 100 aesthetics score | No score. What was noticed, by whom, and whether a dentist confirmed it |
-| One AI plan to approve or reject | Several paths side by side, and waiting is always one of them |
-| Cost of doing it once | Cost over 1 to 30 years, because bonding and veneers get redone |
-| Whitening preview as the hook | "One-way door" labels as the hook |
-| Dentist works a queue alone | Dentist and patient look at the same map in the chair |
-| Belongs to a clinic | Belongs to the person, who lets clinics in |
+For clinics and for everybody (see [who gets what](#who-gets-what)):
 
-## The five screens
+- [ ] **17. Clinics join.** A profile with a dental council number and their own price list, which they can change any day.
+  Only clinics that joined are recommended
+- [ ] **18. Ask once, clinics answer.** You post a look, an area and a budget, without a name or photo. Clinics answer with
+  a price and a date. You pick one, and only then does it get your photo and contact. You can take that back
+- [ ] **19. The clinic's view of its area.** What people nearby try on, where a price stands, and which hours are empty
+- [ ] **20. Promise kept.** The bill next to the price you were shown, which counts in public. The result next to the
+  picture that the dentist stamped, which stays between the two of you
+- [ ] **21. Smile stories.** Short posts about people in public life who fixed their teeth, or proudly didn't
 
-1. **My mouth.** All 32 teeth on one map with a timeline. Teeth the camera didn't reach are drawn hollow, because
-   "not seen" and "nothing wrong" are different facts.
-2. **Paths.** Each option says what it settles, what it costs over the years, and which doors it closes. No picture of
-   a future smile, because nobody can promise one.
-3. **Check a quote.** Paste any clinic's quote. Every line is held against the record: which teeth have something
-   noted, which don't, what can't be undone, and what to ask. It gives questions, never accusations.
-4. **In the chair.** The dentist answers "I see it", "Not there" or "Can't tell yet" for each mark. That answer is the
-   record. The AI's reading was only a prompt.
-5. **When it's serious.** A possible lesion clears the screen. No paths, prices or previews, only how to get seen.
+## How the try-on works
 
-## Taking "OS" literally
+The phone finds 478 points on the face with [MediaPipe][mediapipe], cuts out the mouth, and either recolours the
+person's own teeth (cleaned, whiter) or draws our 3D teeth in their place, at the same angle, in the same light and in
+the person's own colour (straight, braces, veneers). **The photo never leaves the phone.**
 
-The name earns itself if the architecture works like an operating system: a small trusted core, and everything clever
-kept outside it.
+An AI-generated picture could look more like a real photograph. But it makes teeth up, and it usually needs the photo on
+a server. Ours looks like a very good filter, and every part of it can be explained.
 
-```mermaid
-flowchart TB
-  subgraph Outside["Outside the core: can be wrong"]
-    V[Vision model] ; Q[Quote reader] ; A[Any AI client over MCP]
-  end
-  subgraph People
-    P[Patient] ; D[Dentist]
-  end
-  V & Q & A -->|notice · propose| K
-  P -->|tell · choose| K
-  D -->|confirm · rule out| K
-  subgraph K["Core: plain code, no model"]
-    L[(Record<br/>append-only claims)] --> T[Triage] --> F[Paths<br/>doors · order · cost]
-  end
-  K --> M[Map · Paths · Quote · Chair]
-```
+## The score
 
-**A claim** is the only thing the record stores: *what*, *where* (a tooth number or a wider region), *who said so*,
-*how sure*, and *the evidence*. Claims are never edited. A newer one replaces an older one, and the map at any date is
-computed by replaying them.
+10 means that nobody would notice anything, not perfect symmetry. In studies, laypeople noticed a tilted smile
+[from 4°][tilt], an off-centre chin [from 4 mm][chin], and off-centre front teeth from [1 mm][midline1] or
+[3 mm][midline3], depending on the study.
 
-| Who | Can write | Can never write |
+Today's rules in `vision/scoring.py` are too kind: marked crookedness alone still gets 9.3, and five marked problems
+together get 6.6.
+
+## Who gets what
+
+| Who | Today | With SmileOS |
 |---|---|---|
-| Model or agent | `noticed`, a proposed path | `confirmed`, `ruled_out`, a price, a treatment code |
-| Patient | `told`, a chosen path | `confirmed`, `ruled_out` |
-| Dentist | `confirmed`, `ruled_out`, `needs_another_look` | someone else's claim |
+| **Patient** | One opinion, one price, and a leap of faith | Sees it first, on their own face. Knows the price, the time and what can't be undone. Shares nothing until they say so |
+| **Dentist** | Pays for adverts, and explains the same thing ten times a day | Meets people who already know what they want and what it costs. Stamps what's realistic |
+| **Clinic** | Empty chairs, and no idea what people nearby want | An open price list that competes, requests from people nearby, and proof that its prices hold |
+| **Dental lab** | A paper form that says "A2, natural" | The look that the patient and the dentist agreed on |
+| **Everybody** | Fear and guesswork | Two minutes of brushing together, and honest answers with sources |
 
-**A door** is a new field on every treatment in `knowledge/catalog.yaml`: `open`, `reversible`, `commitment` or
-`one_way`, next to a lifespan range. Both come from the knowledge articles, which already say that bonding lasts 3 to
-10 years and that a veneer is not reversible. Paths and long-run cost are then arithmetic.
+## What clinics may and may not do
 
-## What I would remove
+India's [ethics rules for dentists][ethics] (2014) decide most of the design. This is our reading of them, not legal
+advice, and a lawyer should check it before a real clinic joins.
 
-- **The aesthetics score.** It measures nothing clinical. Before phase 0, a photo with a likely lesion and nothing else
-  scored **100 out of 100**, because no dimension counts lesions. Escalated scans no longer get one; the rest still do.
-- **The model as plan author.** Code already overrides its codes, order, duplicates and prices. Let code build the
-  paths and let the model explain them. LangGraph and its checkpoints then have no job, and can go once paths ship.
-- **Whitening as the headline.** Keep it as a small tool that declines when unsure.
-- **Public before/after links.** Replace them with a record you hand to a dentist.
+| The rules say | So SmileOS |
+|---|---|
+| Factual websites are fine, and "can also carry details of treatment facilities available and the fees for the same. This will in fact help patients to make informed choices through a transparent system" (8.2.9) | Shows every clinic's price list, side by side |
+| No "commission or bonus in consideration of or return for the referring, recommending or procuring of any patient" (8.6.1) | Never charges for a patient, and never ranks a clinic by what it pays |
+| No "claim vouchers" (8.1.2), and no advertisements that "promise inducements, rebates and false benefits" (8.1.3) | Has prices, never "50% off". A clinic competes by changing its price |
+| "Any claim to superiority or special skills over others" is unethical (8.2.8) | Has no "best dentist" badge and no stars |
+| No boasting "of cases, operations, cures" (8.2) | Shows no clinic's before and after pictures |
+| "Announce his fees before rendering service" (3.8), and justify any later increase (5.7.1) | Keeps the price you were shown, and compares the bill with it |
+| Show the registration number (3.4.1) | Shows it on every profile |
 
-What stays is good: rule-based triage, the closed catalogue, cited retrieval with its evals, the OpenAI-compatible
-model client, private photo storage, and the shared service layer.
+## Six safety gaps, closed
 
-## Phase 0: close the gaps first (done)
-
-Reading the code against its own rules turned these up. Each one now has a test in
-`services/api/tests/test_safety_laws.py` that failed before its fix.
+Each has a test in `services/api/tests/test_safety_laws.py` that failed before its fix.
 
 | # | What used to happen | What happens now |
 |---|---|---|
-| 1 | An edited plan skipped validation. A possible-lesion case was edited to eight uncited veneers with the summary "You have oral cancer", and was approved. | An edit follows the draft's rules: same menu, sources, order and wording. A refused edit says why and leaves the review open. |
-| 2 | Any MCP client could approve a care plan as "the dentist". | The approval tool is gone, and the review service refuses any agent. HTTP mode has no sign-in, so it is pinned to the local machine. |
-| 3 | The vision model's own text reached the patient without the wording filter. | Every text field of a scan and a plan is reworded, and stays within its length limit. |
-| 4 | A possible-lesion scan still got a whitening preview and a score. | An escalated scan has no preview, score, share link or price. |
-| 5 | Only the latest chat question was stripped of personal details. | Earlier turns are stripped too. |
-| 6 | A treatment missing from a clinic's price sheet silently dropped out of the total. | It is listed as "Price not listed", and the total says it is incomplete. |
+| 1 | An edited plan skipped validation. A possible-lesion case was edited to eight uncited veneers with the summary "You have oral cancer", and was approved | An edit follows the draft's rules: same menu, sources, order and wording. A step that the dentist adds gets its source from our library |
+| 2 | Any MCP client could approve a care plan as "the dentist" | The approval tool is gone, and the review service refuses any agent. HTTP mode has no sign-in, so it is pinned to the local machine |
+| 3 | The vision model's own text reached the patient without the wording filter | Every text field of a scan and a plan is reworded, and stays within its length limit |
+| 4 | A possible-lesion scan still got a whitening preview and a score | An escalated scan has no preview, score, share link or price, on any page |
+| 5 | Only the latest chat question was stripped of personal details | Earlier turns are stripped too |
+| 6 | A treatment missing from a clinic's price sheet silently dropped out of the total | It is listed as "Price not listed", and the total says it is incomplete |
 
-Rules 3 and 4 are also applied when a scan is read, so scans saved earlier follow them.
-
-One limit is deliberate: an edit can only use treatments that match something noted in the photo. A dentist who sees
-something new in person can't add it yet. That needs the dentist's own claims, which arrive with phases 1 and 4.
-
-## Phases
-
-The order follows one finding. In a 2026 study using phone photos, a small detector trained on 229 images found and
-numbered front teeth well (F1 0.92), but an untuned vision model was poor at naming a fracture (0.23) or decay (0.25)
-([OMNI-Dent][omni]). Those two scores rest on few cases, but they are reason enough: **SmileOS has to be useful even
-when the AI sees nothing.** Record, paths and quote check come before better vision.
-
-| Phase | What ships | Done when |
-|---|---|---|
-| **1. The record** | Claims table and replay, scans migrated to *looks*, the map and timeline, score removed. Existing findings land on regions, not invented tooth numbers. | Replaying the log at any date gives the same map every time, and an agent writing `confirmed` is refused by the database itself |
-| **2. Doors and paths** | `door` and `lifespan` in the catalogue, paths built by code, waiting always included, cost over time | No one-way step appears without a claim behind it; none at all when triage says see a dentist |
-| **3. Check a quote** | Paste text first, then a photo of the paper | On a labelled set of quotes, every tooth number and price is read exactly or flagged as unread, never guessed |
-| **4. In the chair** | Per-tooth answers on a shared screen, plan editing, visit summary to take home | A full visit runs in Playwright; the patient's map updates from the dentist's answers alone |
-| **5. Better looks** | Five guided angles, last photo as a ghost overlay, mouth cropped on the phone so the face is never uploaded, a tooth finder | Tooth finder reaches F1 0.90 on held-out people. Below that, marks stay on regions |
-| **6. Yours to carry** | Full export, revocable clinic access, read-and-propose MCP, a public tally of how often "likely" was right | A record leaves one install and opens in another with nothing lost |
-
-The three smaller jobs suggested earlier fit like this: **dentist editing** joins phase 4, now that gap 1 is closed,
-**the whitening leak** shrinks to "decline when unsure", and **shared rate limits** wait until a second server exists.
+One limit is deliberate: an edit can only use treatments that match something noted in the photo.
 
 ## Before any real patient uses it
 
+- **Sign-in.** Anyone can open the clinic side today, so the online version must not take real photos.
 - **It would probably be regulated.** FDA guidance from January 2026 leaves software that analyses a medical image to
-  produce findings [as a device][fda], and patient-facing tools outside the decision-support exemption. India's
-  regulator [finalised its own software guidance in 2026][cdsco]. Calling it "screening" does not settle this. It needs
-  qualified advice; this plan assumes a demo.
+  produce findings [as a device][fda], and India's regulator [finalised its own software guidance in 2026][cdsco].
+  Calling it "screening" does not settle this.
 - **Privacy duties have a date.** India's data protection rules bring consent notices, breach reporting, erasure and
-  children's data duties into force in [May 2027][dpdp]. An append-only record must still be erasable: deleting a
-  person removes their claims and photos entirely.
-- **Clinical content needs a clinician.** Door labels, lifespans and triage thresholds are mine and the repository's
-  until a dentist signs them.
-- **Check licences before using** the AlphaDent photo set (its paper says "open" without naming the licence) or
-  hosting MediaPipe's face model.
+  children's data duties into force in [May 2027][dpdp].
+- **Clinical content needs a clinician.** How long things last, what can't be undone and when to send someone to a
+  dentist are the repository's own summaries until a dentist signs them.
 
-## The one number
+## Known gaps in what's built
 
-**Every one-way step has a dentist-confirmed reason behind it: 100%, or the build fails.** Next to it, publish how
-often dentists agreed with "likely". Scans processed and plans approved are not goals.
+- The care-plan prompt has no eval suite. Version 4 was only checked with the stand-in model.
+- The screening prompt never says whose left and right it means. `vision/teeth.py` assumes the patient's own, so a
+  mirrored answer lands on the wrong side of the map. Needs a new prompt version and an eval run on a real vision model.
 
-[smilemate]: https://dentaleconomics.com/science-tech/article/14213501/product-review-smilemate-by-dentalmonitoring
-[agree]: https://pubmed.ncbi.nlm.nih.gov/8501287/
-[omni]: https://arxiv.org/html/2602.07041
+[smileview]: https://www.invisalign.eu/smile-view
+[makeo]: https://makeo.app/blog/ai-in-healthcare/ai-in-skin-and-orthodontics
+[banuba]: https://www.banuba.com/blog/patients-try-on-a-new-smile-before-they-decide
+[mediapipe]: https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
+[tilt]: https://pmc.ncbi.nlm.nih.gov/articles/PMC9013076
+[chin]: https://pmc.ncbi.nlm.nih.gov/articles/PMC7603600/
+[midline1]: https://pmc.ncbi.nlm.nih.gov/articles/PMC5278933/
+[midline3]: https://pubmed.ncbi.nlm.nih.gov/40405774/
+[ethics]: https://tndentalcouncil.com/source/dentists_code_of_ethics_regulations_2014.pdf
 [fda]: https://www.dlapiper.com/en-am/insights/publications/2026/01/fda-updates-its-clinical-decision-support-and-general-wellness-guidances-key-points
 [cdsco]: https://www.emergobyul.com/news/india-cdsco-finalizes-guidance-medical-device-software
 [dpdp]: https://www.taxmann.com/post/blog/analysis-indias-dpdp-act-and-rules/

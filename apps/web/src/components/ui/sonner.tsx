@@ -1,27 +1,13 @@
-import { useTheme } from "@/contexts/ThemeContext";
-import { Toaster as Sonner, toast } from "sonner";
+import { Toaster as Sonner } from "sonner";
 
-type ToasterProps = React.ComponentProps<typeof Sonner>;
-
-const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme } = useTheme();
-
+/** Short messages, in the app's own look. `app.css` puts them on the stage, where they cover nothing you'd read. */
+export function Toaster() {
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
-      className="toaster group"
+      position="top-center"
       toastOptions={{
-        classNames: {
-          toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
-        },
+        classNames: { toast: "!rounded-[1.6rem] !border-0 !bg-primary !px-5 !py-3.5 !font-[inherit] !text-[0.95rem] !text-primary-foreground !shadow-none" },
       }}
-      {...props}
     />
   );
-};
-
-export { Toaster, toast };
+}

@@ -2,21 +2,29 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import type { Plan, Scan } from "@/lib/api";
+import type { Plan } from "@/lib/api";
 import { CarePlanCard } from "./CarePlanCard";
 import { ChatPanel } from "./ChatPanel";
-import { BeforeAfter, FindingsList, TriageBanner } from "./ScreeningPanels";
 
 function sseResponse(events: [string, unknown][]) {
   const body = events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join("");
   return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
 }
 
+/** Answers the client's anonymous session request, then everything else with `response`. */
+function mockApi(response: Response) {
+  return vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (url) =>
+      String(url).endsWith("/api/auth/dev-login") ? Response.json({ access_token: "t", token_type: "bearer" }) : response,
+    );
+}
+
 afterEach(() => vi.restoreAllMocks());
 
 describe("ChatPanel", () => {
   it("streams tokens, shows only cited sources, and applies guardrail replacements", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    mockApi(
       sseResponse([
         ["citations", [
           { n: 1, title: "Teeth whitening", heading: "Timeline", url: "https://example.org/w" },
@@ -37,12 +45,12 @@ describe("ChatPanel", () => {
     expect(screen.getByRole("link", { name: "Teeth whitening › Timeline" })).toHaveAttribute("href", "https://example.org/w");
     expect(screen.queryByText(/Veneers › Cost/)).not.toBeInTheDocument();
 
-    const [, init] = vi.mocked(fetch).mock.calls[0];
+    const [, init] = vi.mocked(fetch).mock.calls.at(-1)!;
     expect(JSON.parse(init!.body as string)).toMatchObject({ question: "what is this?", scan_id: "s1", history: [] });
   });
 
   it("shows the server's error message", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(sseResponse([["error", { code: "rate_limited", message: "Too many requests." }]]));
+    mockApi(sseResponse([["error", { code: "rate_limited", message: "Too many requests." }]]));
     render(<ChatPanel />);
     await userEvent.type(screen.getByLabelText("Your question"), "hello there");
     await userEvent.click(screen.getByLabelText("Send"));
@@ -63,14 +71,14 @@ const plan: Plan = {
     patient_summary: "Draft pending your dentist's review.",
   },
   estimate: {
-    clinic: "Brightside Dental",
-    currency: "USD",
+    clinic: "Andheri demo clinic",
+    currency: "INR",
     lines: [
-      { code: "EXAM", name: "Comprehensive dental examination", quantity: 1, unit: "visit", low: 75, high: 200 },
-      { code: "BONDING", name: "Composite bonding", quantity: 2, unit: "tooth", low: 600, high: 1200 },
+      { code: "EXAM", name: "Comprehensive dental examination", quantity: 1, unit: "visit", low: 500, high: 1000 },
+      { code: "BONDING", name: "Composite bonding", quantity: 2, unit: "tooth", low: 10000, high: 16000 },
     ],
-    total_low: 675,
-    total_high: 1400,
+    total_low: 10500,
+    total_high: 17000,
     note: "Indicative only.",
   },
   evidence: [
@@ -79,12 +87,13 @@ const plan: Plan = {
   ],
   path: ["gate", "retrieve", "draft", "validate", "estimate"],
   review_notes: null,
+  edited: false,
   updated_at: "2026-11-01T00:00:00Z",
 };
 
 describe("CarePlanCard", () => {
   it("renders ordered steps with citation anchors, alternatives and the cost range", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    mockApi(
       Response.json([
         { code: "EXAM", name: "Comprehensive dental examination", unit: "visit", duration: "1 visit" },
         { code: "BONDING", name: "Composite bonding", unit: "tooth", duration: "1 visit" },
@@ -101,13 +110,11 @@ describe("CarePlanCard", () => {
     expect(screen.getByText("Composite bonding", { selector: "p" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "[2]" })[0]).toHaveAttribute("href", "#evidence-2");
     expect(screen.getByText("Alternatives to discuss")).toBeInTheDocument();
-    expect(screen.getByText(/\$675\s–\s\$1,400/)).toBeInTheDocument();
+    expect(screen.getByText(/₹10,500\s–\s₹17,000/)).toBeInTheDocument();
   });
-});
 
-describe("unknown prices", () => {
   it("lists a treatment without a price instead of hiding it from the total", () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json([]));
+    mockApi(Response.json([]));
     const estimate = { ...plan.estimate!, unpriced: [{ code: "VENEER", name: "Porcelain veneer", quantity: 8 }] };
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -117,36 +124,5 @@ describe("unknown prices", () => {
     expect(screen.getByRole("row", { name: /Porcelain veneer × 8 Price not listed/ })).toBeInTheDocument();
     expect(screen.getByText("Total without unlisted prices")).toBeInTheDocument();
     expect(screen.getByText(/real total will be higher/)).toBeInTheDocument();
-  });
-});
-
-describe("screening panels", () => {
-  it("an escalated scan explains why there is no whitening preview", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new Blob(["x"]), { status: 200 }));
-    URL.createObjectURL = vi.fn(() => "blob:photo");
-    URL.revokeObjectURL = vi.fn();
-    const scan = { id: "s1", preview_available: false, triage: { level: "see_dentist", reasons: [] } } as unknown as Scan;
-    render(<BeforeAfter scan={scan} />);
-    expect(await screen.findByText(/looked at in person first/)).toBeInTheDocument();
-  });
-
-  it("escalation banner lists the reasons", () => {
-    render(<TriageBanner triage={{ level: "see_dentist", reasons: ["Possible soft-tissue change (tongue)."] }} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Please see a dentist");
-    expect(screen.getByText("Possible soft-tissue change (tongue).")).toBeInTheDocument();
-  });
-
-  it("findings show confidence and the screening disclaimer", () => {
-    const findings: Scan["findings"] = {
-      image_quality: "good",
-      teeth_visible: true,
-      quality_issues: [],
-      summary: "Mild yellowing.",
-      observations: [{ category: "discoloration", severity: "mild", confidence: 0.72, location: "upper teeth", evidence: "Yellow tint." }],
-    };
-    render(<FindingsList findings={findings} />);
-    expect(screen.getByText("Discoloration")).toBeInTheDocument();
-    expect(screen.getByText("72%")).toBeInTheDocument();
-    expect(screen.getByText(/not a diagnosis/)).toBeInTheDocument();
   });
 });

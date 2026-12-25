@@ -1,0 +1,614 @@
+/*
+ * The frame of the app's screens: the jaw on its stage, and the page on a sheet beside it. On tall
+ * screens (phones, upright tablets) the stage stays at the top and the page scrolls beneath it.
+ */
+.app {
+  overflow-x: clip;
+  --stage: 46vw;
+  --gap: 0.75rem;
+  --under: 5rem; /* how far the stage reaches under the sheet's round corners */
+  --stage-ink: #2a0c12;
+  --stage-paper: rgb(255 240 232 / 0.72);
+  --stage-line: rgb(42 12 18 / 0.16);
+  --pink: #f4a49f;
+  --pin: #2536b8;
+  --pin-ink: #fff7ee;
+  min-height: 100svh;
+  background: var(--pink);
+  color: hsl(var(--foreground));
+  transition: background-color 0.9s;
+}
+/* The dark look, and in either look: something that needs a dentist. */
+.dark .app,
+.app[data-serious] {
+  --stage-ink: #ffece5;
+  --stage-paper: rgb(255 236 229 / 0.13);
+  --stage-line: rgb(255 236 229 / 0.22);
+  --pink: #3a0f19;
+  --pin: #b9c1ff;
+  --pin-ink: #2a0c12;
+}
+html:has(.app) {
+  background: #f4a49f;
+  font-size: clamp(15.5px, 0.42vw + 10.2px, 18.5px);
+}
+html.dark:has(.app) {
+  background: #3a0f19;
+}
+.app :focus-visible {
+  outline: 3px solid hsl(var(--mark));
+  outline-offset: 3px;
+}
+
+.app .stage {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: calc(var(--stage) + var(--under));
+}
+/* The satin melts into the page's own pink, so there's no seam around the sheet. */
+.app .stage-canvas {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--under)), transparent);
+}
+.app .stage-room {
+  inset: 5.4rem calc(var(--under) + 1rem) 5.6rem 1rem;
+}
+.sheet {
+  position: relative;
+  z-index: 1;
+  min-height: calc(100svh - 2 * var(--gap));
+  margin: 0 var(--gap) 0 var(--stage);
+  padding: clamp(1.6rem, 4.2vh, 3.2rem) clamp(1.5rem, 4.6vw, 5.5rem) clamp(3rem, 9vh, 6rem);
+  border-radius: 2.25rem;
+  background: hsl(var(--card));
+}
+.app::before,
+.app::after {
+  content: "";
+  display: block;
+  height: var(--gap);
+}
+.sheet-page {
+  max-width: 46rem;
+  margin: 0 auto;
+  animation: sheet-in 0.6s var(--ease-out) backwards;
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.2rem);
+  }
+}
+
+/* ---- What's on the sheet ------------------------------------------------------------------------ */
+.verdict {
+  font-size: clamp(2.5rem, min(3.4vw, 7.6vh), 3.9rem);
+}
+.part {
+  padding-top: clamp(4.5rem, 13vh, 8rem);
+}
+.part-title {
+  font-size: clamp(2.1rem, min(3.1vw, 6.6vh), 3.4rem);
+}
+.part-lead {
+  max-width: 48ch;
+  margin-top: 1.1rem;
+  font-size: 1.15rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.note {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0 1.1rem;
+  width: 100%;
+  padding: 1.15rem 1.35rem 1.25rem 1.15rem;
+  border-radius: 1.75rem;
+  background: hsl(var(--secondary) / 0.55);
+  text-align: left;
+  transition:
+    transform 0.5s var(--spring),
+    background-color 0.3s,
+    color 0.3s;
+}
+.note:enabled:hover {
+  transform: scale(1.012);
+  background: hsl(var(--secondary));
+}
+.note-n {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  background: hsl(var(--mark));
+  color: hsl(var(--card));
+  font-size: 1.05rem;
+  font-weight: 720;
+}
+/* Something the tooth map has no place for, like the tongue. */
+.note-n[data-off] {
+  background: none;
+  color: inherit;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.note-soft {
+  color: hsl(var(--muted-foreground));
+}
+/* Beside a photo there's only room for the number and the words. */
+.notes-small .note {
+  grid-template-columns: auto 1fr;
+  gap: 0 0.8rem;
+  padding: 0.85rem 1rem 0.95rem 0.9rem;
+  border-radius: 1.4rem;
+}
+.notes-small .note-n {
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 0.95rem;
+}
+.notes-small strong {
+  font-size: 1.08rem;
+}
+.note-sure {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 0.35rem;
+  padding-top: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.note-meter {
+  width: 4.5rem;
+  height: 0.3rem;
+  border-radius: 99px;
+  background: rgb(42 12 18 / 0.13);
+  overflow: hidden;
+}
+.dark .note-meter {
+  background: rgb(255 236 229 / 0.18);
+}
+.note-meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+/* The one the jaw is showing. */
+.note.note-on,
+.note.note-on:hover {
+  background: hsl(var(--mark));
+  color: hsl(var(--card));
+}
+.note-on :is(.note-soft, .note-sure) {
+  color: inherit;
+}
+.note-on .note-n {
+  background: hsl(var(--card));
+  color: hsl(var(--mark));
+}
+.note-on .note-meter {
+  background: rgb(255 247 238 / 0.3);
+}
+.score-meter {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  border-radius: 99px;
+  background: hsl(355 75% 62% / 0.2);
+  overflow: hidden;
+}
+.score-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 0 99px 99px 0;
+  background: hsl(355 75% 62%);
+}
+/* Steps hang on one line, first to last. */
+.plan-steps {
+  counter-reset: step;
+}
+.plan-steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 0.2rem 0 1.7rem 3.6rem;
+}
+.plan-steps li::before {
+  content: counter(step);
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: 720;
+}
+.plan-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 1rem auto -0.6rem calc(1.15rem - 1px);
+  width: 2px;
+  background: hsl(var(--border));
+}
+.ask {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  border-radius: 99px;
+  background: hsl(var(--secondary) / 0.75);
+}
+.ask input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 1.1rem;
+  background: none;
+  font-size: 1.05rem;
+}
+.ask input:focus {
+  outline: none;
+}
+.ask:focus-within {
+  box-shadow: 0 0 0 3px hsl(var(--mark));
+}
+.ask input::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+/* A text field that's as tall as its words: a copy of them lies underneath and holds it open. */
+.grow-field {
+  display: grid;
+}
+.grow-field::after {
+  content: attr(data-value);
+  visibility: hidden;
+  white-space: pre-wrap;
+}
+.grow-field::after,
+.grow-field textarea {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+}
+.grow-field textarea {
+  resize: none;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background: none;
+  color: inherit;
+  transition: background-color 0.25s;
+}
+.grow-field textarea:hover,
+.grow-field textarea:focus {
+  background: hsl(var(--card));
+}
+.grow-field textarea::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+/* A menu inside a sentence, such as whose prices to show. */
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 100%;
+  font-weight: 600;
+}
+.pick select {
+  appearance: none;
+  min-width: 0;
+  text-overflow: ellipsis;
+  padding: 0.62rem 2.5rem 0.68rem 1.15rem;
+  border-radius: 99px;
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) calc(100% - 1.32rem) 55% / 0.4rem 0.4rem no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) calc(100% - 0.96rem) 55% / 0.4rem 0.4rem no-repeat,
+    hsl(var(--secondary));
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.pick option {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+}
+
+/* Messages appear under the jaw, or over it on tall screens. */
+.app [data-sonner-toaster] {
+  top: auto;
+  bottom: 9.4rem;
+  left: calc(var(--stage) / 2);
+  width: min(26rem, var(--stage) - 2rem);
+  font-family: inherit;
+}
+.app [data-sonner-toaster] [data-sonner-toast] {
+  width: 100%;
+}
+
+/* Waiting for the first word of an answer. */
+.dots::before {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 0.7rem;
+  background: radial-gradient(circle, hsl(var(--mark)) 60%, transparent 64%) 0 0 / 1rem 100%;
+  animation: dots 1.1s steps(4, jump-none) infinite;
+}
+@keyframes dots {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* ---- Menu -------------------------------------------------------------------------------------- */
+.app-top {
+  position: absolute;
+  inset: 0 var(--under) auto 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 1.15rem 1.6rem;
+  pointer-events: none;
+}
+.app-top > *,
+.app-tools > * {
+  pointer-events: auto;
+}
+.app-links {
+  display: flex;
+  gap: 0.15rem;
+  margin-left: auto;
+}
+.app-links a {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border-radius: 99px;
+  font-size: 0.95rem;
+  font-weight: 560;
+  letter-spacing: -0.008em;
+  white-space: nowrap;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    font-variation-settings 0.4s;
+}
+.app-links a:hover {
+  font-variation-settings: "ROND" 100;
+}
+.app-links svg {
+  display: none;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.app-links a[aria-current="page"] {
+  background: var(--stage-ink);
+  color: var(--pink);
+}
+.app-tools {
+  position: absolute;
+  inset: auto calc(var(--under) + 1.4rem) 1.3rem 1.4rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  pointer-events: none;
+}
+.app-switch {
+  display: flex;
+  margin-right: auto;
+  padding: 0.25rem;
+  border-radius: 99px;
+  background: var(--stage-paper);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.app-switch a {
+  padding: 0.42rem 0.95rem;
+  border-radius: 99px;
+  text-transform: capitalize;
+  transition: background 0.25s;
+}
+.app-switch a[aria-current] {
+  background: var(--stage-ink);
+  color: var(--pink);
+}
+.app-round {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--stage-paper);
+  color: inherit;
+  transition: transform 0.5s var(--spring);
+}
+.app-round:hover {
+  transform: scale(1.1);
+}
+.app-tabs {
+  display: none;
+}
+@media (max-width: 82rem) and (min-aspect-ratio: 9/10) {
+  .app-top {
+    padding-inline: 1.1rem;
+  }
+  .app-links a {
+    padding-inline: 0.8rem;
+  }
+}
+
+/* ---- Tall screens: the stage on top, the page beneath it --------------------------------------- */
+@media (max-aspect-ratio: 9/10) {
+  .app {
+    --stage-most: 44svh;
+    --stage-h: 27svh;
+    --bar: 4.4rem;
+    background: hsl(var(--card));
+  }
+  .app:is([data-act="map"], [data-act="blow"]) {
+    --stage-h: var(--stage-most);
+  }
+  .app:is([data-act="smile"], [data-act="chart"]) {
+    --stage-h: 36svh;
+  }
+  .app:has(.roomy) {
+    --stage-h: var(--stage-most);
+  }
+  /* A page where the stage stays small starts right beneath it. */
+  .app:not([data-act="blow"]):has(.steady) {
+    --stage-h: 30svh;
+  }
+  .app:has(.steady.desk) {
+    --stage-h: 36svh;
+  }
+  .app:has(.steady) .sheet {
+    padding-top: calc(var(--stage-h) + 0.75rem);
+  }
+  .app::before,
+  .app::after {
+    display: none;
+  }
+  .app .stage {
+    inset: 0 0 auto;
+    z-index: 5;
+    width: auto;
+    height: var(--stage-h);
+    overflow: hidden;
+    background: var(--pink);
+    transition: height 0.7s var(--ease-out);
+  }
+  /* The picture keeps its size while the stage opens and closes over it: resizing it would stutter. */
+  .app .stage-view {
+    bottom: auto;
+    height: var(--stage-most);
+  }
+  /* The sheet's round top edge belongs to the stage, so it stays while the page scrolls away beneath it. */
+  .app .stage::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 1.5rem;
+    border-radius: 1.5rem 1.5rem 0 0;
+    background: hsl(var(--card));
+    pointer-events: none;
+  }
+  .app .stage-canvas {
+    mask-image: none;
+  }
+  .app .stage-room {
+    inset: 3.7rem 0.75rem 2rem;
+  }
+  .sheet {
+    margin: 0;
+    padding: calc(var(--stage-most) + 0.75rem) 1.25rem calc(var(--bar) + 2.5rem);
+    border-radius: 0;
+  }
+  .app [data-sonner-toaster] {
+    top: 3.9rem;
+    bottom: auto;
+    left: 50%;
+    width: min(22rem, 100vw - 2rem);
+    transform: translateX(-50%);
+  }
+  .app-top {
+    inset: 0 0 auto;
+    padding: 0.7rem 1rem;
+  }
+  .app-links {
+    display: none;
+  }
+  .app-tools {
+    inset: 0.7rem 1rem auto auto;
+    gap: 0.4rem;
+  }
+  .app-round {
+    width: 2.3rem;
+    height: 2.3rem;
+  }
+  .app-switch a {
+    padding: 0.34rem 0.75rem;
+  }
+  /* The smallest phones: the name and the tools share one line. */
+  @media (max-width: 23.5rem) {
+    .app-top,
+    .app-tools {
+      padding-inline: 0.85rem;
+    }
+    .app-tools {
+      right: 0;
+      gap: 0.25rem;
+    }
+    .app-switch a {
+      padding-inline: 0.6rem;
+    }
+  }
+  .app-tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 6;
+    display: flex;
+    justify-content: space-around;
+    height: calc(var(--bar) + env(safe-area-inset-bottom));
+    padding: 0.35rem 0.75rem env(safe-area-inset-bottom);
+    background: hsl(var(--card));
+    border-top: 1px solid hsl(var(--border));
+  }
+  .app-tabs a {
+    flex: 1;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.15rem;
+    border-radius: 1rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+  }
+  .app-tabs svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  .app-tabs a[aria-current="page"] {
+    color: hsl(var(--foreground));
+  }
+}
+/* ---- On paper ----------------------------------------------------------------------------------- */
+@media print {
+  .app {
+    background: none;
+  }
+  .app .stage,
+  .app-tabs,
+  #photo,
+  #ask,
+  #share,
+  .sheet-page > footer {
+    display: none;
+  }
+  .sheet {
+    margin: 0;
+    padding: 0;
+  }
+  .part {
+    padding-top: 1.2cm;
+    break-inside: avoid;
+  }
+  .app details:not([open]) > *:not(summary) {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-page {
+    animation: none;
+  }
+}

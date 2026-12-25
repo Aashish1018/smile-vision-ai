@@ -24,15 +24,16 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 from pydantic import BaseModel, Field
 
-from smileos.agents.catalog import Catalog
+from smileos.agents.catalog import Catalog, Treatment
 from smileos.core.errors import BadRequest
 from smileos.guardrails.safety import screening_text
 from smileos.llm.client import ChatModel
+from smileos.rag.documents import Chunk
 from smileos.rag.retriever import HybridRetriever
 from smileos.vision.schemas import Category, Findings
 from smileos.vision.triage import Triage, TriageLevel
 
-PLAN_PROMPT_VERSION = "care-plan-v3"
+PLAN_PROMPT_VERSION = "care-plan-v4"
 MAX_DRAFTS = 2
 MIN_CONFIDENCE = 0.4
 RATIONALE_MAX = 300
@@ -112,8 +113,15 @@ You draft dental care plans for a licensed dentist to review. Use only the allow
 codes. Every step must cite the evidence numbers that support it. Prefer the least invasive
 option that addresses the observation; put more invasive options under alternatives. Never put
 two treatments that solve the same problem in steps.
-Never diagnose. The patient_summary must say the plan is a draft pending the dentist's review.
+Never diagnose. The patient_summary says in plain words what would happen and why. Leave out whether
+a dentist has approved the plan: the app shows that next to it.
 """
+
+
+def gentlest_first(catalog: Catalog) -> list[Treatment]:
+    """The whole catalog the way a plan weighs it: checks and disease control, then least to most invasive."""
+    rank = {code: i for i, code in enumerate(INVASIVENESS)}
+    return sorted(catalog.treatments.values(), key=lambda t: (rank.get(t.code, -1), PHASE.get(t.code, 9)))
 
 
 def _observed(findings: Findings) -> set[Category]:
@@ -209,7 +217,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         triage = Triage.model_validate(state["triage"])
         findings = Findings.model_validate(state["findings"])
         hits = await deps.retriever.retrieve("warning signs that need an in-person dental examination", k=3)
-        evidence = [_evidence(n, h) for n, h in enumerate(hits, 1)]
+        evidence = [evidence_from(n, h.chunk) for n, h in enumerate(hits, 1)]
         lesion = Category.SOFT_TISSUE_LESION in {o.category for o in findings.observations}
         steps = [PlanStep(code="EXAM", quantity=1, rationale=" ".join(triage.reasons), citations=[1])]
         if lesion:
@@ -224,9 +232,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         draft = PlanDraft(
             steps=steps,
             patient_summary=(
-                "Before discussing cosmetic options, we recommend an in-person examination. "
-                + " ".join(triage.reasons)
-                + " This is a draft pending your dentist's review."
+                "Before discussing cosmetic options, we recommend an in-person examination. " + " ".join(triage.reasons)
             ),
         )
         return {
@@ -248,7 +254,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         for q in queries:
             for h in await deps.retriever.retrieve(q, k=3):
                 seen.setdefault(h.chunk.id, h)
-        evidence = [_evidence(n, h) for n, h in enumerate(list(seen.values())[:8], 1)]
+        evidence = [evidence_from(n, h.chunk) for n, h in enumerate(list(seen.values())[:8], 1)]
         return {"path": ["retrieve"], "evidence": evidence}
 
     async def draft(state: CarePlanState) -> CarePlanState:
@@ -318,11 +324,12 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         if decision.get("action") == "approve":
             out["status"] = "approved"
             if edited := decision.get("draft"):
+                out["evidence"] = decision.get("evidence") or state["evidence"]
                 plan = check_edit(
                     edited,
                     findings=state["findings"],
                     triage=state["triage"],
-                    evidence=state["evidence"],
+                    evidence=out["evidence"],
                     catalog=catalog,
                 )
                 out["draft"] = plan.model_dump()
@@ -352,8 +359,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
     return g.compile(checkpointer=checkpointer)
 
 
-def _evidence(n: int, h) -> dict[str, Any]:
-    c = h.chunk
+def evidence_from(n: int, c: Chunk) -> dict[str, Any]:
     return {
         "n": n,
         "chunk_id": c.id,

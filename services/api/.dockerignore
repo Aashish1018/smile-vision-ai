@@ -5,4 +5,5 @@
 .coverage
 var
 tests
-evals
+evals/*
+!evals/latest.json
