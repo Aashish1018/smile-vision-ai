@@ -2,14 +2,17 @@
 
     python export.py <height> <width> <folder>      # 512 768 ../../src/teeth/finder; needs torch, transformers, onnx, onnxruntime
 
-The network does exactly what it did before. It only never sees the empty margin that a square picture would have.
+The network does what it did before. It only never sees the empty margin that a square picture would have, and its large
+tables take one byte a number instead of four, which makes 10 MB of 41.
 """
 
 import sys
 
 import numpy as np
+import onnx
 import onnxruntime
 import torch
+from onnx import TensorProto, helper, numpy_helper
 from torch import nn
 from transformers import SamModel
 
@@ -81,7 +84,43 @@ with torch.no_grad():
         **options,
     )
 
-# The same answers as before?
+
+
+def shrink(path):
+    """Every large table in one byte a number. The runtime turns them back into numbers when it starts."""
+    model = onnx.load(path)
+    graph, first = model.graph, []
+    for table in list(graph.initializer):
+        values = numpy_helper.to_array(table)
+        if table.data_type != TensorProto.FLOAT or values.size < 8000:
+            continue
+        name, dims = table.name, values.ndim
+        graph.initializer.remove(table)
+        if dims == 4 and values.shape[0] == 1 and np.ptp(values, axis=(2, 3)).max() < 1e-7:  # the same at every place
+            one = numpy_helper.from_array(values[:, :, :1, :1].copy(), f"{name}_one")
+            shape = numpy_helper.from_array(np.array(values.shape, np.int64), f"{name}_shape")
+            graph.initializer.extend([one, shape])
+            first.append(helper.make_node("Expand", [one.name, shape.name], [name]))
+            continue
+        axis = 0 if values.shape[0] > 1 else 1 if dims == 4 and values.shape[1] == 256 else dims - 1
+        most = np.abs(values).max(tuple(k for k in range(dims) if k != axis))
+        scale = np.maximum(most, 1e-9) / 127
+        small = np.clip(np.round(values / scale.reshape([-1 if k == axis else 1 for k in range(dims)])), -127, 127)
+        parts = {"b": small.astype(np.int8), "s": scale.astype(np.float32), "z": np.zeros(len(scale), np.int8)}
+        graph.initializer.extend(numpy_helper.from_array(part, f"{name}_{k}") for k, part in parts.items())
+        first.append(helper.make_node("DequantizeLinear", [f"{name}_{k}" for k in parts], [name], axis=axis))
+    for node in reversed(first):
+        graph.node.insert(0, node)
+    for noted in (*graph.node, *graph.value_info, *graph.initializer):  # where the exporter got it from, a megabyte of it
+        del noted.metadata_props[:]
+    onnx.checker.check_model(model)
+    onnx.save(model, path)
+
+
+for part in ("see", "tell"):
+    shrink(f"{FOLDER}/{part}.onnx")
+
+# About the same answers as before? The masks are above zero where there's something.
 again = onnxruntime.InferenceSession(f"{FOLDER}/see.onnx").run(None, {"picture": picture.numpy()})[0]
 told = onnxruntime.InferenceSession(f"{FOLDER}/tell.onnx").run(None, {"seen": again, "points": points.numpy()})
-print("differs by at most", np.abs(again - seen.numpy()).max(), np.abs(told[0] - masks.numpy()).max(), np.abs(told[1] - scores.numpy()).max())
+print("the same side of zero:", f"{((told[0] > 0) == (masks.numpy() > 0)).mean():.2%}", "scores differ by", np.abs(told[1] - scores.numpy()).max())

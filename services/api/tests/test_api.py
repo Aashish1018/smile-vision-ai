@@ -251,7 +251,7 @@ async def test_measured_teeth_are_kept_and_noted(client):
     line = [[0.4, 0.4], [0.45, 0.4], [0.45, 0.5]]
     teeth = {
         "teeth": [{"fdi": 13, "line": line}, {"fdi": None, "line": line}],
-        "rows": [{"row": "upper", "uneven": 1.8}],
+        "rows": [{"row": "upper", "uneven": 1.8, "off": []}],
         "facts": [{"row": "upper", "kind": "higher", "tooth": 13, "beside": 12, "mm": 2.1}],
     }
     files = {"image": ("s.jpg", _jpeg(), "image/jpeg")}
@@ -289,7 +289,7 @@ async def test_a_scan_ends_without_the_model_and_can_be_looked_at_again(client, 
     # The same photo can be looked at once more, for example by another model, until there's a plan that relies on it.
     # A photo from before teeth were measured gets its measurements then, and keeps them the next time.
     fact = {"row": "upper", "kind": "higher", "tooth": 13, "beside": 12, "mm": 2.4}
-    teeth = {"teeth": [], "rows": [{"row": "upper", "uneven": 5.2}], "facts": [fact]}
+    teeth = {"teeth": [], "rows": [{"row": "upper", "uneven": 5.2, "off": [13]}], "facts": [fact]}
     for body in ({"teeth": teeth}, {}):
         looked = _sse((await client.post(f"{url}/look", headers=patient, json=body)).text)[-1][1]
         assert looked["teeth"] == teeth
