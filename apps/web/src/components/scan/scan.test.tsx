@@ -84,6 +84,7 @@ const plan: Plan = {
   evidence: [
     { n: 1, chunk_id: "a#1", title: "Prevention", heading: "Check-ups", text: "…", url: null },
     { n: 2, chunk_id: "b#1", title: "Composite bonding", heading: "What it is", text: "…", url: "https://example.org/b" },
+    { n: 3, chunk_id: "c#1", title: "Crowns", heading: "Who it suits", text: "…", url: null },
   ],
   path: ["gate", "retrieve", "draft", "validate", "estimate"],
   review_notes: null,
@@ -110,6 +111,8 @@ describe("CarePlanCard", () => {
     expect(screen.getByText("Composite bonding", { selector: "p" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "[2]" })[0]).toHaveAttribute("href", "#evidence-2");
     expect(screen.getByText("Alternatives to discuss")).toBeInTheDocument();
+    expect(screen.getByText("Where this comes from (2)")).toBeInTheDocument(); // crowns were looked up, but nothing cites them
+    expect(screen.queryByText(/Crowns/)).not.toBeInTheDocument();
     expect(screen.getByText(/₹10,500\s–\s₹17,000/)).toBeInTheDocument();
   });
 

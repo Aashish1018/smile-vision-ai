@@ -1,12 +1,12 @@
 import { Fragment } from "react";
 import { ArrowUpRight } from "lucide-react";
-import type { Plan } from "@/lib/api";
+import type { Evidence as Passage } from "@/lib/api";
 
-/** The passages of the dental library that a plan relies on, by number. */
-export function Evidence({ of: { evidence } }: { of: Plan }) {
+/** Passages of the dental library, by the number that a plan cites them with. */
+export function Evidence({ passages }: { passages: Passage[] }) {
   return (
     <dl className="mt-3 space-y-4 text-sm">
-      {evidence.map((e) => (
+      {passages.map((e) => (
         <Fragment key={e.n}>
           <dt id={`evidence-${e.n}`} className="scroll-mt-[50svh] font-semibold">
             [{e.n}] {e.title}: {e.heading}

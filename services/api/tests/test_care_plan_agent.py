@@ -5,6 +5,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 from smileos.agents.care_plan import AgentDeps, PlanDraft, build_care_plan_graph
+from smileos.vision.schemas import Category
 from smileos.vision.triage import triage
 from tests.conftest import FakeChatModel
 
@@ -125,3 +126,46 @@ def test_prune_keeps_disease_control_and_gentlest_cosmetic(catalog):
     kept, moved = prune_redundant(steps, catalog, {Category.DISCOLORATION, Category.GUM_INFLAMMATION})
     assert {s.code for s in kept} == {"WHITEN_OFFICE", "SRP", "CLEAN"}
     assert [s.code for s in moved] == ["VENEER"]
+
+
+def _articles(state) -> set[str]:
+    return {e["chunk_id"].split("#")[0] for e in state["evidence"]}
+
+
+async def test_every_treatment_the_plan_may_contain_brings_its_own_source(retriever, catalog, findings_factory):
+    # A search for "discoloration on upper front teeth" finds crowns and gum disease, but nothing about whitening.
+    seen = [c for c in Category if c != Category.SOFT_TISSUE_LESION]
+    findings = findings_factory(*((c.value, "mild", 0.8) for c in seen))
+    llm = FakeChatModel(responses={"PlanDraft": _draft(("WHITEN_HOME", 1, [1]))})
+    _, _, state = await _run(retriever, catalog, findings, llm)
+
+    menu = {"EXAM", *(t.code for t in catalog.for_categories(set(seen)))}
+    assert {catalog.treatments[code].kb for code in menu} <= _articles(state)
+    exam = state["draft"]["steps"][0]
+    assert exam["code"] == "EXAM"
+    assert [e["heading"] for e in state["evidence"] if e["n"] in exam["citations"]] == ["Check-ups"]
+
+
+async def test_the_library_also_says_something_about_the_findings_themselves(retriever, catalog, findings_factory):
+    llm = FakeChatModel(responses={"PlanDraft": _draft(("ALIGNERS", 1, [1]))})
+    _, _, state = await _run(retriever, catalog, findings_factory(("crowding", "moderate", 0.8)), llm)
+    assert "crowding-and-spacing" in _articles(state)
+
+
+@pytest.mark.parametrize(
+    ("finding", "headings"),
+    [
+        (("visible_decay", "moderate", 0.8), ["Check-ups"]),
+        (("gum_inflammation", "marked", 0.8), ["Check-ups"]),
+        (("soft_tissue_lesion", "mild", 0.4), ["Check-ups", "Warning signs to get checked"]),
+    ],
+)
+async def test_a_visit_cites_only_what_it_is_about(retriever, catalog, findings_factory, finding, headings):
+    """Nobody with a dark spot on a tooth should be handed an article on mouth cancer."""
+    _, _, state = await _run(retriever, catalog, findings_factory(finding), FakeChatModel())
+    assert [e["heading"] for e in state["evidence"]] == headings
+    assert [s["citations"] for s in state["draft"]["steps"]] == [[n] for n in range(1, len(headings) + 1)]
+
+
+def test_every_treatment_has_a_passage_to_cite(catalog, chunks):
+    assert {t.source_id for t in catalog.treatments.values()} <= {c.id for c in chunks}

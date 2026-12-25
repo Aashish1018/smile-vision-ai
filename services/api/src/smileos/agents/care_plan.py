@@ -5,10 +5,10 @@
                   └─ routine → retrieve → draft ⇄ validate → estimate → review (interrupt) → END
                                                           └──────────┘
 
-Only `draft` uses the LLM. Everything clinically load-bearing is deterministic code the model
-can't override: triage gating, allowed treatment codes, citation checks, clinical sequencing
-(stabilise → restore → align → whiten → cosmetic), least-invasive pruning
-and costs.
+`retrieve` hands `draft` the library's passage on every treatment it may choose, so there's always one to cite, and adds
+what a search finds on the observations. Only `draft` uses the LLM. Everything clinically load-bearing is deterministic
+code the model can't override: triage gating, allowed treatment codes, citation checks, clinical sequencing (stabilise →
+restore → align → whiten → cosmetic), least-invasive pruning and costs.
 `validate` sends the draft back to `draft` with concrete errors, up to `MAX_DRAFTS` attempts.
 `review` pauses the graph until a dentist approves, edits or rejects the plan. An edit is held to
 the same rules as a draft by `check_edit`. An escalated plan carries no prices.
@@ -17,7 +17,9 @@ the same rules as a draft by `check_edit`. An escalated plan carries no prices.
 from __future__ import annotations
 
 import operator
+from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import chain, zip_longest
 from typing import Annotated, Any, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -36,6 +38,7 @@ from smileos.vision.triage import Triage, TriageLevel
 PLAN_PROMPT_VERSION = "care-plan-v4"
 MAX_DRAFTS = 2
 MIN_CONFIDENCE = 0.4
+MAX_FOUND = 4  # passages on the observations, on top of one for every treatment
 RATIONALE_MAX = 300
 PATIENT_SUMMARY_MAX = 900
 
@@ -201,6 +204,9 @@ def check_edit(
 def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
     catalog = deps.catalog
 
+    async def passages_on(codes: Iterable[str]) -> list[Chunk]:
+        return await deps.retriever.passages(catalog.treatments[code].source_id for code in codes)
+
     def gate(state: CarePlanState) -> CarePlanState:
         return {"path": ["gate"], "attempts": 0, "errors": []}
 
@@ -216,19 +222,18 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
     async def escalate(state: CarePlanState) -> CarePlanState:
         triage = Triage.model_validate(state["triage"])
         findings = Findings.model_validate(state["findings"])
-        hits = await deps.retriever.retrieve("warning signs that need an in-person dental examination", k=3)
-        evidence = [evidence_from(n, h.chunk) for n, h in enumerate(hits, 1)]
-        lesion = Category.SOFT_TISSUE_LESION in {o.category for o in findings.observations}
         steps = [PlanStep(code="EXAM", quantity=1, rationale=" ".join(triage.reasons), citations=[1])]
-        if lesion:
+        if Category.SOFT_TISSUE_LESION in {o.category for o in findings.observations}:
             steps.append(
                 PlanStep(
                     code="SPECIALIST_REFERRAL",
                     quantity=1,
                     rationale="A possible soft-tissue change was flagged; a clinician should examine it in person.",
-                    citations=[1],
+                    citations=[2],
                 )
             )
+        # Not searched for: whoever has a dark spot on a tooth shouldn't be handed an article on mouth cancer.
+        evidence = [evidence_from(n, c) for n, c in enumerate(await passages_on(s.code for s in steps), 1)]
         draft = PlanDraft(
             steps=steps,
             patient_summary=(
@@ -245,17 +250,16 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
 
     async def retrieve(state: CarePlanState) -> CarePlanState:
         findings = Findings.model_validate(state["findings"])
+        menu = {c.id: c for c in await passages_on(_allowed_codes(catalog, findings))}
+        # Where in the mouth it is doesn't help the search: the library sorts by problem, not by tooth.
         queries = [
-            f"treatment options for {o.category.value.replace('_', ' ')} on {o.location}"
-            for o in findings.observations
-            if o.confidence >= MIN_CONFIDENCE
+            f"what causes {category.value.replace('_', ' ')} and what helps" for category in sorted(_observed(findings))
         ] or ["everyday prevention and professional cleaning"]  # healthy smile: maintenance guidance
-        seen: dict[str, Any] = {}
-        for q in queries:
-            for h in await deps.retriever.retrieve(q, k=3):
-                seen.setdefault(h.chunk.id, h)
-        evidence = [evidence_from(n, h.chunk) for n, h in enumerate(list(seen.values())[:8], 1)]
-        return {"path": ["retrieve"], "evidence": evidence}
+        hits = [await deps.retriever.retrieve(q, k=3) for q in queries]
+        ranked = [h.chunk for h in chain.from_iterable(zip_longest(*hits)) if h]  # the best on each finding first
+        found = {c.id: c for c in ranked if c.id not in menu}
+        chunks = [*menu.values(), *list(found.values())[:MAX_FOUND]]
+        return {"path": ["retrieve"], "evidence": [evidence_from(n, c) for n, c in enumerate(chunks, 1)]}
 
     async def draft(state: CarePlanState) -> CarePlanState:
         findings = Findings.model_validate(state["findings"])
