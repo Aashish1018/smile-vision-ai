@@ -46,6 +46,17 @@ answer is worse than no answer**. So the core design rule is:
 | Final say | **The dentist** (graph interrupt + resume) | `services/plans.py` |
 | Diagnostic wording ("you have…") | **Guardrail** rewrites it to screening language | `guardrails/safety.py` |
 
+## Online, without a server
+
+The website has no server and no AI, because there is no sign-in yet and it shouldn't take real photos. You borrow the
+smile of one of [three people made up on a computer](apps/web/scripts/people/README.md) instead. Every page works, on
+both sides: screen it, draft a plan, switch to the dentist, change the plan and stamp it. Nothing leaves your browser.
+
+The notes and drafts are written by hand where the AI's would be. Everything after that is recorded from the real code:
+triage, scores, the agent's rules, sources, prices and the whitening. `src/example/server.ts` plays it back and applies
+the server's rules when a dentist changes a plan, and tests hold it to what the server really answered. Run SmileOS on
+your computer to use your own photo and a real model.
+
 ## Architecture
 
 ```mermaid
@@ -117,9 +128,10 @@ stateDiagram-v2
 - **Privacy by default.** The browser redraws a photo before sending it, so its location never leaves the phone. The
   server re-encodes it again, stores it privately, and serves it only to its owner or their clinic. PII is redacted before any model call. Share links are opt-in, need explicit
   consent, expose only images and scores, and can be revoked.
-- **Production hygiene.** Strict typing (pyright, TS `strict`), 126 backend tests at 93% coverage and 121 for the web
-  app, Playwright tests of the landing page and the full patient-to-dentist journey, Alembic migrations, multi-stage
-  non-root images with baked-in model weights, SBOM and provenance attestations, CodeQL and Dependabot.
+- **Production hygiene.** Strict typing (pyright, TS `strict`), 180 backend tests at 93% coverage and 143 for the web
+  app, Playwright tests of the landing page, the full patient-to-dentist journey and the online version, Alembic
+  migrations, multi-stage non-root images with baked-in model weights, SBOM and provenance attestations, CodeQL and
+  Dependabot.
 
 ## Evaluation
 
@@ -178,6 +190,8 @@ cd apps/web && cp .env.example .env && pnpm install && pnpm dev
 | Web checks | `pnpm lint && pnpm typecheck && pnpm test` |
 | Landing page pictures | `pnpm stills` (with `pnpm dev` running, on a computer with a graphics card) |
 | E2E | `docker compose -f compose.yaml -f compose.e2e.yaml up -d --build --wait && pnpm test:e2e` |
+| The online version | `pnpm dev --mode example`, and `pnpm test:online` for its browser test |
+| Record its answers again | `uv run python -m examples.record` |
 | Regenerate API types | `uv run python -m smileos.openapi > ../../apps/web/openapi.json && pnpm gen:api` |
 | MCP server | `uv run smileos-mcp` (stdio) or `--http` |
 | Re-index knowledge | `uv run smileos-ingest` |
@@ -189,10 +203,12 @@ apps/web/              React 19 · Vite · TypeScript (strict) · TanStack Query
   src/jaw/             the 3D jaw, made in code with three.js and shared by the landing page and the app
   src/landing/         the landing page: React Three Fiber · GSAP · Lenis
   src/stage/           the jaw on every app screen: map, close-ups, score chart
+  src/example/         the online version: borrowed smiles, recorded answers, and what stands in for the server
 services/api/          FastAPI · Python 3.12 · uv · Pydantic v2 · SQLAlchemy 2 · Alembic
   src/smileos/         api · services · vision · imaging · rag · agents · guardrails · llm · mcp
   knowledge/           15 sourced patient-education articles + treatment catalog & clinic price sheets
   evals/               datasets, thresholds, runner
+  examples/            records the answers for the online version
   tests/               unit, agent, LLM-client, API integration, stub LLM for e2e
 docs/                  ROADMAP.md (where this is going) · landing-page.md · adr/ (design decisions) · history/
 .github/workflows/     ci · nightly-evals · release · codeql
