@@ -56,6 +56,10 @@ describe("the stand-in follows the server's rules for a dentist's changes", () =
     expect(Object.fromEntries(said.evidence.filter((e) => cited.has(e.n)).map((e) => [e.n, e.chunk_id]))).toEqual(cites);
   });
 
+  it("knows what a claim is in Safari before 16.4 too, which can't read a lookbehind", () => {
+    expect(recorded.wording.claim).not.toMatch(/\(\?<[=!]/);
+  });
+
   it("knows every mouth, question and photo that the page offers", () => {
     expect(MOUTHS.map((m) => m.name).sort()).toEqual(Object.keys(recorded.mouths).sort());
     for (const { name } of MOUTHS) {

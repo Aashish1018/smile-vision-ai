@@ -405,7 +405,7 @@
      ]
     }
    ],
-   "patient_summary": "You have gingivitis. Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
+   "patient_summary": "You have gingivitis. Ask us whether it's an infection. Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back."
   },
   "plan": {
    "status": "approved",
@@ -446,7 +446,7 @@
       ]
      }
     ],
-    "patient_summary": "there may be signs worth checking for gingivitis. Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back.\n\nSomething in this photo should be looked at by a dentist soon. Please book an in-person examination; if a sore, patch or lump has lasted more than two weeks, mention that when booking."
+    "patient_summary": "there may be signs worth checking for gingivitis. Ask us whether it's an infection. Clear aligners could close the gap and straighten the turned and crowded teeth in one go. A dentist first checks your teeth and gums, and says how long it would take. Afterwards you wear a retainer, or the teeth drift back.\n\nSomething in this photo should be looked at by a dentist soon. Please book an in-person examination; if a sore, patch or lump has lasted more than two weeks, mention that when booking."
    },
    "estimate": {
     "clinic": "Andheri demo clinic",

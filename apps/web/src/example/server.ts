@@ -32,7 +32,7 @@ interface Recording {
   articles: Article[];
   checks: Metrics["checks"];
   /** What finds a claim that somebody has a condition, and what's added when one was reworded. */
-  wording: { claim: string; notice: string };
+  wording: { claim: string; unless: string[]; notice: string };
   mouths: Record<string, { scan: Scan; plans: Record<string, Plan> }>;
 }
 const recorded = recording as unknown as Recording;
@@ -205,9 +205,11 @@ const isWaiting = (v: Visit) => v.plan?.status === "pending_review" || v.plan?.s
 
 /** Nobody is told that they have something, whoever wrote it. The same as `screening_text` on the server. */
 function screened(text: string, limit: number, addNotice = false): string {
-  const { claim, notice } = recorded.wording;
-  const condition = (found: unknown[]) => (found.at(-1) as { cond: string }).cond;
-  const reworded = text.replace(new RegExp(claim, "gi"), (...found) => `there may be signs worth checking for ${condition(found)}`);
+  const { claim, unless, notice } = recorded.wording;
+  const asked = new RegExp(`(${unless.join("|")})\\s$`, "i");
+  const reworded = text.replace(new RegExp(claim, "gi"), (said: string, condition: string, at: number) =>
+    asked.test(text.slice(0, at)) ? said : `there may be signs worth checking for ${condition}`,
+  );
   if (reworded === text) return text;
   const tail = addNotice ? `\n\n${notice}` : "";
   let body = reworded.trimEnd();
@@ -334,7 +336,7 @@ async function* reply(question: string, signal?: AbortSignal | null): AsyncGener
     return;
   }
   yield ["citations", [known.passage]];
-  for (const word of `${known.passage.text.replaceAll("*", "")} [1]`.split(/(?<=\s)/)) {
+  for (const word of `${known.passage.text.replaceAll("*", "")} [1]`.match(/\S+\s*/g)!) {
     yield ["token", word];
     await wait(PACE.word, signal);
   }
@@ -397,6 +399,8 @@ const ROUTES: [method: string, path: RegExp, answer: (asked: Asked) => unknown][
   ["POST", /^\/api\/chat$/, (asked) => stream(reply(read<{ question: string }>(asked).question, asked.signal))],
 ];
 
+const json = (said: unknown, status = 200) => new Response(JSON.stringify(said), { status, headers: { "Content-Type": "application/json" } });
+
 /** Takes what a page would have sent to the API, and answers the way the API would. */
 export async function answer(path: string, { method = "GET", headers, body, signal }: RequestInit = {}): Promise<Response> {
   const { pathname, searchParams: query } = new URL(path, "http://example");
@@ -406,11 +410,11 @@ export async function answer(path: string, { method = "GET", headers, body, sign
       const found = verb === method && pattern.exec(pathname);
       if (!found) continue;
       const said = await say({ at: found.slice(1), query, who: { dentist: role === "dentist", clinic }, body, signal });
-      return said instanceof Response ? said : Response.json(said);
+      return said instanceof Response ? said : json(said);
     }
     throw notFound();
   } catch (e) {
     if (!(e instanceof ApiError)) throw e;
-    return Response.json({ error: { code: e.code, message: e.message } }, { status: e.status });
+    return json({ error: { code: e.code, message: e.message } }, e.status);
   }
 }

@@ -1201,7 +1201,11 @@
   ]
  },
  "wording": {
-  "claim": "\\b(?<!whether\\s)(?<!if\\s)(?:you\\s+(?:have|definitely\\s+have|are\\s+suffering\\s+from)|this\\s+is|diagnosed\\s+with|confirms?|it'?s)\\s+(?:clearly\\s+)?(?:an?\\s+)?(?<cond>(?:oral\\s+)?cancer|carcinoma|malignan\\w*|tumou?r|leukoplakia|erythroplakia|lichen\\s+planus|periodontitis|gingivitis|abscess|caries|cavit(?:y|ies)|infection)\\b",
+  "claim": "\\b(?:you\\s+(?:have|definitely\\s+have|are\\s+suffering\\s+from)|this\\s+is|diagnosed\\s+with|confirms?|it'?s)\\s+(?:clearly\\s+)?(?:an?\\s+)?(?<cond>(?:oral\\s+)?cancer|carcinoma|malignan\\w*|tumou?r|leukoplakia|erythroplakia|lichen\\s+planus|periodontitis|gingivitis|abscess|caries|cavit(?:y|ies)|infection)\\b",
+  "unless": [
+   "whether",
+   "if"
+  ],
   "notice": "Something in this photo should be looked at by a dentist soon. Please book an in-person examination; if a sore, patch or lump has lasted more than two weeks, mention that when booking."
  },
  "mouths": {

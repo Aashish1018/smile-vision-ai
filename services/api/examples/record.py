@@ -51,6 +51,8 @@ WHEN = datetime(2026, 1, 1, tzinfo=UTC)
 NOBODY = uuid.UUID(int=0)
 
 _SOURCE = re.compile(r"^\[(\d+)\] (.+?) › ", re.MULTILINE)
+#: What makes a claim a question, such as "whether". Safari before 16.4 can't read (?<!…), so browsers get the words.
+_UNLESS = re.compile(r"\(\?<!(\w+)\\s\)")
 
 Draft = dict[str, Any]
 
@@ -75,7 +77,11 @@ EDITS: dict[str, tuple[str, str, Callable[[Draft], Draft]]] = {
     "no visit, and a diagnosis": (
         "gap",
         "demo-andheri",
-        lambda d: {**d, "steps": d["steps"][1:], "patient_summary": f"You have gingivitis. {d['patient_summary']}"},
+        lambda d: {
+            **d,
+            "steps": d["steps"][1:],
+            "patient_summary": f"You have gingivitis. Ask us whether it's an infection. {d['patient_summary']}",
+        },
     ),
     "a diagnosis that fills the page": (
         "gap",
@@ -243,8 +249,11 @@ async def record(library: HybridRetriever) -> tuple[dict[str, Any], dict[str, by
             "sources": {t.code: passages[t.source_id] for t in catalog.treatments.values()},
             "articles": [ArticleOut.of(a).model_dump(mode="json") for a in articles],
             "checks": ChecksOut.model_validate_json(settings.eval_results.read_text()).model_dump(mode="json"),
-            # Python and JavaScript only disagree about how a group gets its name.
-            "wording": {"claim": DIAGNOSTIC_CLAIM.pattern.replace("(?P<", "(?<"), "notice": ESCALATION_NOTICE},
+            "wording": {
+                "claim": _UNLESS.sub("", DIAGNOSTIC_CLAIM.pattern).replace("(?P<", "(?<"),
+                "unless": _UNLESS.findall(DIAGNOSTIC_CLAIM.pattern),
+                "notice": ESCALATION_NOTICE,
+            },
             "mouths": mouths,
         },
         "questions.json": [
