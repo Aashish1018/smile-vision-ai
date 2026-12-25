@@ -39,8 +39,9 @@ export const PLAN_STATUS: Record<Plan["status"], { label: string; tone: "neutral
   needs_retake: { label: "Photo retake needed", tone: "warn" },
 };
 
+/** Rupees are grouped the Indian way everywhere: ₹1,45,000. */
 export function formatMoney(value: number, currency: string) {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat(currency === "INR" ? "en-IN" : undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
 }
 
 export function formatDate(iso: string) {

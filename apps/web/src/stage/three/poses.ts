@@ -1,6 +1,8 @@
 import type { JawModel } from "@/jaw/three/JawModel";
 import { mainGroup } from "@/jaw/outline";
-import type { Act, Note } from "../store";
+import type { Spot } from "../brushing";
+import type { Show } from "../fixes";
+import type { Act } from "../store";
 
 /** How the jaw is posed. Everything glides from one pose to the next. */
 export interface Pose {
@@ -23,9 +25,11 @@ export interface Pose {
   near: number;
   /** 1 when the front teeth have become the columns of a chart. */
   chart: number;
+  /** How far above the middle, as a part of the free height. */
+  up: number;
 }
 
-export const HELLO: Pose = { s: 0.94, rx: 0.1, ry: -0.34, open: 0.5, unfold: 0, flat: 0, follow: 1, noUpper: 0, noLower: 0, near: 0, chart: 0 };
+export const HELLO: Pose = { s: 0.94, rx: 0.1, ry: -0.34, open: 0.5, unfold: 0, flat: 0, follow: 1, noUpper: 0, noLower: 0, near: 0, chart: 0, up: 0 };
 
 export const POSES: Record<Act, Partial<Pose>> = {
   hello: {},
@@ -36,6 +40,14 @@ export const POSES: Record<Act, Partial<Pose>> = {
   blow: { s: 0.78, rx: 0.06, ry: 0.62, open: 0.16, follow: 0.25 },
   think: { s: 0.9, rx: 0.06, ry: -0.2, open: 0.22, follow: 0.6 },
   talk: { s: 0.92, rx: 0.04, ry: 0.3, open: 0.12, follow: 0.7 },
+  fix: {},
+  brush: { s: 1, rx: 0.02, ry: 0.42, open: 0.34, follow: 0.4 },
+};
+
+/** For treatments that are shown on the whole jaw. */
+export const WHOLE: Record<NonNullable<Show["whole"]>, Partial<Pose>> = {
+  shut: POSES.smile,
+  wide: { s: 0.8, rx: 0.2, ry: 0.12, open: 1.02, follow: 0.4, up: 0.13 },
 };
 
 export interface CloseUp {
@@ -46,9 +58,9 @@ export interface CloseUp {
   keep: { x: number; z: number; reach: number };
 }
 
-/** Turns the jaw so a note's teeth face you, and comes as close as they allow. */
-export function closeUp(model: JawModel, note: Note): CloseUp | null {
-  const row = mainGroup(note.teeth);
+/** Turns the jaw so that these teeth face you, and comes as close as they allow. */
+export function closeUp(model: JawModel, fdis: number[]): CloseUp | null {
+  const row = mainGroup(fdis);
   if (!row) return null;
   const teeth = row.map((t) => model.get(t.fdi)!.tooth);
   const upper = teeth[0].jaw === "upper";
@@ -76,5 +88,22 @@ export function closeUp(model: JawModel, note: Note): CloseUp | null {
       rx: tip, ry, open: 0.1, unfold: 0, flat: 0, follow: 0.4,
       noUpper: upper ? 0 : 1, noLower: upper ? 1 : 0, near: back === 1 ? 1 : 0,
     },
+  };
+}
+
+/** Turns the jaw so that you can see the brush, and the side of the teeth it's on. */
+export function brushView({ quarter, side, tooth }: Spot): CloseUp {
+  const upper = quarter < 2;
+  const onTheRight = quarter === 1 || quarter === 2 ? 1 : -1; // on the screen, which is the patient's left
+  const back = (tooth - 1) / 6;
+  const pose: Partial<Pose> = {
+    outside: { rx: upper ? -0.1 : 0.14, ry: -onTheRight * (0.12 + 0.8 * back), open: 0.4 },
+    inside: { rx: upper ? -0.9 : 0.9, ry: onTheRight * (0.1 + 0.42 * back), open: 0.1, noUpper: upper ? 0 : 1, noLower: upper ? 1 : 0 },
+    chewing: { rx: upper ? -0.95 : 0.95, ry: -onTheRight * 0.3, open: 0.1, noUpper: upper ? 0 : 1, noLower: upper ? 1 : 0 },
+  }[side];
+  return {
+    pose: { s: 1.25, follow: 0.12, ...pose },
+    teeth: [2, 3, 4].map((n) => (quarter + 1) * 10 + n),
+    keep: { x: 0, z: 0, reach: 140 },
   };
 }

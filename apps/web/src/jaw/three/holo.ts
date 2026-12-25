@@ -19,15 +19,14 @@ function reshape(tooth: PlacedTooth, move: (x: number, y: number, z: number, h: 
   const height = geo.getAttribute("aHeight");
   for (let i = 0; i < pos.count; i++) pos.setXYZ(i, ...move(pos.getX(i), pos.getY(i), pos.getZ(i), height.getX(i)));
   geo.computeVertexNormals();
-  geo.deleteAttribute("color");
   return geo;
 }
 
 export const plainTooth = (tooth: PlacedTooth) => reshape(tooth, (x, y, z) => [x, y, z]);
 
 /** A tooth whose biting edge has worn down unevenly. */
-export const wornTooth = (tooth: PlacedTooth, by: number) =>
-  reshape(tooth, (x, y, z, h) => [x, y - smooth((h - 0.35) / 0.6) * (by + 0.35 * Math.sin(x * 2.1 + by * 9)), z]);
+export const wornTooth = (tooth: PlacedTooth, by: number, jagged = 0.35) =>
+  reshape(tooth, (x, y, z, h) => [x, y - smooth((h - 0.35) / 0.6) * (by + jagged * Math.sin(x * 2.1 + by * 9)), z]);
 
 /** A broken corner, and the resin that rebuilds it: its vertices grow from the break to the full shape. */
 export function chippedTooth(tooth: PlacedTooth): { broken: BufferGeometry; resin: BufferGeometry } {
@@ -57,20 +56,38 @@ export function trayBump(tooth: PlacedTooth, by = 0.62): BufferGeometry {
   return geo;
 }
 
+/** Drops the triangles that `keep` doesn't want, by vertex. */
+function cut(geo: BufferGeometry, keep: (vertex: number) => boolean): BufferGeometry {
+  const index = geo.getIndex()!;
+  const kept: number[] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    if (corners.every(keep)) kept.push(...corners);
+  }
+  geo.setIndex(kept);
+  return geo;
+}
+
+/** A new crown: the whole tooth above the gum, a hair bigger than the old one. */
+export function crownCap(tooth: PlacedTooth, by = 0.3): BufferGeometry {
+  const geo = trayBump(tooth, by);
+  const height = geo.getAttribute("aHeight");
+  return cut(geo, (i) => height.getX(i) > 0.02);
+}
+
+/** What's left of a tooth that's been made ready for a crown. */
+export const preparedTooth = (tooth: PlacedTooth) =>
+  reshape(tooth, (x, y, z, h) => {
+    const k = smooth(h / 0.16);
+    return [x * (1 - 0.26 * k), y - smooth((h - 0.3) / 0.7) * tooth.crown * 0.26, z * (1 - 0.24 * k)];
+  });
+
 /** A veneer: only the front of the crown, floating a third of a millimetre proud of it. */
 export function veneerShell(tooth: PlacedTooth): BufferGeometry {
   const geo = trayBump(tooth, 0.36);
   const height = geo.getAttribute("aHeight");
-  const index = geo.getIndex()!;
   // Teeth are built from rings of 36 points; the second half of each ring faces the lips.
-  const front = (i: number) => height.getX(i) > 0.05 && ((i - 1) % 36 === 0 || (i - 1) % 36 >= 18);
-  const kept: number[] = [];
-  for (let i = 0; i < index.count; i += 3) {
-    const [a, b, c] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
-    if (front(a) && front(b) && front(c)) kept.push(a, b, c);
-  }
-  geo.setIndex(kept);
-  return geo;
+  return cut(geo, (i) => height.getX(i) > 0.05 && ((i - 1) % 36 === 0 || (i - 1) % 36 >= 18));
 }
 
 export type Look = "light" | "resin" | "tray" | "shell";
@@ -85,7 +102,8 @@ export interface HoloUniforms {
   uFlash: IUniform<number>;
 }
 
-export function holoMaterial(look: Look, uTime: IUniform<number>): ShaderMaterial & { uniforms: HoloUniforms } {
+/** `body` makes a tray easier to see on real teeth than it needs to be on see-through ones. */
+export function holoMaterial(look: Look, uTime: IUniform<number>, body = 0): ShaderMaterial & { uniforms: HoloUniforms } {
   return new ShaderMaterial({
     defines: { [look.toUpperCase()]: 1 },
     transparent: true,
@@ -100,6 +118,7 @@ export function holoMaterial(look: Look, uTime: IUniform<number>): ShaderMateria
       uPower: { value: 0 },
       uGrow: { value: 0 },
       uFlash: { value: 0 },
+      uBody: { value: body },
       uInk: { value: new Color("#2536b8") },
       uSky: { value: new Color("#8fa2ff") },
       uPale: { value: new Color("#eef1ff") },
@@ -131,7 +150,7 @@ export function holoMaterial(look: Look, uTime: IUniform<number>): ShaderMateria
     fragmentShader: /* glsl */ `
       varying vec3 vNormal, vView;
       varying float vHeight, vRise;
-      uniform float uTime, uPower, uGrow, uFlash;
+      uniform float uTime, uPower, uGrow, uFlash, uBody;
       uniform vec3 uInk, uSky, uPale, uCream;
       #ifdef RESIN
         varying float vDepth;
@@ -172,7 +191,8 @@ export function holoMaterial(look: Look, uTime: IUniform<number>): ShaderMateria
           float lip = 1.0 - smoothstep(0.04, 0.12, vHeight);
           c = mix(vec3(0.93, 0.96, 1.0), vec3(1.0), glint);
           c = mix(c, uSky, rim * 0.35);
-          a = 0.1 + 0.72 * pow(1.0 - facing, 2.2) + glint * 0.9 + lip * 0.45;
+          c = mix(c, vec3(0.6, 0.72, 1.0), uBody * (0.35 + 0.65 * rim) * (1.0 - glint));
+          a = 0.1 + 0.72 * pow(1.0 - facing, 2.2) + glint * 0.9 + lip * 0.45 + uBody * (0.16 + 0.3 * rim);
         #endif
         #ifdef SHELL
           c = uCream * (0.74 + 0.28 * lit) + glint * 0.55;

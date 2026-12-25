@@ -1,5 +1,5 @@
 import { Group, MathUtils, Mesh, Quaternion, Vector3, type BufferGeometry, type Raycaster } from "three";
-import { Arch, type PlacedTooth } from "../anatomy";
+import { Arch, type Jaw, type PlacedTooth } from "../anatomy";
 import { CHART_Z, columnX, MONTHS, type ToothChart } from "./chart";
 import { SCALE, toothGeometry, toothTransform } from "./geometry";
 import { createGumLine } from "./gumLine";
@@ -15,6 +15,8 @@ export interface LiveTooth {
   lift: number;
   speed: number;
   glow: number;
+  /** Pushed out of line: millimetres along the arch and forwards, and how it's twisted. */
+  crooked: { along: number; forward: number; twist: number };
   /** Seconds into the entrance when this tooth pops in. */
   delay: number;
   /** The pen line around a tooth that a screening noticed: how wide it is, and how wide it's becoming. */
@@ -28,7 +30,8 @@ export interface JawFrame {
   age: number;
   open: number;
   hovered: number | null;
-  dirt: number;
+  /** 0..1 plaque, on every tooth or for each. */
+  dirt: number | ((fdi: number) => number);
   /** 0..1 how much the teeth have left the jaw to become a bar chart, which one, and its columns (0..1). */
   chart?: number;
   layout?: ToothChart;
@@ -99,7 +102,7 @@ export class JawModel {
         line.visible = false;
         mesh.add(line);
         const item: LiveTooth = {
-          tooth, mesh, ink: { mesh: line, width, target: 0 }, home: position, turn: quaternion, uniforms, lift: 0, speed: 0, glow: 0,
+          tooth, mesh, ink: { mesh: line, width, target: 0 }, home: position, turn: quaternion, uniforms, lift: 0, speed: 0, glow: 0, crooked: { along: 0, forward: 0, twist: 0 },
           delay: 0.25 + (jaw === "upper" ? 0 : 0.12) + (tooth.position - 1) * 0.085 + (tooth.distal === 1 ? 0.03 : 0),
         };
         arch.add(mesh);
@@ -112,6 +115,11 @@ export class JawModel {
 
   get(fdi: number) {
     return this.byFdi.get(fdi);
+  }
+
+  /** The group that one row of teeth stands in, for things that span several of them. */
+  archOf(jaw: Jaw): Group {
+    return this.arches[jaw];
   }
 
   /** Pops a tooth, with a ripple through its neighbours and a wobble through the gums. */
@@ -183,6 +191,11 @@ export class JawModel {
       this.v.copy(UP).applyQuaternion(t.turn);
       t.mesh.position.copy(t.home).addScaledVector(this.v, t.lift - (1 - size) * 9);
       t.mesh.quaternion.copy(t.turn);
+      const { along, forward, twist } = t.crooked;
+      if (along || forward || twist) {
+        t.mesh.position.addScaledVector(this.v.set(...t.tooth.along), along).addScaledVector(this.v.set(...t.tooth.out), forward);
+        t.mesh.quaternion.multiply(this.q.setFromAxisAngle(UP, twist));
+      }
       let scale = size * (1 + t.glow * 0.045);
 
       if (chart > 0.001) scale = this.chart(t, chart, layout, bars, scale);
@@ -190,7 +203,7 @@ export class JawModel {
       t.uniforms.uHover.value = t.glow;
       t.ink.width.value += (t.ink.target - t.ink.width.value) * Math.min(1, dt * 9);
       t.ink.mesh.visible = t.ink.width.value > 0.05;
-      t.uniforms.uDirt.value = f.dirt;
+      t.uniforms.uDirt.value = typeof f.dirt === "number" ? f.dirt : f.dirt(t.tooth.fdi);
       t.uniforms.uCrown.value = chart > 0.6 ? 1 : 0;
     }
     for (const line of this.gumLines) {

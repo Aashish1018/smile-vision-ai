@@ -44,16 +44,10 @@
   border-radius: inherit;
   background: #c79a3e;
   mix-blend-mode: multiply;
-  opacity: 0;
+  opacity: calc(var(--dirt, 0) * 0.34);
   transition: opacity 0.8s;
 }
-.teeth [data-state="todo"]::after {
-  opacity: 0.5;
-}
-.teeth [data-state="now"]::after {
-  opacity: 0.24;
-}
-.teeth [data-state="now"] {
+.teeth [data-now] {
   animation: teeth-scrub 0.32s ease-in-out infinite alternate;
 }
 @keyframes teeth-scrub {

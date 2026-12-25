@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { LayoutGrid, ScanFace } from "lucide-react";
+import { LayoutGrid, ScanFace, Smile } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { Toaster } from "@/components/ui/sonner";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -12,6 +12,7 @@ import "@/app.css";
 const LINKS = [
   { to: "/app", label: "My scans", icon: LayoutGrid, at: /^\/app(\/scans\/.*)?$/ },
   { to: "/app/scan", label: "New scan", icon: ScanFace, at: /^\/app\/scan$/ },
+  { to: "/app/solutions", label: "Solutions", icon: Smile, at: /^\/app\/solutions$/ },
 ];
 
 function Links() {

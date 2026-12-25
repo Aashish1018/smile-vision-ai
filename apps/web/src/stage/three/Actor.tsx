@@ -14,10 +14,14 @@ import { inkScreen, jawUniforms } from "@/jaw/three/materials";
 import type { SatinUniforms } from "@/jaw/three/satinUniforms";
 import { useJaw } from "@/jaw/three/useJaw";
 import { reducedMotion } from "@/lib/motion";
+import { brushedBy } from "../brushing";
+import { SHOWS } from "../fixes";
 import { columnLabels, pins } from "../pins";
 import { actOf, live, notesOf, pick, scene, setStage, useStage } from "../store";
+import { Brushing } from "./Brushing";
+import { Fixes } from "./Fixes";
 import { glide, settled, type Glider } from "./glide";
-import { closeUp, HELLO, POSES, type Pose } from "./poses";
+import { brushView, closeUp, HELLO, POSES, WHOLE, type Pose } from "./poses";
 
 const MOOD = {
   light: ["#f4a49f", "#fdd3ca", "#ee8f8b"].map((c) => new Color(c)),
@@ -39,6 +43,8 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
   const dark = useTheme().theme === "dark";
   const layout = useMemo(() => columnChart(5), []);
   const columns = useMemo(() => new Columns(layout, MOST_COLUMNS), [layout]);
+  const fixes = useMemo(() => new Fixes(model), [model]);
+  const brushing = useMemo(() => new Brushing(model), [model]);
   const { invalidate, camera, gl, get } = useThree();
   const calm = useMemo(reducedMotion, []);
   const pose = useMemo(() => Object.fromEntries(FIELDS.map((f) => [f, { at: HELLO[f], speed: 0 }])) as Record<keyof Pose, Glider>, []);
@@ -80,6 +86,13 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     model.upper.add(columns.group);
     return () => columns.dispose();
   }, [model, columns]);
+  useEffect(
+    () => () => {
+      fixes.stop();
+      brushing.dispose();
+    },
+    [fixes, brushing],
+  );
 
   // A click lands on a tooth: on one with a note it opens the note, on any other it plays the tooth's piano key.
   useEffect(() => {
@@ -99,7 +112,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
   }, [model]);
 
   // For the measuring scripts. Compiled out of production builds.
-  if (import.meta.env.DEV) Object.assign(window, { stage: get, jaw: model, jawRests: resting, setStage });
+  if (import.meta.env.DEV) Object.assign(window, { stage: get, jaw: model, jawRests: resting, setStage, live, fixes, brushing });
 
   useFrame(({ size, clock }, delta) => {
     const dt = Math.min(delta, 1 / 20);
@@ -117,8 +130,14 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     const notes = notesOf(stage);
     const act = actOf(stage);
     const note = act === "map" ? notes.find((n) => n.n === picked) : undefined;
-    const close = note ? closeUp(model, note) : null;
-    const want: Pose = { ...HELLO, ...POSES[act], ...close?.pose };
+    const fix = act === "fix" ? stage.fix : null;
+    const whole = fix ? SHOWS[fix.code]?.whole : undefined;
+    const brushed = brushedBy(live.brushEnd);
+    const spot = brushing.plan(act === "brush", brushed, dt, s.time, calm);
+    const close = spot ? brushView(spot) : note ? closeUp(model, note.teeth) : fix && !whole ? closeUp(model, fix.teeth) : null;
+    const want: Pose = { ...HELLO, ...POSES[act], ...(whole && WHOLE[whole]), ...close?.pose };
+    if (fix && close) want.s *= 1.25; // no pins to leave room for
+    if (act === "brush" && brushed === 1) Object.assign(want, POSES.smile);
     if (live.talk > 0) {
       want.open += live.talk * (0.2 + 0.2 * Math.sin(s.time * 19));
       live.talk = Math.max(0, live.talk - dt * 1.6);
@@ -149,7 +168,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
       s.away = calm ? 0 : s.away * Math.exp(-dt * 6);
     }
     stageEl()?.toggleAttribute("data-framed", act === "pose" && s.away < 0.12 && age > 1.4);
-    if (act === "blow" || live.gum > 0) moving = true;
+    if (act === "blow" || act === "brush" || live.gum > 0) moving = true;
     if (act === "think") {
       moving = true;
       if (s.time - s.chewed > 0.85) {
@@ -185,7 +204,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     const viewH = 2 * 20 * Math.tan(MathUtils.degToRad(14));
     const unit = viewH / size.height;
     const cx = (room.x + room.w / 2 - size.width / 2) * unit;
-    const cy = (size.height / 2 - room.y - room.h / 2) * unit;
+    const cy = (size.height / 2 - room.y - room.h * (0.5 - p("up"))) * unit;
     const asJaw = Math.min((room.w * 0.92 * unit) / JAW.width, (room.h * 0.96 * unit) / JAW.height);
     const roomForPins = room.h < 220 ? 26 : 0;
     const asMap = Math.min((room.w * unit) / FLAT.width, ((room.h - roomForPins) * unit) / FLAT.height);
@@ -217,7 +236,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     stageEl()?.toggleAttribute("data-charted", act === "chart" && !regroup && chart > 0.9);
     if (close) s.keep = close.keep;
     const keep = { ...s.keep, reach: MathUtils.lerp(140, s.keep.reach, p("near")) };
-    model.update({ time: s.time, dt, age, open: p("open"), hovered: s.tooth, dirt: 0, still, chart, layout, bars: heights, keep });
+    model.update({ time: s.time, dt, age, open: p("open"), hovered: s.tooth, dirt: brushing.dirt, still, chart, layout, bars: heights, keep });
     columns.update(chart, heights);
     jawUniforms.uShade.value = s.shade;
     jawUniforms.uFlat.value = MathUtils.clamp(flat, 0, 1);
@@ -227,7 +246,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     const at = [0, 0, 0];
     if (close) {
       const root = model.get(close.teeth[0])!.tooth.jaw === "upper" ? model.upper : model.lower;
-      const aside = root === model.upper ? 0.06 : -0.06; // leaves space for the pin, which hangs off the biting edge
+      const aside = !note ? 0 : root === model.upper ? 0.06 : -0.06; // leaves space for the pin, which hangs off the biting edge
       const slid = root === model.upper ? p("noUpper") : -p("noLower");
       root.updateMatrixWorld(true);
       w.set(0, 0, 0);
@@ -249,7 +268,13 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
       root.updateMatrixWorld(true);
     }
 
-    // 5. The tooth under the pointer.
+    // 5. Whatever is being done to the teeth.
+    if (brushing.move(act === "brush", spot, dt, s.time, calm)) moving = true;
+    const step = age > 1.2 ? fixes.update(fix, dt, calm) : null;
+    if (!fixes.idle) moving ||= !calm;
+    if (step !== stage.step) setStage({ step });
+
+    // 6. The tooth under the pointer.
     let tooth: number | null = null;
     if (pointer.on && !drag.on && chart < 0.1) {
       ray.caster.setFromCamera(ray.at.set(pointer.x, pointer.y), camera);
@@ -262,7 +287,7 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
       scene.redraw();
     }
 
-    // 6. Pen lines and pins.
+    // 7. Pen lines and pins.
     const strong = act === "map" ? (picked ?? hinted) : null;
     const drawn = act === "map" && age > 1.6 ? notes.filter((n) => strong === null || n.n === strong) : [];
     const key = drawn.map((n) => `${n.n}:${n.teeth}`).join();
@@ -314,6 +339,8 @@ export function Actor({ satin, resting }: { satin: SatinUniforms; resting: { cur
     <>
       <primitive object={model.upper} />
       <primitive object={model.lower} />
+      <primitive object={fixes.scene} />
+      <primitive object={brushing.brush.group} />
       <Bubble model={model} size={() => live.gum} photo={() => live.photo} />
     </>
   );

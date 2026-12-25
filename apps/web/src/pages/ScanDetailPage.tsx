@@ -149,14 +149,20 @@ function PlanPart({ scan }: { scan: Scan }) {
       title={["What could help"]}
       lead={!scan.plan && "AI drafts the steps, the prices are your clinic's own, and a dentist has the last word"}
     >
-      <div className="mt-8">
-        {scan.plan ? (
+      {scan.plan && (
+        <div className="mt-8">
           <CarePlanCard plan={scan.plan} />
-        ) : (
+        </div>
+      )}
+      <div className="mt-8 flex flex-wrap gap-3 print:hidden">
+        {!scan.plan && (
           <Button size="lg" onClick={() => draft.mutate()} disabled={draft.isPending}>
             {draft.isPending ? "Chewing on it" : "Draft my plan"}
           </Button>
         )}
+        <Button asChild size="lg" variant="secondary">
+          <Link to={`/app/solutions?scan=${scan.id}`}>See every option</Link>
+        </Button>
       </div>
     </Part>
   );

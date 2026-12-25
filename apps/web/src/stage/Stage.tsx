@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type Poin
 import { IfItFails } from "@/components/IfItFails";
 import { MouthMap } from "@/jaw/MouthMap";
 import { canDraw3D } from "@/jaw/support";
+import { SHOWS } from "./fixes";
 import { ColumnNames, Pins } from "./Pins";
 import { actOf, letGo, live, notesOf, pick, scene, setStage, useStage } from "./store";
 import "./stage.css";
@@ -106,7 +107,14 @@ export function Stage({ children }: { children?: ReactNode }) {
         ) : null}
       </div>
       <div className="stage-room" ref={room}>
-        {live3D ? <Finder /> : <DrawnMap />}
+        {live3D ? (
+          <>
+            <Finder />
+            <Caption />
+          </>
+        ) : (
+          <DrawnMap />
+        )}
       </div>
       {children}
     </div>
@@ -129,13 +137,32 @@ function Finder() {
   );
 }
 
+/** What's being done to the teeth, step by step. The page has the same words in its list. */
+function Caption() {
+  const fix = useStage((s) => (actOf(s) === "fix" ? s.fix : null));
+  const step = useStage((s) => s.step);
+  const words = fix && step !== null ? SHOWS[fix.code]?.steps[step]?.[1] : undefined;
+  return (
+    <p className="caption" aria-hidden="true">
+      {words && (
+        <span>
+          <strong>{fix!.name}</strong>
+          <span key={words}>{words}</span>
+        </span>
+      )}
+    </p>
+  );
+}
+
 /** The stage for computers without a graphics card. */
 function DrawnMap() {
   const stage = useStage();
   const { picked, hinted } = stage;
+  const act = actOf(stage);
   return (
     <MouthMap
-      marks={actOf(stage) === "map" ? notesOf(stage) : []}
+      marks={act === "map" ? notesOf(stage) : []}
+      circled={act === "fix" ? stage.fix?.teeth : []}
       picked={picked ?? hinted}
       onPick={(n) => pick(picked === n ? null : n)}
       label="Mouth map"

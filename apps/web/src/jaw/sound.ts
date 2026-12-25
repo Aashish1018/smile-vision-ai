@@ -120,6 +120,10 @@ export const play = {
   card() {
     noise({ length: 0.09, gain: 0.16, freq: 700, q: 0.7 });
   },
+  /** One stroke of a toothbrush. */
+  scrub() {
+    noise({ length: 0.12, gain: 0.05, freq: 5200, q: 0.5 });
+  },
   shine() {
     [0, 4, 7, 12].forEach((s, i) => tone(1046.5 * 2 ** (s / 12), { at: i * 0.05, length: 0.45, gain: 0.09 }));
   },

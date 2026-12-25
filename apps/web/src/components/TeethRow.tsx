@@ -6,13 +6,15 @@ import "./teeth.css";
 const HALF: [width: number, height: number][] = [[8.8, 1], [6.9, 0.9], [7.7, 0.97], [7.1, 0.86], [6.9, 0.83], [10.3, 0.8], [9.6, 0.77], [9, 0.74]];
 const ROW = [...[...HALF].reverse(), ...HALF];
 
+/** FDI number of a place in the row, from the left. */
+const fdiAt = (jaw: "upper" | "lower", i: number) => (jaw === "upper" ? (i < 8 ? 18 - i : 13 + i) : i < 8 ? 48 - i : 23 + i);
+
 /**
- * Sixteen squared-off teeth across the page, `--row` high. They're also piano keys. With `done` (0 to 1)
- * they get polished one by one: along the top from the left, then back along the bottom.
+ * Sixteen squared-off teeth across the page, `--row` high. They're also piano keys. `dirt` says how much
+ * plaque a tooth has, 1 to 0, and `now` which one is being brushed.
  */
-export function TeethRow({ jaw, done }: { jaw: "upper" | "lower"; done?: number }) {
+export function TeethRow({ jaw, dirt, now }: { jaw: "upper" | "lower"; dirt?: (fdi: number) => number; now?: number }) {
   const row = useRef<HTMLDivElement>(null);
-  const at = done === undefined ? -1 : done * 32;
   const press = (i: number) => {
     play.piano((jaw === "upper" ? 12 : 0) + i);
     const el = row.current?.children[i];
@@ -22,9 +24,9 @@ export function TeethRow({ jaw, done }: { jaw: "upper" | "lower"; done?: number 
   return (
     <div ref={row} className="teeth" data-jaw={jaw} data-ui aria-hidden="true">
       {ROW.map(([w, h], i) => {
-        const turn = jaw === "upper" ? i : 31 - i;
-        const state = at < 0 ? undefined : turn < Math.floor(at) || at >= 32 ? "clean" : turn === Math.floor(at) ? "now" : "todo";
-        return <span key={i} data-state={state} style={{ "--w": w, "--h": h } as CSSProperties} onPointerDown={() => press(i)} />;
+        const fdi = fdiAt(jaw, i);
+        const style = { "--w": w, "--h": h, "--dirt": dirt?.(fdi) } as CSSProperties;
+        return <span key={i} data-now={fdi === now || undefined} style={style} onPointerDown={() => press(i)} />;
       })}
     </div>
   );

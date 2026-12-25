@@ -34,6 +34,7 @@ function pinsOf(marks: Mark[]) {
 /** The mouth map as a drawing: for thumbnails, printing, and computers without a graphics card. */
 export function MouthMap({
   marks = [],
+  circled = [],
   picked = null,
   onPick,
   pins = true,
@@ -41,6 +42,8 @@ export function MouthMap({
   className,
 }: {
   marks?: Mark[];
+  /** Teeth to draw a line around without a number. */
+  circled?: number[];
   /** Only this note stays strong; the others step back. */
   picked?: number | null;
   onPick?: (n: number) => void;
@@ -50,7 +53,7 @@ export function MouthMap({
 }) {
   const placed = useMemo(() => (pins ? pinsOf(marks) : []), [marks, pins]);
   const strong = (n: number) => picked === null || picked === n;
-  const around = new Set(marks.filter((m) => !m.gums && strong(m.n)).flatMap((m) => m.teeth));
+  const around = new Set([...circled, ...marks.filter((m) => !m.gums && strong(m.n)).flatMap((m) => m.teeth)]);
   const [w, h] = pins ? [MAP.width + 24, MAP.height + 24] : [MAP.width, MAP.height];
 
   return (

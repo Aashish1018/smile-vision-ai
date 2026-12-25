@@ -128,6 +128,10 @@ export interface ToothUniforms {
   uHover: IUniform<number>;
   /** 0..1 plaque. */
   uDirt: IUniform<number>;
+  /** Yellower above 0, whiter below. */
+  uStain: IUniform<number>;
+  /** 0..1 a dark spot in the chewing surface. */
+  uDecay: IUniform<number>;
   /** 1 hides the root, for when the tooth stands on something. */
   uCrown: IUniform<number>;
 }
@@ -137,6 +141,8 @@ export function createToothMaterial(): { material: MeshPhysicalMaterial; uniform
   const uniforms: ToothUniforms = {
     uHover: { value: 0 },
     uDirt: { value: 0 },
+    uStain: { value: 0 },
+    uDecay: { value: 0 },
     uCrown: { value: 0 },
   };
   const material = new MeshPhysicalMaterial({
@@ -171,7 +177,7 @@ export function createToothMaterial(): { material: MeshPhysicalMaterial; uniform
         `#include <common>
         varying float vHeight;
         varying vec3 vLocal;
-        uniform float uFlat, uXray, uShade, uHover, uDirt, uCrown;
+        uniform float uFlat, uXray, uShade, uHover, uDirt, uStain, uDecay, uCrown;
         uniform vec3 uFlatTooth;
         float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float noise3(vec3 x) {
@@ -184,8 +190,13 @@ export function createToothMaterial(): { material: MeshPhysicalMaterial; uniform
         "#include <color_fragment>",
         `#include <color_fragment>
         if (uCrown > 0.5 && vHeight < -0.04) discard;
-        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.97, 0.84, 0.58), max(uShade, 0.0));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), max(-uShade, 0.0));
+        float shade = uShade + uStain;
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.97, 0.84, 0.58), max(shade, 0.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), max(-shade, 0.0));
+        if (uDecay > 0.0) {
+          float away = length(vLocal.xz) + noise3(vLocal * 1.3) * 1.6;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.07, 0.04), uDecay * smoothstep(3.3, 2.0, away) * smoothstep(0.66, 0.8, vHeight));
+        }
         float plaque = 0.0;
         if (uDirt > 0.0) {
           float grime = noise3(vLocal * 0.9) * 0.6 + noise3(vLocal * 2.3) * 0.4;

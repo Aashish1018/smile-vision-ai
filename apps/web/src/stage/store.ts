@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Mark } from "@/jaw/MouthMap";
+import type { Fix } from "./fixes";
 
 /** A numbered note, as the stage shows it: on the map, and beside the tooth when you fly up to it. */
 export interface Note extends Mark {
@@ -25,7 +26,11 @@ export type Act =
   /** Chewing on something. */
   | "think"
   /** Answering a question. */
-  | "talk";
+  | "talk"
+  /** Acting out the treatment in `fix`. */
+  | "fix"
+  /** Getting its teeth brushed. `live.brushEnd` says until when. */
+  | "brush";
 
 /** One column of the chart. */
 export interface Column {
@@ -43,6 +48,9 @@ interface StageState {
   serious: boolean;
   /** What the chart shows: one to eight columns. */
   columns: Column[];
+  /** The treatment being acted out, and which step of it is on. */
+  fix: Fix | null;
+  step: number | null;
   notes: Note[];
   /** The note being looked at up close. */
   picked: number | null;
@@ -54,7 +62,9 @@ interface StageState {
   ready: boolean;
 }
 
-const EMPTY = { act: "hello" as Act, serious: false, columns: [] as Column[], notes: [] as Note[], picked: null, hinted: null, peek: null };
+const EMPTY = {
+  act: "hello" as Act, serious: false, columns: [] as Column[], notes: [] as Note[], picked: null, hinted: null, peek: null, fix: null, step: null,
+};
 export const useStage = create<StageState>(() => ({ ...EMPTY, ready: false }));
 
 export const setStage = (scene: Partial<StageState>) => useStage.setState(scene);
@@ -94,6 +104,8 @@ export const live = {
   gum: 0,
   /** The address of the photo to see inside the bubble. */
   photo: null as string | null,
+  /** When the two minutes of brushing are over, as a timestamp. Null before they start. */
+  brushEnd: null as number | null,
 };
 
 /** How the page talks to the 3D scene, which fills these in when it's there. */

@@ -393,6 +393,7 @@ html.dark:has(.app) {
     width: auto;
     height: var(--stage-h);
     overflow: hidden;
+    background: var(--pink);
     transition: height 0.7s var(--ease-out);
   }
   /* The picture keeps its size while the stage opens and closes over it: resizing it would stutter. */
