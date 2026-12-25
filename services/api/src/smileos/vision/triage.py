@@ -30,12 +30,17 @@ SURE_ENOUGH = 0.7
 _EXTREME = {
     Category.SOFT_TISSUE_LESION: "A sore, patch or lump that stands out ({}) should be examined in person.",
     Category.VISIBLE_DECAY: "What looks like deep decay ({}) should be treated first.",
-    Category.GUM_INFLAMMATION: "Badly swollen or bleeding gums ({}) should be treated first.",
 }
+# Common and no emergency, so it's said at the top and hides nothing.
+_GUMS = "Badly swollen or bleeding gums ({}) should be looked at before anything cosmetic."
+
+
+def _nobody_could_miss(o: Observation) -> bool:
+    return o.severity == Severity.MARKED and o.confidence >= SURE_ENOUGH
 
 
 def is_extreme(o: Observation) -> bool:
-    return o.category in _EXTREME and o.severity == Severity.MARKED and o.confidence >= SURE_ENOUGH
+    return o.category in _EXTREME and _nobody_could_miss(o)
 
 
 def triage(findings: Findings, *, looked: bool = True) -> Triage:
@@ -47,4 +52,5 @@ def triage(findings: Findings, *, looked: bool = True) -> Triage:
     reasons = [_EXTREME[o.category].format(o.location) for o in findings.observations if is_extreme(o)]
     if reasons:
         return Triage(level=TriageLevel.SEE_DENTIST, reasons=reasons)
-    return Triage(level=TriageLevel.ROUTINE, reasons=[])
+    gums = [o for o in findings.observations if o.category == Category.GUM_INFLAMMATION and _nobody_could_miss(o)]
+    return Triage(level=TriageLevel.ROUTINE, reasons=[_GUMS.format(o.location) for o in gums])

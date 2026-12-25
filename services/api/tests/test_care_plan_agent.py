@@ -235,7 +235,6 @@ async def test_the_library_also_says_something_about_the_findings_themselves(ret
     ("finding", "headings"),
     [
         (("visible_decay", "marked", 0.8), ["Check-ups"]),
-        (("gum_inflammation", "marked", 0.8), ["Check-ups"]),
         (("soft_tissue_lesion", "marked", 0.8), ["Check-ups", "Warning signs to get checked"]),
     ],
 )
