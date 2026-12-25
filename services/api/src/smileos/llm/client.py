@@ -117,6 +117,7 @@ class OpenAICompatChatModel:
                             temperature=0,
                             seed=self._seed,
                             response_format=response_format,
+                            reasoning_effort=provider.reasoning_effort or openai.omit,
                         )
                     except _RETRYABLE as exc:
                         last_error = exc
@@ -172,6 +173,7 @@ class OpenAICompatChatModel:
                     messages=convo,
                     temperature=0.2,
                     seed=self._seed,
+                    reasoning_effort=provider.reasoning_effort or openai.omit,
                     stream=True,
                     stream_options={"include_usage": True},
                 )

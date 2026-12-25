@@ -136,7 +136,7 @@ stateDiagram-v2
 - **Privacy by default.** The browser redraws a photo before sending it, so its location never leaves the phone. The
   server re-encodes it again, stores it privately, and serves it only to its owner or their clinic. PII is redacted before any model call. Share links are opt-in, need explicit
   consent, expose only images and scores, and can be revoked.
-- **Production hygiene.** Strict typing (pyright, TS `strict`), 180 backend tests at 93% coverage and 179 for the web
+- **Production hygiene.** Strict typing (pyright, TS `strict`), 191 backend tests at 93% coverage and 179 for the web
   app, Playwright tests of the landing page, the full patient-to-dentist journey, the try-on and the online version, Alembic
   migrations, multi-stage non-root images with baked-in model weights, SBOM and provenance attestations, CodeQL and
   Dependabot.

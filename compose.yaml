@@ -30,7 +30,7 @@ services:
       ALLOW_DEV_LOGIN: "true"
       LLM_PROVIDERS: >-
         [{"name":"ollama","base_url":"${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}",
-          "chat_model":"${CHAT_MODEL:-gemma3:4b}","vision_model":"${VISION_MODEL:-gemma3:4b}"}]
+          "chat_model":"${CHAT_MODEL:-gemma3:4b}","vision_model":"${VISION_MODEL:-gemma3:4b}","reasoning_effort":"none"}]
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: [objects:/app/var]

@@ -21,6 +21,8 @@ class LLMProvider(BaseSettings):
     api_key: SecretStr = SecretStr("ollama")
     chat_model: str
     vision_model: str
+    # How long a model that can think does so before it answers. Unset, it decides that itself.
+    reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = None
 
 
 class Settings(BaseSettings):

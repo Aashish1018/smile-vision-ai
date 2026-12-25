@@ -92,6 +92,14 @@ async def test_vision_requests_use_vision_model_and_inline_image():
     assert body["messages"][1]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
 
 
+async def test_only_a_provider_that_was_told_so_hears_how_long_to_think():
+    settings = _settings()
+    settings.llm_providers[0].reasoning_effort = "none"
+    hosts = FakeHosts(local=httpx2.Response(500), hosted=_completion('{"answer": "ok", "confidence": 0.9}'))
+    await hosts.model(settings, MemoryUsageRecorder()).structured(operation="t", system="s", user="u", schema=Answer)
+    assert [body.get("reasoning_effort", "unset") for _, body in hosts.requests] == ["none", "unset"]
+
+
 async def test_raises_when_all_providers_fail():
     hosts = FakeHosts(local=httpx2.Response(503), hosted=httpx2.Response(503))
     with pytest.raises(ModelUnavailable):

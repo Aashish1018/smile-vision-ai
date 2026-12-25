@@ -7,6 +7,7 @@ instead of invented findings.
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 
 from pydantic import BaseModel, Field, computed_field
@@ -16,6 +17,17 @@ from smileos.vision.teeth import teeth_at
 
 EVIDENCE_MAX = 240
 SUMMARY_MAX = 600
+
+# Small models fill in what they don't see: a "soft_tissue_lesion" at "None observed", because of "No visible sores,
+# patches, or lumps". It only counts as nothing if the place is no place and the evidence says no more than "no".
+_NO_PLACE = re.compile(
+    r"\W*(?:none|nothing|n/?a|not applicable)(?: (?:seen|visible|observed|noted|found|present))?\W*", re.IGNORECASE
+)
+_NOTHING = re.compile(r"\W*(?:none|nothing|n/?a|no)\b", re.IGNORECASE)
+_BUT = re.compile(
+    r"\b(?:but|however|though|although|except|apart|other than|clear|may|might|could|possibl[ey]|likely)\b",
+    re.IGNORECASE,
+)
 
 
 class Category(StrEnum):
@@ -57,6 +69,10 @@ class Observation(BaseModel):
         """Worked out by rule from the words, so it isn't part of what the model is asked for."""
         return teeth_at(self.location)
 
+    def says_nothing_was_seen(self) -> bool:
+        nothing = _NO_PLACE.fullmatch(self.location) and _NOTHING.match(self.evidence)
+        return bool(nothing) and not _BUT.search(self.evidence)
+
 
 class Findings(BaseModel):
     image_quality: ImageQuality
@@ -64,6 +80,10 @@ class Findings(BaseModel):
     teeth_visible: bool
     observations: list[Observation] = Field(default_factory=list, max_length=12)
     summary: str = Field(max_length=SUMMARY_MAX, description="Two or three neutral, plain-language sentences.")
+
+    def seen(self) -> Findings:
+        """A copy without the observations that only say that nothing was seen. When in doubt, one stays."""
+        return self.model_copy(update={"observations": [o for o in self.observations if not o.says_nothing_was_seen()]})
 
     def in_screening_language(self) -> Findings:
         """A copy whose model-written text never states a diagnosis. Run it before anything reads the findings."""

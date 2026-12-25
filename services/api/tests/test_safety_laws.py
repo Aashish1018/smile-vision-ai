@@ -118,6 +118,26 @@ async def test_plan_rationales_are_reworded(retriever, catalog, findings_factory
     PlanDraft.model_validate(state["draft"])
 
 
+# --- Escalation is a rule -----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("location", "evidence"),
+    [
+        ("Tongue", "No clear edge."),  # a place
+        ("N/A", "A white patch."),  # something was seen
+        ("None observed", "No sores, but a small white patch on the gum."),
+        ("None observed", "No visible lumps. There may be a red spot on the cheek."),
+        ("Not specified", "No clear border on a red lump."),
+        ("None of the teeth, the left cheek", "No other sores."),
+    ],
+)
+def test_a_possible_lesion_is_only_dropped_when_it_says_twice_that_it_is_nothing(findings_factory, location, evidence):
+    findings = findings_factory(("soft_tissue_lesion", "mild", 0.3))
+    findings.observations[0].location, findings.observations[0].evidence = location, evidence
+    assert triage(findings.seen()).level == TriageLevel.SEE_DENTIST
+
+
 # --- Escalated means no prices, previews or scores ----------------------------------------------
 
 

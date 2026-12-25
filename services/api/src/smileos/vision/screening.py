@@ -51,7 +51,7 @@ async def screen_photo(
         schema=Findings,
         images=[photo],
     )
-    findings = raw_findings.in_screening_language()
+    findings = raw_findings.seen().in_screening_language()
 
     await on_stage("scoring")
     tri = triage(findings)
