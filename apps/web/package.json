@@ -15,6 +15,7 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:online": "playwright test -c playwright.online.config.ts",
     "bake:gums": "node scripts/bake-gums.ts",
     "stills": "node scripts/stills.ts",
     "gen:api": "openapi-typescript openapi.json -o src/lib/api-types.ts"

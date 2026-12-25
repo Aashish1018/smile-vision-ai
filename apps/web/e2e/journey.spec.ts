@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
-const FIXTURE = fileURLToPath(new URL("./fixtures/smile.jpg", import.meta.url));
+/** Nobody's mouth: made on a computer (scripts/people). */
+const SMILE = fileURLToPath(new URL("../src/example/photos/coffee.webp", import.meta.url));
 const CLINIC = "Andheri demo clinic";
 
 test("landing page → screening → AI plan → dentist approval, with no account anywhere", async ({ page, browser }) => {
@@ -9,7 +10,7 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   await page.getByRole("banner").getByRole("link", { name: "Try a screening" }).click();
   await expect(page).toHaveURL(/\/app\/scan$/);
 
-  await page.getByTestId("file-input").setInputFiles(FIXTURE);
+  await page.getByTestId("file-input").setInputFiles(SMILE);
   await page.getByRole("radio", { name: CLINIC }).check({ force: true });
   await page.getByRole("button", { name: "Screen my photo" }).click();
 
