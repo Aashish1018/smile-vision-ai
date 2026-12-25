@@ -1,6 +1,7 @@
-"""Preview whitening on synthetic images with known geometry."""
+"""Preview whitening on synthetic images with known geometry, and on photos of people who don't exist."""
 
 import io
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -42,6 +43,55 @@ def test_mask_finds_teeth_and_ignores_far_highlights():
     assert mask[320, 300]  # middle of the teeth
     assert not mask[40, 50]  # bright highlight outside the mouth
     assert not mask[100, 300]  # skin
+
+
+#: Three made-up people from apps/web/scripts/people, close up and with their whole face. In `-teeth.png`, a pixel's
+#: value is the number of the tooth that it shows, so the right answer is known.
+MOUTHS = Path(__file__).with_name("mouths")
+LIGHT = {
+    "good": (1, 1, 1),
+    "dim": (0.35, 0.35, 0.35),
+    "a warm bulb": (1.12, 0.95, 0.68),
+    "a cool sky": (0.86, 0.97, 1.18),
+}
+
+
+@pytest.mark.parametrize("light", LIGHT)
+@pytest.mark.parametrize("photo", sorted(f.stem for f in MOUTHS.glob("*.webp")))
+def test_mask_covers_real_looking_teeth_on_any_skin_in_any_light(photo, light):
+    rgb = np.asarray(Image.open(MOUTHS / f"{photo}.webp").convert("RGB")) / 255
+    rgb = np.clip(rgb**2.2 * LIGHT[light], 0, 1) ** (1 / 2.2) * 255
+    teeth = np.asarray(Image.open(MOUTHS / f"{photo}-teeth.png")) > 0
+    lit = teeth & (rgb_to_lab(rgb)[..., 0] > 25)  # nobody can tell what's in full shadow
+
+    mask = tooth_mask(rgb)
+    assert (mask & lit).sum() / lit.sum() > 0.75  # most of every tooth
+    assert (mask & ~teeth).sum() / mask.sum() < 0.05  # not the lips, and never an eye
+
+
+@pytest.mark.parametrize("light", LIGHT)
+@pytest.mark.parametrize("name", ["coffee", "gap", "urgent"])
+def test_a_shut_mouth_has_no_teeth_to_whiten(name, light):
+    face = np.asarray(Image.open(MOUTHS / f"{name}-face.webp").convert("RGB"))
+    rows, columns = np.nonzero(np.asarray(Image.open(MOUTHS / f"{name}-face-teeth.png")))
+    top, bottom = rows.min(), rows.max()
+    # Take out the rows with teeth, so that the lips meet in a dark line.
+    shut = np.concatenate([face[: top + 2], face[bottom - 1 :]]) / 255
+    shut[top + 1 : top + 4, columns.min() - 12 : columns.max() + 12] *= 0.6
+    assert not tooth_mask(np.clip(shut**2.2 * LIGHT[light], 0, 1) ** (1 / 2.2) * 255).any()
+
+
+def test_whitening_keeps_the_shade_in_the_shade():
+    photo = (MOUTHS / "gap-smile.webp").read_bytes()
+    before, after = (
+        rgb_to_lab(np.asarray(Image.open(io.BytesIO(image)).convert("RGB"), dtype=np.float64))
+        for image in (photo, whiten(photo).image)
+    )
+    teeth = np.asarray(Image.open(MOUTHS / "gap-smile-teeth.png")) > 0
+    lifted = after[..., 0] - before[..., 0]
+    bright, dark = teeth & (before[..., 0] > 70), teeth & (before[..., 0] < 20)
+    assert lifted[bright].mean() > 4
+    assert lifted[dark].mean() < 2
 
 
 def test_whitening_reduces_yellow_only_inside_mask():

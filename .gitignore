@@ -45,3 +45,6 @@ eval-report.json
 # Playwright
 apps/web/test-results/
 apps/web/playwright-report/
+
+# What the photo studio downloads and renders (see apps/web/scripts/people/README.md)
+apps/web/scripts/people/.work/

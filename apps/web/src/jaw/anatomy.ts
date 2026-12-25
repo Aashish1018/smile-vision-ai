@@ -287,9 +287,19 @@ const PROFILES: Record<Kind, Profile> = {
   },
 };
 
+/** What changes when a tooth has to look natural instead of friendly. */
+const NATURAL: Partial<Record<Kind, Partial<Profile>>> = {
+  incisor: {
+    a: [[0, 0.76], [0.18, 0.82], [0.45, 0.93], [0.72, 1], [0.9, 0.995], [1, 0.975]],
+    square: [[0, 2], [0.4, 2.4], [1, 3.4]],
+    cap: 0.8,
+    dome: 7,
+  },
+  canine: { a: [[0, 0.77], [0.3, 0.9], [0.58, 1], [0.78, 0.99], [0.92, 0.94], [1, 0.88]], cap: 2.2, dome: 1.7 },
+};
+
 /** Cross-section of a tooth at height y above its neck (negative: root), in mm. */
-export function section(tooth: ToothSpec, y: number): { a: number; b: number; shift: number; n: number } {
-  const p = PROFILES[tooth.kind];
+export function section(tooth: ToothSpec, y: number, p = PROFILES[tooth.kind]): { a: number; b: number; shift: number; n: number } {
   const halfW = tooth.width / 2;
   const halfD = tooth.depth / 2;
   if (y >= 0) {
@@ -392,9 +402,14 @@ export function gumEdge(tooth: Pick<ToothSpec, "kind" | "width">, x: number): nu
   return 0.6 + (tooth.kind === "incisor" || tooth.kind === "canine" ? 3.3 : 2.2) * across ** 1.9;
 }
 
-/** One tooth as a mesh in its own frame: neck at the origin, crown up, lips towards +z. */
-export function buildTooth(tooth: PlacedTooth, segments = 36): MeshData {
-  const p = PROFILES[tooth.kind];
+/**
+ * One tooth as a mesh in its own frame: neck at the origin, crown up, lips towards +z. The site's own jaw has friendly,
+ * rounded front teeth. `natural` gives them a straight edge, corners and the two faint grooves of a real tooth, for when
+ * they have to pass in a photo.
+ */
+export function buildTooth(tooth: PlacedTooth, segments = 36, natural = false): MeshData {
+  const real = natural && tooth.kind === "incisor";
+  const p = natural ? { ...PROFILES[tooth.kind], ...NATURAL[tooth.kind] } : PROFILES[tooth.kind];
   const loft = new Loft(tooth.crown);
   const rings: [number, number, number][][] = [];
 
@@ -406,16 +421,20 @@ export function buildTooth(tooth: PlacedTooth, segments = 36): MeshData {
     const k = Math.min(1, Math.max(0, (y / wall - 0.5) / 0.5));
     const away = x * tooth.distal;
     const chip = tooth.chipped ? 1.5 * Math.exp(-(((away - 0.6) / 0.24) ** 2)) : 0;
-    return -(k * k * (3 - 2 * k)) * ((away > 0 ? 1.15 * away ** 3 : 0.5 * away ** 4) + chip);
+    const rounded = real ? (away > 0 ? 1.0 * away ** 5 : 0.35 * away ** 8) : away > 0 ? 1.15 * away ** 3 : 0.5 * away ** 4;
+    return -(k * k * (3 - 2 * k)) * (rounded + chip);
   };
+  /** Three soft lobes on the front of the crown, strongest near the edge. */
+  const lobes = (x: number, y: number, z: number) =>
+    real && z > 0 && y > 0 ? 0.011 * tooth.width * (Math.cos(x * 3 * Math.PI) - 1) * z * Math.min(1, y / wall) ** 1.5 * (1 - x ** 8) : 0;
   const ringAt = (y: number, scale = 1, lift?: (x: number, z: number) => number) => {
-    const { a, b, shift, n } = section(tooth, y);
+    const { a, b, shift, n } = section(tooth, y, p);
     const ring: [number, number, number][] = [];
     for (let j = 0; j < segments; j++) {
       const th = (j / segments) * Math.PI * 2;
       const cx = signedPow(Math.cos(th), 2 / n) * scale;
       const cz = signedPow(-Math.sin(th), 2 / n) * scale;
-      ring.push([cx * a, y + corner(cx, y) + (lift ? lift(cx, cz) : 0), cz * b + shift]);
+      ring.push([cx * a, y + corner(cx, y) + (lift ? lift(cx, cz) : 0), cz * b + shift + lobes(cx, y, cz)]);
     }
     return ring;
   };
@@ -439,10 +458,10 @@ export function buildTooth(tooth: PlacedTooth, segments = 36): MeshData {
     for (let i = rim - 5; i < Math.min(rim + 5, rings.length - 1); i++)
       rings[i] = rings[i].map((v, j) => v.map((c, d) => c / 2 + (rings[i - 1][j][d] + rings[i + 1][j][d]) / 4) as typeof v);
 
-  const { a: rimA, b: rimB, shift } = section(tooth, wall);
+  const { a: rimA, b: rimB, shift } = section(tooth, wall, p);
   const shade = (x: number, y: number, z: number) => {
     if (y <= 0) return 0;
-    const { a } = section(tooth, y);
+    const { a } = section(tooth, y, p);
     const beside = Math.min(1, Math.max(0, (Math.abs(x) / a - 0.7) / 0.3)) ** 1.5;
     if (!p.cusps.length || y <= wall) return beside * 0.75;
     // Grooves are dark only inside the ring of cusps, never on the outer face.
