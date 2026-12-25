@@ -854,7 +854,7 @@
      "clinic"
     ],
     "summary": "Metrics",
-    "description": "LLM latency, reliability, token use and repair rate, plus clinical funnel numbers.",
+    "description": "What dentists made of the AI's drafts, how fast and reliable it is, and the last quality checks.",
     "operationId": "metrics_api_clinic_metrics_get",
     "parameters": [
      {
@@ -1213,6 +1213,60 @@
     ],
     "title": "ChatTurn"
    },
+   "CheckOut": {
+    "properties": {
+     "metric": {
+      "type": "string",
+      "title": "Metric",
+      "examples": [
+       "safety.escalation_recall"
+      ]
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "floor": {
+      "type": "number",
+      "title": "Floor",
+      "description": "A release needs at least this much."
+     }
+    },
+    "type": "object",
+    "required": [
+     "metric",
+     "value",
+     "floor"
+    ],
+    "title": "CheckOut"
+   },
+   "ChecksOut": {
+    "properties": {
+     "ran_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Ran On"
+     },
+     "cases": {
+      "type": "integer",
+      "title": "Cases"
+     },
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/CheckOut"
+      },
+      "type": "array",
+      "title": "Results"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ran_on",
+     "cases",
+     "results"
+    ],
+    "title": "ChecksOut"
+   },
    "ClinicOut": {
     "properties": {
      "slug": {
@@ -1480,6 +1534,36 @@
     ],
     "title": "ImageQuality"
    },
+   "LLMCallOut": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "ms": {
+      "type": "integer",
+      "title": "Ms"
+     },
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "repairs": {
+      "type": "integer",
+      "title": "Repairs",
+      "description": "How often it had to answer again because the first answer had the wrong shape."
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "ms",
+     "ok",
+     "repairs"
+    ],
+    "title": "LLMCallOut"
+   },
    "LLMOperationStats": {
     "properties": {
      "operation": {
@@ -1500,7 +1584,8 @@
      },
      "p50_ms": {
       "type": "integer",
-      "title": "P50 Ms"
+      "title": "P50 Ms",
+      "description": "Half of the answers took less. Failed calls don't count."
      },
      "p95_ms": {
       "type": "integer",
@@ -1517,6 +1602,14 @@
      "avg_repairs": {
       "type": "number",
       "title": "Avg Repairs"
+     },
+     "last": {
+      "items": {
+       "$ref": "#/components/schemas/LLMCallOut"
+      },
+      "type": "array",
+      "title": "Last",
+      "description": "The latest calls, oldest first."
      }
     },
     "type": "object",
@@ -1529,7 +1622,8 @@
      "p95_ms",
      "prompt_tokens",
      "completion_tokens",
-     "avg_repairs"
+     "avg_repairs",
+     "last"
     ],
     "title": "LLMOperationStats"
    },
@@ -1594,9 +1688,25 @@
       "type": "object",
       "title": "Plans"
      },
+     "plans_edited": {
+      "type": "integer",
+      "title": "Plans Edited",
+      "description": "Approved plans that a dentist changed first."
+     },
      "preview_rate": {
       "type": "number",
       "title": "Preview Rate"
+     },
+     "checks": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChecksOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The last published run of the evals that gate a release."
      }
     },
     "type": "object",
@@ -1605,7 +1715,9 @@
      "llm",
      "triage",
      "plans",
-     "preview_rate"
+     "plans_edited",
+     "preview_rate",
+     "checks"
     ],
     "title": "MetricsOut"
    },

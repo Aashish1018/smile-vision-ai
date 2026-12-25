@@ -44,6 +44,7 @@ uv run ruff check . && uv run ruff format --check . && uv run pyright
 uv run pytest                                             # unit tests (no DB needed)
 TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_test uv run pytest   # + API tests
 uv run python -m evals.run                                # retrieval + safety evals (gates CI)
+uv run python -m evals.run --publish                      # ...and save the results that the metrics page shows
 uv run python -m evals.run --suite answers                # LLM-judged answers (needs Ollama)
 
 cd apps/web

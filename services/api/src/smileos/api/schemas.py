@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, EmailStr, Field
@@ -187,16 +187,36 @@ class SearchHit(BaseModel):
     sparse_rank: int | None
 
 
+class LLMCallOut(BaseModel):
+    at: datetime
+    ms: int
+    ok: bool
+    repairs: int = Field(description="How often it had to answer again because the first answer had the wrong shape.")
+
+
 class LLMOperationStats(BaseModel):
     operation: str
     model: str
     calls: int
     success_rate: float
-    p50_ms: int
+    p50_ms: int = Field(description="Half of the answers took less. Failed calls don't count.")
     p95_ms: int
     prompt_tokens: int
     completion_tokens: int
     avg_repairs: float
+    last: list[LLMCallOut] = Field(description="The latest calls, oldest first.")
+
+
+class CheckOut(BaseModel):
+    metric: str = Field(examples=["safety.escalation_recall"])
+    value: float
+    floor: float = Field(description="A release needs at least this much.")
+
+
+class ChecksOut(BaseModel):
+    ran_on: date
+    cases: int
+    results: list[CheckOut]
 
 
 class MetricsOut(BaseModel):
@@ -204,4 +224,6 @@ class MetricsOut(BaseModel):
     llm: list[LLMOperationStats]
     triage: dict[str, int]
     plans: dict[str, int]
+    plans_edited: int = Field(description="Approved plans that a dentist changed first.")
     preview_rate: float
+    checks: ChecksOut | None = Field(description="The last published run of the evals that gate a release.")

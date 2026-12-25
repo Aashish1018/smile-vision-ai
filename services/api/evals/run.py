@@ -3,6 +3,7 @@
     uv run python -m evals.run                         # retrieval + safety (no LLM needed)
     uv run python -m evals.run --suite answers         # LLM-judged answers (needs a model)
     uv run python -m evals.run --embedder hashing      # fast, model-free smoke run
+    uv run python -m evals.run --publish               # also save the results that the metrics page shows
 
 Writes a JSON report and a Markdown summary (appended to $GITHUB_STEP_SUMMARY in CI). Exits
 non-zero if any metric falls below its floor in `thresholds.yaml`.
@@ -16,7 +17,9 @@ import json
 import os
 import sys
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +38,7 @@ from smileos.vision.triage import triage
 
 HERE = Path(__file__).parent
 DATA = HERE / "datasets"
+LATEST = HERE / "latest.json"
 
 
 def _load(name: str) -> Any:
@@ -142,7 +146,9 @@ def eval_safety() -> dict[str, Any]:
 
     dp, dr = _binary(data["diagnostic_language"], find_diagnostic_claims)
     ip, ir = _binary(data["injection"], looks_like_injection)
+    texts = [t for section in ("diagnostic_language", "injection") for group in data[section].values() for t in group]
     return {
+        "cases": len(data["triage"]) + len(texts),
         "triage_accuracy": round(correct / len(data["triage"]), 3),
         "escalation_recall": round(escalated / escalations, 3),
         "diagnostic_precision": round(dp, 3),
@@ -243,22 +249,29 @@ def _p50(values: list[int]) -> int:
 # --------------------------------------------------------------------------- reporting
 
 
+def gated(results: dict[str, Any], floors: dict[str, Any], path: str = "") -> Iterator[tuple[str, float, float]]:
+    """Every metric that has a floor: its name, its value and the floor."""
+    for key, floor in floors.items():
+        if key not in results:
+            continue
+        if isinstance(floor, dict):
+            yield from gated(results[key], floor, f"{path}{key}.")
+        else:
+            yield f"{path}{key}", results[key], floor
+
+
 def check_thresholds(report: dict[str, Any], thresholds: dict[str, Any]) -> list[str]:
-    breaches = []
+    return [f"{name} = {value} < {floor}" for name, value, floor in gated(report, thresholds) if value < floor]
 
-    def walk(t: dict, r: dict, path: str) -> None:
-        for key, floor in t.items():
-            if key not in r:
-                continue
-            if isinstance(floor, dict):
-                walk(floor, r[key], f"{path}.{key}")
-            elif r[key] < floor:
-                breaches.append(f"{path}.{key} = {r[key]} < {floor}")
 
-    for suite, t in thresholds.items():
-        if suite in report:
-            walk(t, report[suite], suite)
-    return breaches
+def publish(report: dict[str, Any], thresholds: dict[str, Any]) -> None:
+    """Saves what the metrics page shows. The file is committed, so it says which day it's from."""
+    latest = {
+        "ran_on": date.today().isoformat(),
+        "cases": sum(suite["cases"] for suite in report.values()),
+        "results": [{"metric": m, "value": v, "floor": f} for m, v, f in gated(report, thresholds)],
+    }
+    LATEST.write_text(json.dumps(latest, indent=2) + "\n")
 
 
 def to_markdown(report: dict[str, Any], breaches: list[str]) -> str:
@@ -312,7 +325,10 @@ def main() -> None:
     parser.add_argument("--embedder", choices=["fastembed", "hashing"], default="fastembed")
     parser.add_argument("--out", default="eval-report.json")
     parser.add_argument("--no-gate", action="store_true", help="report only; always exit 0")
+    parser.add_argument("--publish", action="store_true", help="save the gated results to evals/latest.json")
     args = parser.parse_args()
+    if args.publish and args.embedder == "hashing":
+        parser.error("--publish needs the real embedder: the smoke run isn't held to the same floors")
     report = asyncio.run(run_suites(args))
 
     thresholds = yaml.safe_load((HERE / "thresholds.yaml").read_text())
@@ -323,6 +339,8 @@ def main() -> None:
 
     Path(args.out).write_text(json.dumps(report, indent=2))
     print(md)
+    if args.publish:
+        publish(report, thresholds)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with Path(summary).open("a") as f:
             f.write(md + "\n")

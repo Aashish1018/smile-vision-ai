@@ -279,7 +279,7 @@ export interface paths {
         };
         /**
          * Metrics
-         * @description LLM latency, reliability, token use and repair rate, plus clinical funnel numbers.
+         * @description What dentists made of the AI's drafts, how fast and reliable it is, and the last quality checks.
          */
         get: operations["metrics_api_clinic_metrics_get"];
         put?: never;
@@ -404,6 +404,33 @@ export interface components {
             /** Content */
             content: string;
         };
+        /** CheckOut */
+        CheckOut: {
+            /**
+             * Metric
+             * @example safety.escalation_recall
+             */
+            metric: string;
+            /** Value */
+            value: number;
+            /**
+             * Floor
+             * @description A release needs at least this much.
+             */
+            floor: number;
+        };
+        /** ChecksOut */
+        ChecksOut: {
+            /**
+             * Ran On
+             * Format: date
+             */
+            ran_on: string;
+            /** Cases */
+            cases: number;
+            /** Results */
+            results: components["schemas"]["CheckOut"][];
+        };
         /** ClinicOut */
         ClinicOut: {
             /** Slug */
@@ -520,6 +547,23 @@ export interface components {
          * @enum {string}
          */
         ImageQuality: "good" | "acceptable" | "poor";
+        /** LLMCallOut */
+        LLMCallOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Ms */
+            ms: number;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Repairs
+             * @description How often it had to answer again because the first answer had the wrong shape.
+             */
+            repairs: number;
+        };
         /** LLMOperationStats */
         LLMOperationStats: {
             /** Operation */
@@ -530,7 +574,10 @@ export interface components {
             calls: number;
             /** Success Rate */
             success_rate: number;
-            /** P50 Ms */
+            /**
+             * P50 Ms
+             * @description Half of the answers took less. Failed calls don't count.
+             */
             p50_ms: number;
             /** P95 Ms */
             p95_ms: number;
@@ -540,6 +587,11 @@ export interface components {
             completion_tokens: number;
             /** Avg Repairs */
             avg_repairs: number;
+            /**
+             * Last
+             * @description The latest calls, oldest first.
+             */
+            last: components["schemas"]["LLMCallOut"][];
         };
         /** MeOut */
         MeOut: {
@@ -567,8 +619,15 @@ export interface components {
             plans: {
                 [key: string]: number;
             };
+            /**
+             * Plans Edited
+             * @description Approved plans that a dentist changed first.
+             */
+            plans_edited: number;
             /** Preview Rate */
             preview_rate: number;
+            /** @description The last published run of the evals that gate a release. */
+            checks: components["schemas"]["ChecksOut"] | null;
         };
         /** Observation */
         Observation: {

@@ -10,17 +10,19 @@ import asyncio
 import io
 import json
 import os
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
 from alembic.config import Config
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from alembic import command
 from smileos.agents.care_plan import PlanDraft
 from smileos.container import Container
 from smileos.core.config import SERVICE_ROOT, Settings, get_settings
+from smileos.db.models import LLMCallRecord
 from smileos.main import create_app
 from smileos.rag.models import HashingEmbedder
 from tests.conftest import FakeChatModel, make_findings
@@ -160,12 +162,36 @@ async def test_full_patient_and_dentist_journey(client):
     # Metrics are dentist-only.
     assert (await client.get("/api/clinic/metrics", headers=patient)).status_code == 403
     m = (await client.get("/api/clinic/metrics", headers=dentist)).json()
-    assert m["plans"] == {"approved": 1} and m["triage"] == {"routine": 1}
+    assert m["plans"] == {"approved": 1} and m["triage"] == {"routine": 1} and m["plans_edited"] == 0
+    assert {c["metric"] for c in m["checks"]["results"]} >= {"safety.escalation_recall", "retrieval.hybrid.recall@5"}
 
     # Deleting removes the scan for everyone.
     assert (await client.delete(f"/api/scans/{sid}", headers=other)).status_code == 404
     assert (await client.delete(f"/api/scans/{sid}", headers=patient)).status_code == 204
     assert (await client.get(f"/api/scans/{sid}", headers=patient)).status_code == 404
+
+
+async def test_metrics_show_the_last_calls_of_every_kind(client):
+    dentist = await _login(client, "doc@example.com", "dentist", "demo-andheri")
+    now = datetime.now(UTC)
+
+    def call(ago: timedelta, ms: int, **more) -> LLMCallRecord:
+        fields = {"operation": "answer", "provider": "p", "model": "m", "ok": True, "repairs": 0, "prompt_tokens": 10}
+        return LLMCallRecord(created_at=now - ago, latency_ms=ms, **{**fields, **more})
+
+    engine = create_async_engine(DB_URL)
+    async with AsyncSession(engine) as session, session.begin():
+        session.add_all(call(timedelta(minutes=60 - i), 100 * (i + 1), ok=i != 3) for i in range(60))
+        session.add(call(timedelta(days=40), 9999))  # too long ago
+        session.add(call(timedelta(), 50, model="other", repairs=1))
+    await engine.dispose()
+
+    kinds = (await client.get("/api/clinic/metrics", headers=dentist)).json()["llm"]
+    m, other = sorted(kinds, key=lambda k: k["model"])
+    assert (m["calls"], m["prompt_tokens"], m["success_rate"]) == (60, 600, 0.983)
+    assert m["p50_ms"] == 3100  # the failed call isn't a time anyone waited for an answer
+    assert [c["ms"] for c in m["last"]] == [100 * n for n in range(13, 61)]
+    assert len(other["last"]) == 1 and other["last"][0]["repairs"] == 1
 
 
 async def test_auth_is_required(client):

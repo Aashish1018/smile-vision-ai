@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://smileos:smileos@localhost:5432/smileos"
     data_dir: Path = SERVICE_ROOT / "var"
     knowledge_dir: Path = SERVICE_ROOT / "knowledge"
+    eval_results: Path = SERVICE_ROOT / "evals" / "latest.json"
 
     # --- Auth -------------------------------------------------------------
     # Supabase signs access tokens with asymmetric keys published at JWKS_URL.
