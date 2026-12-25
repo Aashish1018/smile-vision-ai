@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Printer, ScanSearch, Trash2 } from "lucide-react";
@@ -17,6 +17,7 @@ import { ScoreCard } from "@/components/scan/ScoreCard";
 import { ShareControl } from "@/components/scan/ShareControl";
 import { Standing } from "@/components/scan/Standing";
 import { Verdict } from "@/components/scan/Verdict";
+import { WhatIf } from "@/components/scan/WhatIf";
 import { Part } from "@/components/shell/Part";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +27,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useApiImage } from "@/hooks/useApiImage";
 import { MouthMap } from "@/jaw/MouthMap";
 import { api, ApiError, EXAMPLE, fetchPhoto, type Scan } from "@/lib/api";
-import { formatDate, SCORE_PARTS } from "@/lib/labels";
+import { formatDate } from "@/lib/labels";
+import { scoreWith, toColumns } from "@/lib/score";
 import { clearStage, setStage, usePrint } from "@/stage/store";
 import { useAct } from "@/stage/useAct";
 
@@ -64,15 +66,15 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
   const after = useApiImage(scan.preview_available ? `/api/scans/${scan.id}/image/preview` : null);
   usePrint(before.url);
   const top = useAct<HTMLDivElement>(notes.length ? "map" : "hello");
+  /** The treatments that you ticked, to see what they'd do to the score. */
+  const [picked, setPicked] = useState<string[]>([]);
+  const helps = scan.scores !== null && scan.deductions.some((d) => Object.keys(d.after).length > 0);
 
   useEffect(() => {
-    setStage({
-      notes,
-      serious,
-      columns: scan.scores ? SCORE_PARTS.map(({ key, name }) => ({ name, value: scan.scores![key] })) : [],
-    });
+    setStage({ notes, serious });
     return clearStage;
-  }, [notes, serious, scan.scores]);
+  }, [notes, serious]);
+  useEffect(() => setStage({ columns: scan.scores ? toColumns(scoreWith(scan.deductions, picked)) : [] }), [scan, picked]);
 
   return (
     <>
@@ -123,6 +125,27 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
         </Part>
       )}
 
+      {scan.scores && (
+        <Part
+          id="score"
+          act="chart"
+          title={[`${scan.scores.overall} out of 10`]}
+          lead="10 means that nobody would notice a thing. Each part loses the points of its worst note, and the whole loses them all. It's about looks, not a clinical measurement"
+        >
+          <ScoreCard scan={scan} notes={notes} />
+        </Part>
+      )}
+      {helps && (
+        <Part
+          id="whatif"
+          act="chart"
+          title={["What would lift it"]}
+          lead="Tick what you'd have done, and watch the score and the price add up. An example, not a prediction of your result"
+        >
+          <WhatIf scan={scan} picked={picked} onPick={setPicked} />
+        </Part>
+      )}
+
       <Part
         id="photo"
         act={scan.preview_available ? "smile" : "hello"}
@@ -139,17 +162,6 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
           <BeforeAfter before={before} after={after} />
         </div>
       </Part>
-
-      {scan.scores && (
-        <Part
-          id="score"
-          act="chart"
-          title={[`${scan.scores.overall} out of 100`]}
-          lead="Every area starts at 100 and notes take points off. A cosmetic summary, not a clinical measurement"
-        >
-          <ScoreCard scan={scan} notes={notes} />
-        </Part>
-      )}
 
       {!retake && !unseen && <PlanPart scan={scan} />}
 
@@ -208,6 +220,8 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
 function PlanPart({ scan }: { scan: Scan }) {
   const qc = useQueryClient();
   const serious = scan.triage.level === "see_dentist";
+  const now = scoreWith(scan.deductions).overall;
+  const after = scoreWith(scan.deductions, scan.plan?.draft?.steps.map((s) => s.code)).overall;
   const draft = useMutation({
     mutationFn: () => api.createPlan(scan.id),
     onSuccess: (plan) => qc.setQueryData<Scan>(["scan", scan.id], (s) => s && { ...s, plan }),
@@ -221,10 +235,11 @@ function PlanPart({ scan }: { scan: Scan }) {
       lead={
         serious
           ? "Treatments and prices wait until a dentist has looked"
-          : !scan.plan &&
-            (EXAMPLE
+          : scan.plan
+            ? after > now && `All of it could take your score from ${now} to ${after} out of 10. An example, not a prediction of your result`
+            : EXAMPLE
               ? "We wrote the steps where an AI would, and the prices are the clinic's own. The last word is yours if you switch to the dentist's side"
-              : "AI drafts the steps, the prices are your clinic's own, and a dentist has the last word")
+              : "AI drafts the steps, the prices are your clinic's own, and a dentist has the last word"
       }
     >
       {scan.plan && (

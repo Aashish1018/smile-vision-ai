@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const SHARED = {
   clinic_name: "Clinic A",
   created_at: "2026-11-19T10:00:00Z",
-  scores: { overall: 91, color: 82, alignment: 100, spacing: 100, tooth_integrity: 94, gum_health: 100 },
+  scores: { overall: 8, color: 8.5, alignment: 10, spacing: 10, tooth_integrity: 9.5, gum_health: 10 },
 };
 
 let asked: { url: string; auth: string | null }[];
@@ -47,7 +47,7 @@ describe("SharePage", () => {
     expect(screen.getByText(/Nov 19, 2026 at Clinic A/)).toBeVisible();
     expect(await screen.findByAltText("Their photo")).toHaveAttribute("src", "blob:photo");
     expect(await screen.findByAltText("Whitening preview")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "91 out of 100" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "8 out of 10" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Try a screening" })).toHaveAttribute("href", "/app/scan");
     expect(asked.every((a) => a.url.includes("/api/public/share/good") && a.auth === null)).toBe(true);
 

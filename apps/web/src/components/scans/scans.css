@@ -43,7 +43,7 @@
   font-weight: 600;
 }
 
-/* What moved: a ring where a part of the score was, a dot where it is now, on a line from 0 to 100. */
+/* What moved: a ring where a part of the score was, a dot where it is now, on a line from 0 to 10. */
 .changes {
   --dot: hsl(355 75% 62%);
   width: 100%;

@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Observation, Scan } from "@/lib/api";
@@ -8,6 +10,7 @@ import { standing, toNotes } from "./notes";
 import { ScoreCard } from "./ScoreCard";
 import { Standing } from "./Standing";
 import { Verdict } from "./Verdict";
+import { WhatIf } from "./WhatIf";
 
 const seen = (o: Partial<Observation>): Observation => ({
   category: "discoloration", severity: "mild", confidence: 0.72, location: "upper front teeth", evidence: "Yellow tint.", teeth: [11, 21], measured: false, ...o,
@@ -106,19 +109,72 @@ describe("Standing", () => {
   });
 });
 
+/** Yellow, crowded and a little out of line: 10 - 1.5 - 2.5 = 6. */
+const SIX: Partial<Scan> = {
+  scores: { color: 8.5, alignment: 7.5, spacing: 10, tooth_integrity: 10, gum_health: 10, overall: 6 },
+  deductions: [
+    { dimension: "color", observation: 0, points: 1.5, after: { CLEAN: 0.5, WHITEN_HOME: 0 } },
+    { dimension: "alignment", observation: 1, points: 1, after: { ALIGNERS: 0, BRACES: 0 } },
+    { dimension: "alignment", observation: 2, points: 2.5, after: { ALIGNERS: 0, BRACES: 0 } },
+  ],
+};
+const six = scanWith([seen({}), seen({ category: "misalignment" }), seen({ category: "crowding" })], SIX);
+
 describe("ScoreCard", () => {
-  it("lists which note took which points, and they add up to the score", () => {
-    const observations = [seen({}), seen({ category: "crowding" })];
-    const scan = scanWith(observations, {
-      scores: { color: 88, alignment: 90, spacing: 100, tooth_integrity: 100, gum_health: 100, overall: 95 },
-      deductions: [
-        { dimension: "color", observation: 0, points: 12 },
-        { dimension: "alignment", observation: 1, points: 10 },
-      ],
+  it("says which note a part lost its points to, the worst one, and never calls the rest fine", () => {
+    const { container } = render(<ScoreCard scan={six} notes={toNotes(six.findings)} />);
+    expect(screen.getByText("Note 1, discoloration: 1.5 off")).toBeInTheDocument();
+    expect(screen.getByText("Note 3, crowded teeth: 2.5 off")).toBeInTheDocument();
+    expect(screen.getAllByText("Nothing noticed")).toHaveLength(3);
+    expect(container).not.toHaveTextContent("Note 2");
+  });
+});
+
+describe("WhatIf", () => {
+  const treatments = [
+    { code: "CLEAN", name: "Professional cleaning (scale and polish)", duration: "1 visit", unit: "visit", low: 1800, high: 3300 },
+    { code: "WHITEN_HOME", name: "Home whitening", duration: "2-4 weeks", unit: "course", low: 8000, high: 12000 },
+    { code: "ALIGNERS", name: "Clear aligners", duration: "6-18 months", unit: "course", low: 60000, high: 145000 },
+    { code: "BRACES", name: "Fixed braces", duration: "12-24 months", unit: "course", low: null, high: null },
+    { code: "BRIDGE", name: "Bridge", duration: "2 visits", unit: "tooth", low: 1, high: 2 },
+  ];
+  function Tried() {
+    const [picked, setPicked] = useState<string[]>([]);
+    return <WhatIf scan={six} picked={picked} onPick={setPicked} />;
+  }
+  const open = async () => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      const body = url.endsWith("/dev-login") ? { access_token: "t" } : url.endsWith("/clinics") ? [{ slug: "andheri", name: "Andheri clinic", currency: "INR" }] : treatments;
+      return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
     });
-    render(<ScoreCard scan={scan} notes={toNotes(scan.findings)} />);
-    expect(screen.getByText("Note 1, discoloration: 12 off")).toBeInTheDocument();
-    expect(screen.getByText("Note 2, crowded teeth: 10 off")).toBeInTheDocument();
-    expect(screen.getAllByText("Full marks")).toHaveLength(3);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Tried />
+      </QueryClientProvider>,
+    );
+    return screen.findAllByRole("checkbox");
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("adds up the score and the price of what you tick", async () => {
+    expect(await open()).toHaveLength(4); // a bridge would change nothing here
+    const sum = screen.getByRole("status");
+    expect(sum).toHaveTextContent("6out of 10");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Clear aligners/ }));
+    expect(sum).toHaveTextContent("6to8.5out of 10");
+    expect(sum).toHaveTextContent("₹60,000 to ₹1,45,000 at Andheri clinic");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Home whitening/ }));
+    expect(sum).toHaveTextContent("6to10out of 10");
+    expect(sum).toHaveTextContent("₹68,000 to ₹1,57,000 at Andheri clinic");
+  });
+
+  it("swaps two that do the same, and says when a price isn't listed", async () => {
+    await open();
+    const [aligners, braces] = [/Clear aligners/, /Fixed braces/].map((name) => screen.getByRole("checkbox", { name }));
+    await userEvent.click(aligners);
+    expect(braces.closest("label")).toHaveTextContent(/\+0$/);
+    await userEvent.click(braces);
+    expect([aligners, braces].map((box) => (box as HTMLInputElement).checked)).toEqual([false, true]);
+    expect(screen.getByRole("status")).toHaveTextContent("Andheri clinic hasn't listed a price");
   });
 });

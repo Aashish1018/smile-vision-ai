@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MOST_COLUMNS } from "@/jaw/three/chart";
 import { api, EXAMPLE, type Scan } from "@/lib/api";
-import { formatDay, SCORE_PARTS } from "@/lib/labels";
+import { formatDay } from "@/lib/labels";
+import { toColumns } from "@/lib/score";
 import { isTall } from "@/lib/screen";
 import { clearStage, setStage } from "@/stage/store";
 import { useAct } from "@/stage/useAct";
@@ -56,12 +57,12 @@ function Scans({ scans }: { scans: Scan[] }) {
   const overTime = useMemo(
     () => ({
       columns: withScores.slice(0, MOST_COLUMNS).reverse()
-        .map((s) => ({ name: formatDay(s.created_at), value: s.scores.overall, to: `/app/scans/${s.id}` })),
+        .map((s) => ({ name: formatDay(s.created_at), value: s.scores.overall * 10, label: String(s.scores.overall), to: `/app/scans/${s.id}` })),
     }),
     [withScores],
   );
   const newest = useMemo(() => ({ notes: toNotes(scans[0].findings) }), [scans]);
-  const parts = useMemo(() => ({ columns: now ? SCORE_PARTS.map(({ key, name }) => ({ name, value: now.scores[key] })) : [] }), [now]);
+  const parts = useMemo(() => ({ columns: now ? toColumns(now.scores) : [] }), [now]);
   const top = useAct<HTMLDivElement>(before ? "chart" : "map", before ? overTime : newest);
   useEffect(() => setStage({ serious }), [serious]);
 

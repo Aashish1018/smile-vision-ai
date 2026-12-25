@@ -21,7 +21,8 @@ mentions a price beside it, the months in between, or a score.
 - [ ] **4b. Three photos.** From the front and from both sides, with help to take them, and what they show of how the jaw
   lines up. What can't be seen is "not seen"
 - [ ] **4c. Metal braces** on your own teeth, and lower teeth that move too
-- [ ] **5. A score out of 10.** For now and for after, with stricter rules
+- [x] **5. A score out of 10.** For now and for after, with stricter rules, and a list where ticking treatments adds up the
+  score and the price
 - [x] **6. Six safety gaps closed.** See below
 - [ ] **7. The other looks.** Gap closed, chip fixed, veneers, aligners, ceramic braces. Two side by side, favourites
 - [ ] **8. Slide through time.** Braces go on, teeth move, braces come off, the cost adds up. Then 15 years of upkeep
@@ -64,8 +65,12 @@ a server. Ours looks like a very good filter, and every part of it can be explai
 [from 4°][tilt], an off-centre chin [from 4 mm][chin], and off-centre front teeth from [1 mm][midline1] or
 [3 mm][midline3], depending on the study.
 
-Today's rules in `vision/scoring.py` are too kind: marked crookedness alone still gets 9.3, and five marked problems
-together get 6.6.
+Each part of the smile (colour, alignment, spacing, shape, gums) starts at 10 and loses the points of its worst note, so
+the same crookedness never counts twice. The whole score loses what all its parts lost. The points are our own judgement:
+crooked teeth and missing ones cost the most. `vision/scoring.py` has the table. A treatment gives back only what it can
+change (`leaves` in `catalog.yaml`): a cleaning takes stains off but not the tooth's own colour.
+
+Not measured yet: the tilt of a smile, the chin and the middle line. They come with the photos from three sides (4b).
 
 ## Who gets what
 

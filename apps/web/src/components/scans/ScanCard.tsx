@@ -27,7 +27,7 @@ export function ScanCard({ scan, clinic }: { scan: Scan; clinic?: string }) {
           {scan.plan && <span className="mt-1 block text-sm">{PLAN_STATUS[scan.plan.status].label}</span>}
         </span>
         {scan.scores && (
-          <b className="scan-score" aria-label={`Score ${scan.scores.overall} out of 100`}>
+          <b className="scan-score" aria-label={`Score ${scan.scores.overall} out of 10`}>
             {scan.scores.overall}
           </b>
         )}

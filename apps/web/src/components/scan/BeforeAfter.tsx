@@ -1,11 +1,9 @@
 import { ReactCompareSlider, ReactCompareSliderImage } from "react-compare-slider";
 import type { useApiImage } from "@/hooks/useApiImage";
 import { live, scene } from "@/stage/store";
+import { TOOTH } from "./tooth";
 
 type Loaded = ReturnType<typeof useApiImage>;
-
-const TOOTH =
-  "M12 4.2C9.6 2.6 3.2 1.4 2.4 7.6c-.6 4.6 1.9 6.6 2.7 10.3.6 2.9.9 6.5 2.7 6.5 2.3 0 1.5-7 4.2-7s1.9 7 4.2 7c1.8 0 2.1-3.6 2.7-6.5.8-3.7 3.3-5.7 2.7-10.3C20.8 1.4 14.4 2.6 12 4.2Z";
 
 /** A tooth on a stick, half before and half after, like the shade guides dentists hold up to a smile. */
 function Handle() {

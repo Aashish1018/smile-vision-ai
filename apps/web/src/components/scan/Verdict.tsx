@@ -3,6 +3,7 @@ import type { Scan } from "@/lib/api";
 import { DISCLAIMER, unstopped } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { headline } from "./notes";
+import { Ten } from "./Ten";
 
 /** The answer first: what the screening makes of this photo, decided by rules and not by the model. */
 export function Verdict({ scan }: { scan: Scan }) {
@@ -24,6 +25,15 @@ export function Verdict({ scan }: { scan: Scan }) {
         </ul>
       )}
       {triage.level !== "retake" && findings.summary && <p className="part-lead">{unstopped(findings.summary)}</p>}
+      {scan.scores && (
+        <a href="#score" className="verdict-score">
+          <span>
+            <b>{scan.scores.overall}</b>
+            <small>out of 10</small>
+          </span>
+          <Ten now={scan.scores.overall} />
+        </a>
+      )}
       <p className="mt-4 max-w-[58ch] text-sm text-muted-foreground">{DISCLAIMER}</p>
     </header>
   );
