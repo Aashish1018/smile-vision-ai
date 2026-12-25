@@ -78,7 +78,7 @@ infra/             docker compose (postgres+pgvector, api, web, optional langfus
 - [x] Demo clinics moved to Mumbai, with prices in rupees that follow published starting prices
 - [x] App screens in the same look: light pink by default, dark plum as the other theme
 - [x] React 19; browser tests for the landing page; no requests to other sites
-- [ ] App screens rebuilt to the landing page's standard, reusing its bubblegum and two-minute brushing timer
+- [x] App screens rebuilt to the landing page's standard, reusing its bubblegum and two-minute brushing timer
   - [x] One 3D jaw stays on screen for every patient page and does that page's job
   - [x] Results: numbered notes on the jaw, close-ups, whitening slider, score with its reasons
   - [x] New scan: camera with a smile outline, light and sharpness checked on the device, bubble gum while it waits

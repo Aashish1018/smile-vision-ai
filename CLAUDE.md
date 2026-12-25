@@ -75,3 +75,24 @@ cd apps/web && pnpm test:e2e                              # Playwright journey
 - New dependencies go in `container.py`; routes and the MCP server call `services/*`, never each other.
 - Tests use `FakeChatModel` and `HashingEmbedder` (see `tests/conftest.py`). Don't hit real models in unit tests.
 - Python: ruff (line length 120) and pyright must pass. TS: ESLint and `tsc` must pass.
+
+## Left to do
+The rebuild is paused here. Every screen is done. This is what's open, the most useful first. The open boxes in
+`docs/ROADMAP.md` say more about 3 and 4.
+
+1. **A version that needs no server (an idea, not started).** Then anyone could try the whole app from one link. Every
+   request goes through `send()` in `apps/web/src/lib/api.ts`, so a demo build could answer from recorded API responses.
+   It must say that it's an example. It also needs a photo: `apps/web/e2e/fixtures/smile.jpg` has no source or licence
+   noted, and its teeth are already white, so a note about yellow teeth would be wrong. Idea: photograph the 3D jaw with
+   a stain, a chip or a gap, so that the notes are true by design.
+2. **README and docs.** The README says 66 backend tests at 92% coverage. There are 108 now, and coverage hasn't been
+   measured again. It shows none of the new app screens, and `apps/web/src/stage/` has no page in `docs/` yet.
+3. **Prompts, with a real model.** Version 4 of the care-plan prompt was only tried with the stand-in model and has no
+   evals. The screening prompt doesn't say whose left and right it means.
+4. **Sign-in, before real photos go online.** The API refuses to start in production without it, so a hosted landing
+   page would have nowhere to send "Try a screening".
+5. **Not checked yet.** Safari, a real phone, a real webcam, printing, and the sounds by ear. Not looked at again since
+   their last small changes: the landing page at 1600×860, 1280×720 and 360×640, Solutions on phones, and the results
+   page on a phone held sideways.
+6. **Small things.** `apps/web/src/assets/ref-front.jpg` is unused. The landing page's Engineer view writes ₹272,000
+   with Western commas, while the app writes ₹2,72,000.
