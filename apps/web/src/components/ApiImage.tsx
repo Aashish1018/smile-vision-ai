@@ -6,7 +6,7 @@ export function ApiImage({ path, alt, className }: { path: string; alt: string; 
   const { url, failed } = useApiImage(path);
   if (failed) {
     return (
-      <div className={cn("flex items-center justify-center bg-muted dv-muted", className)}>
+      <div className={cn("flex items-center justify-center bg-muted text-muted-foreground", className)}>
         <ImageOff size={20} />
       </div>
     );

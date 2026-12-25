@@ -3,15 +3,11 @@
 @tailwind utilities;
 
 @layer base {
-
   /* The landing page's colours: gum pink, enamel cream, plum ink, and blue for whatever the software points at. */
   :root {
     --background: 32 100% 97%;
     --foreground: 348 56% 11%;
     --card: 32 100% 97%;
-    --card-foreground: 348 56% 11%;
-    --popover: 32 100% 97%;
-    --popover-foreground: 348 56% 11%;
     --primary: 348 56% 11%;
     --primary-foreground: 32 100% 97%;
     --mark: 233 66% 43%;
@@ -26,17 +22,12 @@
     --border: 12 48% 80%;
     --input: 12 40% 74%;
     --ring: 233 66% 43%;
-    --radius: 1.25rem;
     /* The landing page's text size. It also follows the height, so a short laptop window gets smaller text instead of cut-off text. */
     --text: clamp(0.85rem, min(0.94rem + 0.28vw, 2.42vh), 1.25rem);
     --spring: linear(0, 0.36 8%, 0.86 18%, 1.09 27%, 1.13 33%, 1.06 45%, 0.99 58%, 0.985 68%, 1);
     --ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
 
-    --bg-dark: #f8c3ba;
-    --card-bg: #fff7ee;
-    --text-ivory: #2a0c12;
-    --surface-soft: rgb(224 128 116 / 0.13);
-    --surface-strong: rgb(224 128 116 / 0.22);
+    --page: #f8c3ba;
     --page-gradient: radial-gradient(90vw 70vh at 50% 0, #fde0d6, transparent);
   }
 
@@ -44,9 +35,6 @@
     --background: 346 58% 12%;
     --foreground: 16 100% 95%;
     --card: 346 52% 14%;
-    --card-foreground: 16 100% 95%;
-    --popover: 346 52% 14%;
-    --popover-foreground: 16 100% 95%;
     --primary: 5 82% 81%;
     --primary-foreground: 348 56% 11%;
     --mark: 232 100% 86%;
@@ -62,11 +50,7 @@
     --input: 346 30% 32%;
     --ring: 232 100% 86%;
 
-    --bg-dark: #22080f;
-    --card-bg: #35111a;
-    --text-ivory: #ffece5;
-    --surface-soft: rgb(255 236 229 / 0.06);
-    --surface-strong: rgb(255 236 229 / 0.1);
+    --page: #22080f;
     --page-gradient: radial-gradient(90vw 70vh at 50% 0, #47141f, transparent);
   }
 
@@ -75,7 +59,7 @@
   }
 
   html, body {
-    background-color: var(--bg-dark);
+    background-color: var(--page);
     background-image: var(--page-gradient);
     background-repeat: no-repeat;
     font-family: "Google Sans Flex Variable", system-ui, sans-serif;
@@ -123,45 +107,5 @@
   .gum-button:active {
     transform: scale(0.96, 0.92);
     transition-duration: 0.1s;
-  }
-}
-
-@layer utilities {
-  .dv-shell {
-    @apply bg-background-dark text-ivory;
-  }
-
-  .dv-panel {
-    background: color-mix(in srgb, var(--card-bg) 92%, transparent);
-    border: 1px solid color-mix(in srgb, hsl(var(--border)) 72%, transparent);
-    box-shadow: 0 12px 30px rgb(122 37 48 / 0.1);
-  }
-
-  .dv-panel-soft {
-    background: var(--surface-soft);
-    border: 1px solid color-mix(in srgb, hsl(var(--border)) 65%, transparent);
-  }
-
-  .dv-topbar {
-    background: color-mix(in srgb, var(--bg-dark) 88%, transparent);
-    backdrop-filter: blur(16px);
-  }
-
-  .dv-muted {
-    color: hsl(var(--muted-foreground));
-  }
-
-  .dv-input-surface {
-    background: color-mix(in srgb, var(--card-bg) 96%, transparent);
-    border: 1px solid color-mix(in srgb, hsl(var(--border)) 78%, transparent);
-  }
-
-  .dv-hover {
-    transition: all 180ms ease;
-  }
-
-  .dv-hover:hover {
-    border-color: color-mix(in srgb, hsl(var(--ring)) 42%, transparent);
-    background: color-mix(in srgb, var(--card-bg) 98%, white 2%);
   }
 }
