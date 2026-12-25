@@ -1,0 +1,234 @@
+/* ---- The mirror: a person's own smile, where the jaw usually is ---------------------------------- */
+.mirror {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.9rem;
+  background: #24080f;
+  color: #fff7ee;
+  overflow: hidden;
+  animation: mirror-in 0.7s var(--ease-out);
+}
+@keyframes mirror-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+.mirror canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mirror [role="img"] {
+  cursor: zoom-in;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+/* Light behind the words, so they can be read on any photo. */
+.mirror::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 6.5rem;
+  background: linear-gradient(transparent, rgb(36 8 15 / 0.62));
+  pointer-events: none;
+}
+.mirror-name {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+  display: grid;
+  padding: 0.45rem 1.05rem 0.55rem;
+  border-radius: 1.3rem;
+  background: #fff7ee;
+  color: #2a0c12;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.mirror-name strong {
+  font-size: 1.2rem;
+  font-weight: 760;
+  letter-spacing: -0.03em;
+  animation: name-in 0.35s var(--ease-out);
+}
+.mirror-name span {
+  font-size: 0.78rem;
+  font-weight: 560;
+}
+@keyframes name-in {
+  from {
+    opacity: 0;
+    translate: 0 0.35rem;
+  }
+}
+.mirror-zoom {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: #fff7ee;
+  color: #2a0c12;
+}
+.mirror-zoom svg {
+  width: 1.3rem;
+}
+.mirror-tip {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 3.3rem;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 560;
+  opacity: 0.92;
+  pointer-events: none;
+}
+.mirror-slide {
+  position: absolute;
+  z-index: 1;
+  inset: auto 1.1rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 0.86rem;
+  font-weight: 680;
+}
+.mirror-slide input {
+  --dot: radial-gradient(circle, #fff7ee 0 0.22rem, transparent 0.24rem);
+  flex: 1;
+  min-width: 0;
+  height: 2.4rem;
+  appearance: none;
+  border-radius: 99px;
+  cursor: grab;
+  /* A line with a dot for every look. The ends are half a thumb in, where the thumb stops. */
+  background:
+    var(--dot) 0.85rem 50% / 0.5rem 0.5rem no-repeat,
+    var(--dot) calc(33.33% + 0.28rem) 50% / 0.5rem 0.5rem no-repeat,
+    var(--dot) calc(66.67% - 0.28rem) 50% / 0.5rem 0.5rem no-repeat,
+    var(--dot) calc(100% - 0.85rem) 50% / 0.5rem 0.5rem no-repeat,
+    linear-gradient(rgb(255 247 238 / 0.55) 0 0) 50% 50% / calc(100% - 2.2rem) 0.16rem no-repeat;
+}
+.mirror-slide input:active {
+  cursor: grabbing;
+}
+/* A piece of gum to pull along. */
+.mirror-slide input::-webkit-slider-thumb {
+  appearance: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  border: 0.2rem solid #fff7ee;
+  background:
+    radial-gradient(circle at 34% 28%, #fff 0 7%, transparent 16%),
+    radial-gradient(circle at 40% 35%, #ff9dbb, #ff5d8d 62%, #e2426f);
+  box-shadow: 0 0.3rem 0.8rem rgb(36 8 15 / 0.4);
+}
+.mirror-slide input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  border: 0.2rem solid #fff7ee;
+  background:
+    radial-gradient(circle at 34% 28%, #fff 0 7%, transparent 16%),
+    radial-gradient(circle at 40% 35%, #ff9dbb, #ff5d8d 62%, #e2426f);
+}
+/* Something runs over the photo while we look at it. */
+.mirror-looking::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(transparent, rgb(255 157 187 / 0.55) 48%, #fff7ee 50%, transparent 51%);
+  animation: looking 1.9s ease-in-out infinite alternate;
+}
+@keyframes looking {
+  from {
+    transform: translateY(-46%);
+  }
+  to {
+    transform: translateY(46%);
+  }
+}
+
+/* ---- What you're looking at ---------------------------------------------------------------------- */
+.look {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 84svh;
+  padding: 2rem 0;
+}
+.look:first-of-type {
+  min-height: calc(100svh - 8rem);
+}
+.look > * + .pick {
+  margin-top: 1.6rem;
+}
+.look-ways {
+  width: 100%;
+  margin-top: 1.6rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.look-ways li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.1rem 1rem;
+  padding: 0.95rem 1.3rem 1.05rem;
+  border-radius: 1.5rem;
+  background: hsl(var(--secondary) / 0.55);
+}
+.look-ways strong {
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+}
+.look-ways span {
+  grid-row: 2;
+  font-size: 0.92rem;
+  color: hsl(var(--muted-foreground));
+}
+.look-ways b {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  font-weight: 680;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.look-cannot {
+  max-width: 50ch;
+  margin: 1.1rem 0 0.7rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+@media (max-aspect-ratio: 9/10) {
+  .mirror {
+    border-radius: 1.5rem;
+  }
+  .look {
+    min-height: 58svh;
+    padding: 1.4rem 0;
+  }
+  .look:first-of-type {
+    min-height: 44svh;
+  }
+  .look-ways b {
+    max-width: 9.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mirror,
+  .mirror-name strong,
+  .mirror-looking::before {
+    animation: none;
+  }
+}

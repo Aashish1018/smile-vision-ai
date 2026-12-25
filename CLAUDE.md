@@ -19,7 +19,8 @@ When two designs both work, take the one that:
 ## Laws
 
 "Now" is enforced today. "Step N" is where the plan makes it true: don't build anything that would make it harder.
-`services/api/tests/test_safety_laws.py` tries to break the server's laws. Add to that file when you add one.
+`services/api/tests/test_safety_laws.py` tries to break the server's laws, and `apps/web/src/tryon/simulate.test.ts` and
+`apps/web/e2e/try-on.spec.ts` the ones about looks. Add to those files when you add one.
 
 | Law | Status |
 |---|---|
@@ -32,8 +33,8 @@ When two designs both work, take the one that:
 | Never state that someone *has* a condition. Say what was noticed and who should look. | Now |
 | Never invent. An unknown price, tooth or date is shown as unknown, not dropped or guessed. If something isn't real yet, the page says so. | Now |
 | Photos are private, redrawn on the phone and re-encoded on the server to lose EXIF, and served only through authorised routes. | Now |
-| A look changes only what its treatment can change. Cleaning doesn't straighten, braces don't whiten. | Step 4 |
-| A try-on happens on the phone. The photo isn't uploaded for it. | Step 4 |
+| A look changes only what its treatment can change. Cleaning doesn't straighten, braces don't whiten. | Now |
+| A try-on happens on the phone. The photo isn't uploaded for it. | Now |
 | Every picture of a future smile says that it's an example, not a prediction. | Now |
 | A treatment that can't be undone says so wherever it's offered. | Step 7 |
 | Clinics never pay for a patient and are never ranked by what they pay. | Step 18 |
@@ -55,6 +56,7 @@ apps/web/                 React 19, Vite, TypeScript, shadcn/ui (pnpm)
   src/jaw/                the 3D jaw, shared by the landing page and the app (everything that needs three.js is in three/)
   src/landing/            the landing page (React Three Fiber, GSAP, Lenis); see docs/landing-page.md
   src/stage/              the jaw on every app screen. It outlives page changes; pages ask it for an "act" (store.ts)
+  src/tryon/              finds a face and changes its own teeth, on the device. No React in here (ADR 6)
   src/pages/              one file per route          src/lib/api-types.ts   generated, never hand-edit
   src/example/            the online version: borrowed smiles, recorded answers, and server.ts in the API's place
   scripts/people/         makes up the people in the example photos (Blender)
@@ -120,7 +122,7 @@ cd apps/web && pnpm test:e2e
   every request from recordings. Whatever a page says about AI, sending or saving has to be true there as well. A new
   endpoint, or a new rule for a dentist's changes, goes in there too.
 - **There is no sign-in, on purpose.** `apps/web/src/lib/session.ts` gives each browser its own id. Anyone can open the
-  clinic side, so the online version has no server and takes no real photos.
+  clinic side, so the online version has no server. Your own photo works there only for the try-on, which sends it nowhere.
 - A decision that is hard to reverse gets an ADR. If it overturns an old one, mark the old one superseded.
 - Never commit a real person's mouth. Fixtures are synthetic or licensed, with the licence noted. Need a photo? Make a
   person up with `apps/web/scripts/people`.

@@ -44,6 +44,7 @@ export const POSES: Record<Act, Partial<Pose>> = {
   brush: { s: 1, rx: 0.02, ry: 0.42, open: 0.34, follow: 0.4 },
   print: { s: 0.84, rx: 0.08, ry: -0.28, open: 0.045, follow: 0.8, up: 0.1 },
   lost: { s: 0.84, rx: 0.02, ry: 0.12, open: 0.08, follow: 0.8, up: 0.09 },
+  mirror: { s: 0.7, rx: 0, ry: 0, open: 0, follow: 0 },
 };
 
 /** For treatments that are shown on the whole jaw. */

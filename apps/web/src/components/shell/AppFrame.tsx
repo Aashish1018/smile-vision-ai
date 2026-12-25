@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { ClipboardCheck, Gauge, LayoutGrid, ScanFace, Smile } from "lucide-react";
+import { ClipboardCheck, Gauge, LayoutGrid, ScanFace, Smile, WandSparkles } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { Toaster } from "@/components/ui/sonner";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -15,6 +15,7 @@ const MENU = {
   patient: [
     { to: "/app", label: "My scans", icon: LayoutGrid, at: /^\/app(\/scans\/.*)?$/ },
     { to: "/app/scan", label: "New scan", icon: ScanFace, at: /^\/app\/scan$/ },
+    { to: "/app/try", label: "Try it on", icon: WandSparkles, at: /^\/app\/try$/ },
     { to: "/app/solutions", label: "Solutions", icon: Smile, at: /^\/app\/solutions$/ },
   ],
   dentist: [
@@ -86,7 +87,7 @@ export default function AppFrame() {
         </div>
       </Stage>
       <main className="sheet">
-        {EXAMPLE && <p className="made-up">An example with made-up people and recorded answers</p>}
+        {EXAMPLE && pathname !== "/app/try" && <p className="made-up">An example with made-up people and recorded answers</p>}
         {/* A new page slides in; the stage beside it doesn't. */}
         <div className="sheet-page" key={pathname}>
           <Suspense fallback={null}>

@@ -104,9 +104,18 @@ describe("SolutionsPage", () => {
     expect(useStage.getState().serious).toBe(false);
   });
 
-  it("shows another clinic's prices", async () => {
+  it("shows another clinic's prices, and never the old ones under its name", async () => {
+    const works = globalThis.fetch;
+    let arrive = () => {};
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.endsWith("=b")) await new Promise<void>((done) => (arrive = done));
+      return works(url);
+    });
     await open();
+    expect(row(/Dental examination/)).toHaveTextContent("₹500 to ₹10,000");
     await userEvent.selectOptions(screen.getByLabelText("Prices at"), "Clinic B");
+    expect(row(/Dental examination/)).not.toHaveTextContent("₹");
+    arrive();
     await waitFor(() => expect(row(/Dental examination/)).toHaveTextContent("₹900 to ₹10,000"));
   });
 
