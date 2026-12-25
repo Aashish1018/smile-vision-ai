@@ -32,9 +32,13 @@ const TEETH = 0.12;
 const breathe = () => new Promise((done) => setTimeout(done));
 const pictureOf = (canvas: HTMLCanvasElement): Picture => canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
 
+/** A photo that's being opened. It ends in null if it can't be. */
+export type Opening = Promise<HTMLCanvasElement | null>;
+export const open = (photo: Blob): Opening => upright(photo).catch(() => null);
+
 /** Everything happens right here, on the person's own device: the photo goes nowhere. */
-export async function meet(photo: Blob): Promise<Person | Trouble> {
-  const canvas = await upright(photo).catch(() => null);
+export async function meet(photo: Opening): Promise<Person | Trouble> {
+  const canvas = await photo;
   if (!canvas) return "broken";
   const findFace = await import("@/tryon/finder").then(async (finder) => (await finder.getReady(), finder.findFace)).catch(() => null);
   if (!findFace) return "offline";

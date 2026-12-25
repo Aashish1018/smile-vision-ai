@@ -7,7 +7,7 @@ import { meet, type Person, type Trouble } from "@/components/tryon/person";
 import TryOnPage from "./TryOnPage";
 
 // Finding a face and moving teeth takes a real browser and a real picture. Here it's about what a person gets to read.
-vi.mock("@/components/tryon/person", () => ({ meet: vi.fn(), borrow: vi.fn() }));
+vi.mock("@/components/tryon/person", () => ({ open: async () => null, meet: vi.fn(), borrow: vi.fn() }));
 vi.mock("@/tryon/finder", () => ({ getReady: async () => {} }));
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
@@ -33,8 +33,6 @@ beforeEach(() => {
   document.body.innerHTML = '<div class="stage-room"></div>'; // where the jaw is, and the photo takes its place
   window.scrollTo = vi.fn();
   window.scrollBy = vi.fn();
-  URL.createObjectURL = () => "blob:photo";
-  URL.revokeObjectURL = () => {};
   HTMLCanvasElement.prototype.getContext = (() => null) as never;
   vi.stubGlobal("fetch", async (url: string) => {
     if (url.endsWith("/api/clinics")) return json([{ slug: "a", name: "Clinic A", currency: "INR" }]);

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ZoomIn, ZoomOut } from "lucide-react";
 import { reducedMotion } from "@/lib/motion";
 import { OnStage } from "@/stage/OnStage";
-import type { Person } from "./person";
+import type { Opening, Person } from "./person";
 import type { Way } from "./way";
 
 const NAMES = ["Today", "Cleaned", "Straight", "Whiter"];
@@ -198,12 +198,31 @@ function Glass({ person, way }: { person: Person; way: Way }) {
 }
 
 /** The photo on its own, while we look for the smile in it. */
-export function Looking({ url }: { url: string }) {
+export function Looking(props: { photo: Opening }) {
   return (
     <OnStage>
-      <div className="mirror mirror-looking">
-        <img src={url} alt="" />
-      </div>
+      <Still {...props} />
     </OnStage>
+  );
+}
+
+function Still({ photo }: { photo: Opening }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let gone = false;
+    void photo.then((picture) => {
+      const el = canvas.current;
+      if (gone || !el || !picture) return;
+      [el.width, el.height] = [picture.width, picture.height];
+      el.getContext("2d")!.drawImage(picture, 0, 0);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [photo]);
+  return (
+    <div className="mirror mirror-looking">
+      <canvas ref={canvas} aria-hidden="true" />
+    </div>
   );
 }

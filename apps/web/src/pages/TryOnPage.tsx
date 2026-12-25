@@ -5,7 +5,7 @@ import { newestReadable } from "@/components/solutions/options";
 import { DentistFirst } from "@/components/tryon/DentistFirst";
 import { Looks } from "@/components/tryon/Looks";
 import { Looking, Mirror } from "@/components/tryon/Mirror";
-import { borrow, meet, type Person, type Trouble } from "@/components/tryon/person";
+import { borrow, meet, open, type Opening, type Person, type Trouble } from "@/components/tryon/person";
 import { Start } from "@/components/tryon/Start";
 import { useWay } from "@/components/tryon/way";
 import { Button } from "@/components/ui/button";
@@ -16,8 +16,8 @@ import "@/components/tryon/tryon.css";
 type Step =
   | { name: "start"; trouble?: Trouble }
   /** While we look for the smile, the person answers one question. */
-  | { name: "ask"; url: string; person: Promise<Person | Trouble> }
-  | { name: "look"; url?: string }
+  | { name: "ask"; photo: Opening; person: Promise<Person | Trouble> }
+  | { name: "look"; photo?: Opening }
   | { name: "dentist" }
   | { name: "mirror"; person: Person; own: boolean };
 
@@ -25,7 +25,6 @@ type Step =
 export default function TryOnPage() {
   const [step, setStep] = useState<Step>({ name: "start" });
   const scans = useQuery({ queryKey: ["scans"], queryFn: api.scans });
-  const url = "url" in step ? step.url : undefined;
   // Online, every scan is of somebody we made up, so it says nothing about the person who's here.
   const newest = !EXAMPLE && scans.data ? newestReadable(scans.data) : undefined;
   const serious = newest?.triage.level === "see_dentist" ? newest : undefined;
@@ -42,7 +41,6 @@ export default function TryOnPage() {
     if (!serious && step.name !== "dentist") setStage({ act: step.name === "start" ? "smile" : "mirror" });
     window.scrollTo({ top: 0 });
   }, [step, serious]);
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
 
   const show = async (person: Promise<Person | Trouble>, own: boolean) => {
     const turn = ++current.current;
@@ -60,7 +58,10 @@ export default function TryOnPage() {
           <p className="part-lead">Cleaned, straight, whiter: see it on your own teeth, with what it costs and how long it takes</p>
           <Start
             trouble={step.trouble}
-            onPhoto={(photo) => setStep({ name: "ask", url: URL.createObjectURL(photo), person: meet(photo) })}
+            onPhoto={(file) => {
+              const photo = open(file);
+              setStep({ name: "ask", photo, person: meet(photo) });
+            }}
             onBorrow={(name) => {
               if (name === "urgent") return setStep({ name: "dentist" });
               setStep({ name: "look" });
@@ -72,7 +73,7 @@ export default function TryOnPage() {
     case "ask":
       return (
         <div className="roomy">
-          <Looking url={step.url} />
+          <Looking photo={step.photo} />
           <Gummy as="h1" lines={["One question", "before we start"]} className="verdict" />
           <p className="part-lead">Is anything in your mouth sore, swollen or bleeding, or has a patch or a lump been there for two weeks?</p>
           <div className="mt-7 flex flex-wrap gap-3">
@@ -80,7 +81,7 @@ export default function TryOnPage() {
               size="lg"
               onClick={() => {
                 void show(step.person, true);
-                setStep({ name: "look", url: step.url });
+                setStep({ name: "look", photo: step.photo });
               }}
             >
               No, all fine
@@ -94,7 +95,7 @@ export default function TryOnPage() {
     case "look":
       return (
         <div className="roomy" aria-live="polite">
-          {step.url && <Looking url={step.url} />}
+          {step.photo && <Looking photo={step.photo} />}
           <Gummy as="h1" lines={["Finding your smile"]} className="verdict" />
           <p className="part-lead">The first time takes a little longer, because your device downloads what it needs for this</p>
         </div>
