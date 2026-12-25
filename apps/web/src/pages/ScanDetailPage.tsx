@@ -1,9 +1,10 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Printer, Trash2 } from "lucide-react";
+import { Printer, ScanSearch, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useScreening } from "@/components/capture/screening";
+import { measure } from "@/components/capture/teeth";
 import { Waiting } from "@/components/capture/Waiting";
 import { Missing } from "@/components/Missing";
 import { PageError } from "@/components/PageError";
@@ -11,9 +12,10 @@ import { BeforeAfter } from "@/components/scan/BeforeAfter";
 import { CarePlanCard } from "@/components/scan/CarePlanCard";
 import { ChatPanel } from "@/components/scan/ChatPanel";
 import { NoteList } from "@/components/scan/NoteList";
-import { toNotes } from "@/components/scan/notes";
+import { standing, toNotes } from "@/components/scan/notes";
 import { ScoreCard } from "@/components/scan/ScoreCard";
 import { ShareControl } from "@/components/scan/ShareControl";
+import { Standing } from "@/components/scan/Standing";
 import { Verdict } from "@/components/scan/Verdict";
 import { Part } from "@/components/shell/Part";
 import { Button } from "@/components/ui/button";
@@ -23,7 +25,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApiImage } from "@/hooks/useApiImage";
 import { MouthMap } from "@/jaw/MouthMap";
-import { api, ApiError, EXAMPLE, type Scan } from "@/lib/api";
+import { api, ApiError, EXAMPLE, fetchPhoto, type Scan } from "@/lib/api";
 import { formatDate, SCORE_PARTS } from "@/lib/labels";
 import { clearStage, setStage, usePrint } from "@/stage/store";
 import { useAct } from "@/stage/useAct";
@@ -32,7 +34,9 @@ export default function ScanDetailPage() {
   const { id = "" } = useParams();
   const { data: scan, error, refetch } = useQuery({ queryKey: ["scan", id], queryFn: () => api.scan(id) });
   const { step, failed, screen, stop, rest } = useScreening();
-  const lookAgain = async () => (await screen(`/api/scans/${id}/look`, {})) && rest();
+  // A photo from before the app could measure teeth is measured now.
+  const measured = async () => (scan?.teeth ? {} : { teeth: await fetchPhoto(`/api/scans/${id}/image/original`).then(measure, () => null) });
+  const lookAgain = async () => (await screen(`/api/scans/${id}/look`, measured)) && rest();
 
   if (error instanceof ApiError && [403, 404].includes(error.status))
     return (
@@ -45,20 +49,11 @@ export default function ScanDetailPage() {
   if (error) return <PageError error={error} onRetry={refetch} />;
   if (!scan) return <Skeleton className="h-[60svh] rounded-[2rem]" />;
   if (step) return <Waiting step={step} onStop={stop} />;
-  return (
-    <Results scan={scan}>
-      <Button size="lg" className="mt-8" onClick={lookAgain}>
-        Look again
-      </Button>
-      <p className="mt-3 max-w-[44ch] text-sm text-muted-foreground" role={failed ? "alert" : undefined}>
-        {failed ?? "Your photo is saved, so there's no need for a new one"}
-      </p>
-    </Results>
-  );
+  return <Results scan={scan} failed={failed} onLookAgain={lookAgain} />;
 }
 
-/** What came of a photo. `children` is what to do when nobody has looked at it. */
-function Results({ scan, children }: { scan: Scan; children: ReactNode }) {
+/** What came of a photo. `failed` is why it couldn't be looked at again. */
+function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | null; onLookAgain: () => void }) {
   const notes = useMemo(() => toNotes(scan.findings), [scan.findings]);
   const clinics = useQuery({ queryKey: ["clinics"], queryFn: api.clinics, staleTime: Infinity });
   const clinic = clinics.data?.find((c) => c.slug === scan.clinic)?.name;
@@ -92,7 +87,16 @@ function Results({ scan, children }: { scan: Scan; children: ReactNode }) {
             <Link to="/app/scan">Take another photo</Link>
           </Button>
         )}
-        {unseen && children}
+        {unseen && (
+          <>
+            <Button size="lg" className="mt-8" onClick={onLookAgain}>
+              Look again
+            </Button>
+            <p className="mt-3 max-w-[44ch] text-sm text-muted-foreground" role={failed ? "alert" : undefined}>
+              {failed ?? "Your photo is saved, so there's no need for a new one"}
+            </p>
+          </>
+        )}
         {notes.length > 0 && (
           <section className="mt-12">
             <h2 className="mb-4 text-2xl font-bold">{unseen ? "What we measured without it" : "What the screening noticed"}</h2>
@@ -101,6 +105,23 @@ function Results({ scan, children }: { scan: Scan; children: ReactNode }) {
           </section>
         )}
       </div>
+
+      {standing(scan) && !serious && (
+        <Part
+          id="teeth"
+          act={notes.length ? "map" : "hello"}
+          title={[`${scan.teeth!.teeth.length} teeth`, "in sight"]}
+          lead={
+            scan.teeth!.rows.length
+              ? "We laid a regular row of teeth over yours and measured the difference, on your own device. The marked ones are out of line"
+              : "We can only measure how they stand in a photo from straight ahead"
+          }
+        >
+          <div className="mt-8">
+            <Standing scan={scan} photo={before} />
+          </div>
+        </Part>
+      )}
 
       <Part
         id="photo"
@@ -165,6 +186,16 @@ function Results({ scan, children }: { scan: Scan; children: ReactNode }) {
       )}
 
       <footer className="part flex flex-wrap gap-2">
+        {!unseen && failed && (
+          <p role="alert" className="w-full font-semibold">
+            {failed}
+          </p>
+        )}
+        {!unseen && !serious && !scan.plan && !EXAMPLE && (
+          <Button variant="secondary" onClick={onLookAgain}>
+            <ScanSearch /> Look again
+          </Button>
+        )}
         <Button variant="secondary" onClick={() => window.print()}>
           <Printer /> Print or save as PDF
         </Button>

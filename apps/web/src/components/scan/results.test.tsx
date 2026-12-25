@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Observation, Scan } from "@/lib/api";
 import { clearStage, useStage } from "@/stage/store";
 import { NoteList } from "./NoteList";
-import { toNotes } from "./notes";
+import { standing, toNotes } from "./notes";
 import { ScoreCard } from "./ScoreCard";
+import { Standing } from "./Standing";
 import { Verdict } from "./Verdict";
 
 const seen = (o: Partial<Observation>): Observation => ({
@@ -77,6 +78,31 @@ describe("NoteList", () => {
     const tongue = screen.getByRole("button", { name: /A spot to show a dentist/ });
     expect(tongue).toBeDisabled();
     expect(tongue).toHaveTextContent("not on the tooth map");
+  });
+});
+
+describe("Standing", () => {
+  const tooth = (fdi: number | null) => ({ fdi, line: [[0.1, 0.1], [0.2, 0.1], [0.2, 0.3]] as [number, number][] });
+  const teeth = { teeth: [13, 12, 11, 21, null].map(tooth), rows: [{ row: "upper" as const, uneven: 5, off: [13] }], facts: [] };
+  const photo = { url: "blob:photo", failed: false } as Parameters<typeof Standing>[0]["photo"];
+  const lit = (container: HTMLElement) => [...container.querySelectorAll("polygon")].map((p) => p.hasAttribute("data-lit"));
+
+  it("marks the teeth that are out of line, or those of the note that you picked", async () => {
+    const crooked = seen({ category: "misalignment", teeth: [13], measured: true });
+    const scan = scanWith([crooked, seen({ teeth: [11, 21] })], { teeth });
+    const { container } = render(<Standing scan={scan} photo={photo} />);
+    const img = screen.getByRole("img", { name: /every tooth that we found/ });
+    Object.defineProperties(img, { naturalWidth: { value: 200 }, naturalHeight: { value: 100 } });
+    fireEvent.load(img);
+    expect(lit(container)).toEqual([true, false, false, false, false]);
+    act(() => useStage.setState({ picked: 2 }));
+    expect(lit(container)).toEqual([false, false, true, true, false]);
+  });
+
+  it("has nothing to show for a photo with hardly any teeth", () => {
+    expect(standing(scanWith([], { teeth }))).toBe(true);
+    expect(standing(scanWith([], { teeth: { ...teeth, teeth: teeth.teeth.slice(0, 3) } }))).toBe(false);
+    expect(standing(scanWith([]))).toBe(false);
   });
 });
 

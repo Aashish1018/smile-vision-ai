@@ -6,12 +6,14 @@ import { toast } from "sonner";
 import { Camera } from "@/components/capture/Camera";
 import { useScreening } from "@/components/capture/screening";
 import { SmileDrawing } from "@/components/capture/Smile";
+import { aboutTeeth, useTeeth } from "@/components/capture/teeth";
 import { Waiting } from "@/components/capture/Waiting";
 import { Gummy } from "@/components/Gummy";
+import { Outlines } from "@/components/Outlines";
 import { PageError } from "@/components/PageError";
 import { Button } from "@/components/ui/button";
 import { Mouths } from "@/example/Mouths";
-import { api, EXAMPLE, type Clinic } from "@/lib/api";
+import { api, EXAMPLE, type Clinic, type Measured } from "@/lib/api";
 import { formatMoney } from "@/lib/labels";
 import { redraw } from "@/lib/photo";
 import { advice, checkPhoto } from "@/lib/photoCheck";
@@ -32,6 +34,7 @@ export default function NewScanPage() {
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [camera, setCamera] = useState(false);
   const { step, failed, screen, stop, forgive } = useScreening();
+  const teeth = useTeeth(photo?.file);
   const clinic = chosen ?? clinics.data?.[0]?.slug;
   const busy = step !== null;
 
@@ -69,10 +72,14 @@ export default function NewScanPage() {
 
   const submit = async () => {
     if (!photo || !clinic) return;
-    const form = new FormData();
-    form.append("image", photo.file);
-    form.append("clinic", clinic);
-    const scan = await screen("/api/scans", form);
+    const scan = await screen("/api/scans", async () => {
+      const form = new FormData();
+      form.append("image", photo.file);
+      form.append("clinic", clinic);
+      const measured = await teeth.wait();
+      if (measured) form.append("teeth", JSON.stringify(measured));
+      return form;
+    });
     if (scan) navigate(`/app/scans/${scan.id}`);
   };
 
@@ -92,7 +99,7 @@ export default function NewScanPage() {
         ) : camera ? (
           <Camera onPhoto={take} onClose={() => setCamera(false)} />
         ) : photo ? (
-          <Chosen url={photo.url} onRemove={() => setPhoto(null)} />
+          <Chosen url={photo.url} teeth={teeth.found} onRemove={() => setPhoto(null)} />
         ) : (
           <Picker onPhoto={take} onCamera={() => setCamera(true)} />
         )}
@@ -190,14 +197,23 @@ function Picker({ onPhoto, onCamera }: { onPhoto: (file?: File) => void; onCamer
   );
 }
 
-function Chosen({ url, onRemove }: { url: string; onRemove: () => void }) {
-  const [word, setWord] = useState<string | null>(null);
+/** With this many teeth in sight, a photo that's a bit dark or blurry is still good enough. */
+const PLENTY = 6;
+
+function Chosen({ url, teeth, onRemove }: { url: string; teeth: Measured | null | undefined; onRemove: () => void }) {
+  const [seen, setSeen] = useState<{ warning: string | null; ratio: number } | null>(null);
+  const enough = (teeth?.teeth.length ?? 0) >= PLENTY;
   return (
     <div className="photo-panel photo-chosen">
       <img src={url} alt="" className="photo-behind" />
-      <img src={url} alt="The photo you chose" onLoad={(e) => setWord(advice(checkPhoto(e.currentTarget)) ?? "Looks clear")} />
+      <img
+        src={url}
+        alt="The photo you chose"
+        onLoad={({ currentTarget: img }) => setSeen({ warning: advice(checkPhoto(img)), ratio: img.naturalWidth / img.naturalHeight })}
+      />
+      {teeth && seen && <Outlines teeth={teeth.teeth} ratio={seen.ratio} />}
       <div className="photo-word">
-        <p role="status">{word ?? "Checking"}</p>
+        <p role="status">{(!enough && seen?.warning) || (aboutTeeth(teeth) ?? "Looks clear")}</p>
         <Button variant="secondary" onClick={onRemove}>
           Choose another
         </Button>

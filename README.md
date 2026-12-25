@@ -116,6 +116,9 @@ stateDiagram-v2
   the lines between the teeth and moves each one as a stiff piece. Nothing is generated, so "braces don't whiten" and
   "nothing outside the lips changes" are [tests](apps/web/src/tryon/simulate.test.ts), not promises
   ([why](docs/adr/0006-a-try-on-changes-your-own-teeth.md)).
+- **Crooked teeth, measured in millimetres.** A small network in the browser outlines every tooth in the photo, and our code
+  lays a regular 3D jaw over them and measures who's out of line. The photo shows the outlines before anything is sent, the
+  server gets numbers and finds the words ([why](docs/adr/0008-the-phone-measures-the-teeth.md)).
 - **Vision screening with an honest contract.** Closed-vocabulary findings, per-observation confidence, and a
   mandatory image-quality gate, so a bad photo gets "please retake" instead of invented findings. If the model
   doesn't answer, the scan still ends: it says that nobody has looked yet, keeps the photo, and one press asks again.
@@ -217,6 +220,7 @@ apps/web/              React 19 · Vite · TypeScript (strict) · TanStack Query
   src/jaw/             the 3D jaw, made in code with three.js and shared by the landing page and the app
   src/landing/         the landing page: React Three Fiber · GSAP · Lenis
   src/stage/           the jaw on every app screen: map, close-ups, score chart
+  src/teeth/           finds every tooth in a photo and measures how straight they stand, on the device
   src/tryon/           the try-on: finds a face and changes its own teeth, on the device
   src/example/         the online version: borrowed smiles, recorded answers, and what stands in for the server
 services/api/          FastAPI · Python 3.12 · uv · Pydantic v2 · SQLAlchemy 2 · Alembic
@@ -245,6 +249,8 @@ docs/                  ROADMAP.md (where this is going) · landing-page.md · ad
 - **The try-on has only been measured on people we made up:** three of them, in good light and in 24 kinds of bad photos. It
   needs a face from the front with teeth showing. The lower teeth stay as they are, and it can't mend a chip or fill a
   gap where a tooth is missing. Where it can't tell the teeth apart, it says so and moves nothing.
+- **How straight teeth are is measured in one photo from the front.** On 87 clinic photos that we sorted by eye, it flags 14 of 16
+  clearly crooked mouths, 7 of 26 slightly crooked ones and 7 of 45 straight ones. It can't see how the jaws bite.
 - **Findings are only as good as the vision model.** Small local models miss subtle issues; that's why
   everything is framed as screening, and a dentist reviews every plan. A real sore that a model calls mild is a note on the
   list and stops nobody.
