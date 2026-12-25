@@ -30,7 +30,7 @@ from smileos.rag.retriever import HybridRetriever
 from smileos.vision.schemas import Category, Findings
 from smileos.vision.triage import Triage, TriageLevel
 
-PLAN_PROMPT_VERSION = "care-plan-v3"
+PLAN_PROMPT_VERSION = "care-plan-v4"
 MAX_DRAFTS = 2
 MIN_CONFIDENCE = 0.4
 
@@ -94,7 +94,8 @@ You draft dental care plans for a licensed dentist to review. Use only the allow
 codes. Every step must cite the evidence numbers that support it. Prefer the least invasive
 option that addresses the observation; put more invasive options under alternatives. Never put
 two treatments that solve the same problem in steps.
-Never diagnose. The patient_summary must say the plan is a draft pending the dentist's review.
+Never diagnose. The patient_summary says in plain words what would happen and why. Leave out whether
+a dentist has approved the plan: the app shows that next to it.
 """
 
 
@@ -167,9 +168,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         draft = PlanDraft(
             steps=steps,
             patient_summary=(
-                "Before discussing cosmetic options, we recommend an in-person examination. "
-                + " ".join(triage.reasons)
-                + " This is a draft pending your dentist's review."
+                "Before discussing cosmetic options, we recommend an in-person examination. " + " ".join(triage.reasons)
             ),
         )
         return {"path": ["escalate"], "evidence": evidence, "draft": draft.model_dump(), "status": "escalated"}

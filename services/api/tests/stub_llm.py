@@ -63,7 +63,7 @@ CANNED: dict[str, dict] = {
         "alternatives": [
             {"code": "VENEER", "quantity": 2, "rationale": "Longer-lasting but irreversible option.", "citations": [2]}
         ],
-        "patient_summary": "This is a draft pending your dentist's review: a cleaning, whitening, then bonding one tooth.",
+        "patient_summary": "First a cleaning, so your real shade shows. Then whitening, and a small repair to one front tooth.",
     },
     "Judgement": {"faithful": True, "unsupported_claims": [], "refused": False},
 }
