@@ -44,6 +44,7 @@ class Scan(Base):
     findings: Mapped[dict[str, Any]]
     scores: Mapped[dict[str, Any] | None]
     triage: Mapped[dict[str, Any]]
+    teeth: Mapped[dict[str, Any] | None]  # measured on the phone, see vision/measured.py
     model_meta: Mapped[dict[str, Any]]
     share_token: Mapped[str | None] = mapped_column(String(64), unique=True)
     shared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -52,6 +53,11 @@ class Scan(Base):
     def escalated(self) -> bool:
         """Needs an in-person look first, so no scores, previews or prices are shown."""
         return self.triage.get("level") == "see_dentist"
+
+    @property
+    def unseen(self) -> bool:
+        """The model didn't answer, so nobody has looked at the photo yet."""
+        return self.triage.get("level") == "unseen"
 
     plan: Mapped[CarePlan | None] = relationship(back_populates="scan", cascade="all, delete-orphan", uselist=False)
 

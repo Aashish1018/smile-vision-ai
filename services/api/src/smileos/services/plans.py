@@ -35,6 +35,8 @@ async def generate_plan(c: Container, principal: Principal, scan_id: uuid.UUID) 
     scan = await get_scan(c, principal, scan_id)
     if scan.plan is not None:
         return scan.plan
+    if scan.unseen:
+        raise Conflict("Nobody has looked at this photo yet, so there's nothing to plan with.")
     _require_prices(c, scan)
 
     thread_id = f"care-plan:{scan.id}"

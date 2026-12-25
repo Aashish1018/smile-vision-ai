@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Gummy } from "@/components/Gummy";
 import { PageError } from "@/components/PageError";
-import { toNotes } from "@/components/scan/notes";
+import { lastWord, toNotes } from "@/components/scan/notes";
 import { Changes } from "@/components/scans/Changes";
 import { ScanCard } from "@/components/scans/ScanCard";
 import { comparable, summary } from "@/components/scans/trend";
@@ -49,7 +49,8 @@ function Scans({ scans }: { scans: Scan[] }) {
   const { lines, lead } = summary(scans);
   const withScores = useMemo(() => comparable(scans), [scans]);
   const [now, before] = withScores;
-  const serious = scans[0].triage.level === "see_dentist";
+  const last = lastWord(scans);
+  const serious = last?.triage.level === "see_dentist";
 
   // Every scored scan is a tooth, as tall as its score. With just one there's nothing to compare, so its notes are shown.
   const overTime = useMemo(
@@ -71,7 +72,9 @@ function Scans({ scans }: { scans: Scan[] }) {
           <Gummy as="h1" lines={lines} className="verdict" />
           <p className="part-lead">{lead}</p>
           <Button asChild size="lg" className="mt-7">
-            {serious ? <Link to={`/app/scans/${scans[0].id}`}>See why</Link> : <Link to="/app/scan">New scan</Link>}
+            {serious ? <Link to={`/app/scans/${last.id}`}>See why</Link>
+            : scans[0].triage.level === "unseen" ? <Link to={`/app/scans/${scans[0].id}`}>Open the scan</Link>
+            : <Link to="/app/scan">New scan</Link>}
           </Button>
         </header>
         <section className="mt-12">

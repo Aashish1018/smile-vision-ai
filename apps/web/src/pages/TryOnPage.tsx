@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Gummy } from "@/components/Gummy";
 import { PageError } from "@/components/PageError";
-import { newestReadable } from "@/components/solutions/options";
+import { lastWord } from "@/components/scan/notes";
 import { DentistFirst } from "@/components/tryon/DentistFirst";
 import { Looks } from "@/components/tryon/Looks";
 import { Looking, Mirror } from "@/components/tryon/Mirror";
@@ -28,7 +28,7 @@ export default function TryOnPage() {
   const [step, setStep] = useState<Step>({ name: "start" });
   const scans = useQuery({ queryKey: ["scans"], queryFn: api.scans, enabled: !EXAMPLE });
   // Online, every scan is of somebody we made up, so it says nothing about the person who's here.
-  const newest = scans.data && newestReadable(scans.data);
+  const newest = scans.data && lastWord(scans.data);
   const serious = newest?.triage.level === "see_dentist" ? newest : undefined;
   const current = useRef(0);
 

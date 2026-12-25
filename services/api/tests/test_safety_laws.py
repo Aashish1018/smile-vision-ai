@@ -1,5 +1,6 @@
 """The safety laws in CLAUDE.md, each written as an attempt to break it."""
 
+import asyncio
 import uuid
 
 import pytest
@@ -8,12 +9,13 @@ from langgraph.types import Command
 
 from smileos.agents.care_plan import AgentDeps, PlanDraft, build_care_plan_graph
 from smileos.api.schemas import ScanOut
-from smileos.core.errors import BadRequest, Forbidden
+from smileos.core.errors import BadRequest, Forbidden, ModelUnavailable
 from smileos.core.security import Principal
 from smileos.db.models import CarePlan, Scan
 from smileos.guardrails.safety import find_diagnostic_claims
 from smileos.rag.answer import answer_stream
 from smileos.services import plans
+from smileos.vision.measured import Measured, add_measured
 from smileos.vision.screening import screen_photo
 from smileos.vision.triage import TriageLevel, triage
 from tests.conftest import FakeChatModel
@@ -136,6 +138,41 @@ def test_a_possible_lesion_is_only_dropped_when_it_says_twice_that_it_is_nothing
     findings = findings_factory(("soft_tissue_lesion", "mild", 0.3))
     findings.observations[0].location, findings.observations[0].evidence = location, evidence
     assert triage(findings.seen()).level == TriageLevel.SEE_DENTIST
+
+
+def test_measured_teeth_never_push_a_warning_out(findings_factory):
+    """The phone's numbers come from outside. However many there are, what a dentist must look at stays and escalates."""
+    worst = findings_factory(*[("discoloration", "mild", 0.9)] * 11, ("soft_tissue_lesion", "mild", 0.3))
+    teeth = (13, 12, 11, 21, 22, 23, 43, 42, 41, 31, 32, 33)
+    facts = [{"kind": "behind", "tooth": t, "beside": None, "mm": 5} for t in teeth]
+    gaps = [{"kind": "gap", "tooth": a, "beside": b, "mm": 3} for a, b in ((11, 21), (41, 31), (12, 11), (42, 41))]
+    forged = Measured.model_validate({"teeth": [], "rows": ["upper", "lower"], "facts": facts + gaps})
+    found = add_measured(worst, forged)
+    assert triage(found).level == TriageLevel.SEE_DENTIST
+    type(found).model_validate(found.model_dump())  # and it can still be saved and read
+
+
+async def test_a_photo_nobody_looked_at_is_never_called_fine():
+    """The model doesn't answer. The scan still ends, says so, and offers nothing that would need somebody to have looked."""
+
+    class Asleep(FakeChatModel):
+        async def structured(self, **_):
+            raise ModelUnavailable()
+
+    for teeth in (None, Measured.model_validate({"teeth": [], "rows": ["upper"], "facts": []})):
+        result = await screen_photo(_jpeg(synthetic_smile()), llm=Asleep(), max_side=640, measured=teeth)
+        assert result.triage.level == TriageLevel.UNSEEN
+        assert "nobody has looked" in result.triage.reasons[0].lower()
+        assert (result.scores, result.preview) == (None, None)
+
+
+async def test_waiting_for_the_model_has_an_end():
+    class Slow(FakeChatModel):
+        async def structured(self, **_):
+            await asyncio.sleep(30)
+
+    result = await screen_photo(_jpeg(synthetic_smile()), llm=Slow(), max_side=640, patience_s=0.01)
+    assert result.triage.level == TriageLevel.UNSEEN
 
 
 # --- Escalated means no prices, previews or scores ----------------------------------------------

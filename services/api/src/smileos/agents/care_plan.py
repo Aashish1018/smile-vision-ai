@@ -212,7 +212,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
 
     def route(state: CarePlanState) -> Literal["retake", "escalate", "retrieve"]:
         level = Triage.model_validate(state["triage"]).level
-        if level == TriageLevel.RETAKE:
+        if level in (TriageLevel.RETAKE, TriageLevel.UNSEEN):
             return "retake"
         return "escalate" if level == TriageLevel.SEE_DENTIST else "retrieve"
 

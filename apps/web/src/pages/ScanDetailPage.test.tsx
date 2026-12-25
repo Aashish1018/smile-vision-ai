@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { useStage } from "@/stage/store";
 import ScanDetailPage from "./ScanDetailPage";
@@ -18,11 +19,16 @@ const SCAN = {
 };
 
 let scan: object;
+/** What the server says when it's asked to look again. */
+let second: (init: RequestInit) => Response | Promise<Response>;
+const events = (...all: [string, unknown][]) =>
+  new Response(all.map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
 beforeEach(() => {
   window.scrollTo = vi.fn() as typeof window.scrollTo;
   URL.createObjectURL = () => "blob:photo";
   URL.revokeObjectURL = () => {};
-  vi.stubGlobal("fetch", async (url: string) => {
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url.endsWith("/s1/look")) return second(init);
     if (url.endsWith("/api/clinics")) return json([{ slug: "a", name: "Clinic A", currency: "INR" }]);
     if (url.includes("/image/")) return new Response(new Blob(["photo"]));
     return json(url.includes("/api/scans/") ? scan : { access_token: "t" });
@@ -67,5 +73,47 @@ describe("ScanDetailPage", () => {
     expect(screen.getByRole("button", { name: "When can't it wait?" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /whitening|bonding|veneers|aligners/i })).not.toBeInTheDocument();
     expect(useStage.getState().serious).toBe(true);
+  });
+});
+
+describe("a photo that nobody has looked at", () => {
+  const canine = { category: "misalignment", teeth: [13], location: "upper right canine (13)", severity: "moderate", confidence: 0.9, evidence: "It stands about 2 mm higher.", measured: true };
+  const UNSEEN = {
+    ...SCAN, preview_available: false, scores: null, findings: { ...SCAN.findings, summary: "One tooth is out of line.", observations: [canine] },
+    triage: { level: "unseen", reasons: ["Nobody has looked at the gums, the colour or for spots yet."] },
+  };
+
+  it("shows what was measured, and no score, plan or treatment", async () => {
+    scan = UNSEEN;
+    await open();
+    expect(screen.getByRole("heading", { level: 1, name: "The AI didn't answer" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "What we measured without it" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Misalignment/ })).toHaveTextContent("It stands about 2 mm higher");
+    expect(screen.queryByRole("button", { name: "Draft my plan" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "See every option" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/out of 100/)).not.toBeInTheDocument();
+  });
+
+  it("can be looked at again without sending it again", async () => {
+    scan = UNSEEN;
+    second = () => events(["stage", { stage: "screening" }], ["scan", SCAN]);
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Look again" }));
+    expect(await screen.findByRole("heading", { name: "91 out of 100" }, { timeout: 2000 })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Look again" })).not.toBeInTheDocument();
+  });
+
+  it("stays as it was when that doesn't work either, or when you'd rather not wait", async () => {
+    scan = UNSEEN;
+    second = () => events(["error", { code: "rate_limited", message: "Too many requests. Please wait a minute." }]);
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Look again" }));
+    expect(await screen.findByText(/Please wait a minute/)).toBeInTheDocument();
+
+    second = ({ signal }) => new Promise((_, fail) => signal!.addEventListener("abort", () => fail(new DOMException("Aborted", "AbortError"))));
+    await userEvent.click(screen.getByRole("button", { name: "Look again" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "The AI didn't answer" })).toBeInTheDocument();
+    expect(screen.queryByText(/Please wait a minute/)).not.toBeInTheDocument();
   });
 });

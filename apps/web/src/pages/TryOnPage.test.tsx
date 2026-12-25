@@ -85,6 +85,13 @@ describe("somebody who needs a dentist gets nothing to try on and no price, only
     expect(screen.getByRole("link", { name: "See what was noticed" })).toHaveAttribute("href", "/app/scans/s");
   });
 
+  it.each(["retake", "unseen"])("even if a newer photo says nothing (%s)", async (level) => {
+    const flagged = { id: "s", triage: { level: "see_dentist", reasons: ["Something on the gum should be looked at."] }, findings: { observations: [] } };
+    scans = [{ ...flagged, id: "newer", triage: { level, reasons: ["No answer."] } }, flagged];
+    await open();
+    await onlyTheWayThere();
+  });
+
   it("even if we can't find out whether a scan was flagged", async () => {
     const works = globalThis.fetch;
     vi.stubGlobal("fetch", async (url: string) => (url.endsWith("/api/scans") ? new Response("", { status: 502 }) : works(url)));

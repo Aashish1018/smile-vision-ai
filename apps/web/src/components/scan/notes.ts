@@ -11,7 +11,7 @@ export function toNotes(findings: Scan["findings"]): Note[] {
     teeth: o.teeth,
     gums: ON_THE_GUMS.includes(o.category),
     title: CATEGORY_LABEL[o.category],
-    sure: `${Math.round(o.confidence * 100)}% sure`,
+    sure: o.measured ? "measured" : `${Math.round(o.confidence * 100)}% sure`,
   }));
 }
 
@@ -22,9 +22,13 @@ export const word = (n: number) => WORDS[n] ?? String(n);
 /** "Two points" */
 export const count = (n: number, thing: string) => `${word(n)} ${thing}${n === 1 ? "" : "s"}`;
 
+/** The newest photo that somebody looked at. One that was too dark, or that got no answer, doesn't lift an earlier warning. */
+export const lastWord = (scans: Scan[]) => scans.find(({ triage }) => triage.level === "routine" || triage.level === "see_dentist");
+
 /** What the screening makes of a photo, in a few words. Decided by the triage rules, not by the model. */
 export function headline({ triage, findings }: Scan): string[] {
   if (triage.level === "retake") return ["Let's try", "another photo"];
+  if (triage.level === "unseen") return ["The AI", "didn't answer"];
   if (triage.level === "see_dentist") return ["See a dentist first"];
   const notes = findings.observations?.length ?? 0;
   return notes ? ["Nothing urgent spotted,", count(notes, "note").toLowerCase()] : ["Nothing stood out,", "keep brushing"];

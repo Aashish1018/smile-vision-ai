@@ -1,6 +1,7 @@
-"""Photo screening pipeline: normalize → vision findings → triage → scores → preview.
+"""Photo screening pipeline: normalize → vision findings → measured teeth → triage → scores → preview.
 
-Scores and the preview are cosmetic, so only a routine photo gets them.
+Scores and the preview are cosmetic, so only a routine photo gets them. If the model doesn't answer, the scan still
+ends: with what the phone measured, and with the verdict that nobody has looked yet.
 """
 
 from __future__ import annotations
@@ -10,15 +11,21 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+from smileos.core.errors import ModelUnavailable
+from smileos.core.logging import log
 from smileos.imaging.normalize import normalize_photo
 from smileos.imaging.preview import PreviewResult, whiten
 from smileos.llm.client import ChatModel
+from smileos.vision.measured import Measured, add_measured
 from smileos.vision.prompts import FINDINGS_PROMPT_VERSION, FINDINGS_SYSTEM, FINDINGS_USER
-from smileos.vision.schemas import Findings
+from smileos.vision.schemas import Findings, ImageQuality
 from smileos.vision.scoring import Scores, score_findings
 from smileos.vision.triage import Triage, TriageLevel, triage
 
 StageCallback = Callable[[str], Awaitable[None]]
+
+# Before anybody has looked: we have a photo, and that's all we know about it.
+_NOTHING_YET = Findings(image_quality=ImageQuality.ACCEPTABLE, teeth_visible=True, observations=[], summary="")
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,25 +43,40 @@ async def _noop(_: str) -> None:
     return None
 
 
+async def _told(llm: ChatModel, photo: bytes, patience_s: float) -> Findings | None:
+    try:
+        async with asyncio.timeout(patience_s):
+            return await llm.structured(
+                operation="vision.findings",
+                system=FINDINGS_SYSTEM,
+                user=FINDINGS_USER,
+                schema=Findings,
+                images=[photo],
+            )
+    except (ModelUnavailable, TimeoutError) as exc:
+        log.warning("nobody_looked", error=repr(exc))
+        return None
+
+
 async def screen_photo(
-    raw: bytes, *, llm: ChatModel, max_side: int, on_stage: StageCallback = _noop
+    raw: bytes,
+    *,
+    llm: ChatModel,
+    max_side: int,
+    measured: Measured | None = None,
+    patience_s: float = 90,
+    on_stage: StageCallback = _noop,
 ) -> ScreeningResult:
     started = time.perf_counter()
     await on_stage("normalizing")
     photo = await asyncio.to_thread(normalize_photo, raw, max_side=max_side)
 
     await on_stage("screening")
-    raw_findings = await llm.structured(
-        operation="vision.findings",
-        system=FINDINGS_SYSTEM,
-        user=FINDINGS_USER,
-        schema=Findings,
-        images=[photo],
-    )
-    findings = raw_findings.seen().in_screening_language()
+    told = await _told(llm, photo, patience_s)
+    findings = add_measured(told.seen().in_screening_language() if told else _NOTHING_YET, measured)
 
     await on_stage("scoring")
-    tri = triage(findings)
+    tri = triage(findings, looked=told is not None)
     routine = tri.level == TriageLevel.ROUTINE
     scores = score_findings(findings) if routine else None
 

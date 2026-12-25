@@ -84,9 +84,6 @@ export function solutionLines(scan: Scan | undefined, groups: Group[]): string[]
   return [`${count(notes, "note")},`, `${count(codesOf(groups).size, "way").toLowerCase()} to help`];
 }
 
-/** The newest photo that could be read. */
-export const newestReadable = (scans: Scan[]) => scans.find((s) => s.triage.level !== "retake");
-
 /** "6-18 months" reads better as "6 to 18 months". */
 export const inWords = (duration: string) => duration.replace(/(\d)-(\d)/g, "$1 to $2").replace(/^./, (c) => c.toUpperCase());
 

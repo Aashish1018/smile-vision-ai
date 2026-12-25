@@ -13,6 +13,7 @@ from smileos.agents.catalog import Clinic, CostEstimate, Treatment
 from smileos.db.models import CarePlan, Scan
 from smileos.guardrails.safety import screening_text
 from smileos.rag.documents import Document
+from smileos.vision.measured import Measured
 from smileos.vision.schemas import Category, Findings
 from smileos.vision.scoring import Deduction, Scores, deductions
 from smileos.vision.triage import Triage
@@ -63,6 +64,7 @@ class ScanOut(BaseModel):
     scores: Scores | None
     deductions: list[Deduction] = Field(description="Which observation cost which points. Empty without scores.")
     triage: Triage
+    teeth: Measured | None = Field(description="The teeth that were found and measured on the phone.")
     preview_available: bool
     share_token: str | None
     model_meta: dict[str, Any]
@@ -84,6 +86,7 @@ class ScanOut(BaseModel):
             scores=scores,
             deductions=deductions(findings) if scores else [],
             triage=Triage(level=s.triage["level"], reasons=[screening_text(r) for r in s.triage["reasons"]]),
+            teeth=Measured.model_validate(s.teeth) if s.teeth else None,
             preview_available=s.preview_applied and not s.escalated,
             share_token=None if s.escalated else s.share_token,
             model_meta=s.model_meta,

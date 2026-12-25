@@ -116,7 +116,8 @@ stateDiagram-v2
   "nothing outside the lips changes" are [tests](apps/web/src/tryon/simulate.test.ts), not promises
   ([why](docs/adr/0006-a-try-on-changes-your-own-teeth.md)).
 - **Vision screening with an honest contract.** Closed-vocabulary findings, per-observation confidence, and a
-  mandatory image-quality gate, so a bad photo gets "please retake" instead of invented findings.
+  mandatory image-quality gate, so a bad photo gets "please retake" instead of invented findings. If the model
+  doesn't answer, the scan still ends: it says that nobody has looked yet, keeps the photo, and one press asks again.
   Temperature 0 with a fixed seed, so the same photo gets the same result (the old prototype picked one of six
   canned reports at random).
 - **Hybrid RAG done properly.** Heading-aware chunks with contextual headers → `bge-small` embeddings
@@ -136,7 +137,7 @@ stateDiagram-v2
 - **Privacy by default.** The browser redraws a photo before sending it, so its location never leaves the phone. The
   server re-encodes it again, stores it privately, and serves it only to its owner or their clinic. PII is redacted before any model call. Share links are opt-in, need explicit
   consent, expose only images and scores, and can be revoked.
-- **Production hygiene.** Strict typing (pyright, TS `strict`), 191 backend tests at 93% coverage and 179 for the web
+- **Production hygiene.** Strict typing (pyright, TS `strict`), 219 backend tests at 94% coverage and 190 for the web
   app, Playwright tests of the landing page, the full patient-to-dentist journey, the try-on and the online version, Alembic
   migrations, multi-stage non-root images with baked-in model weights, SBOM and provenance attestations, CodeQL and
   Dependabot.

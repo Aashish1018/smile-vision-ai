@@ -9,7 +9,7 @@ import { ScoreCard } from "./ScoreCard";
 import { Verdict } from "./Verdict";
 
 const seen = (o: Partial<Observation>): Observation => ({
-  category: "discoloration", severity: "mild", confidence: 0.72, location: "upper front teeth", evidence: "Yellow tint.", teeth: [11, 21], ...o,
+  category: "discoloration", severity: "mild", confidence: 0.72, location: "upper front teeth", evidence: "Yellow tint.", teeth: [11, 21], measured: false, ...o,
 });
 
 function scanWith(observations: Observation[], over: Partial<Scan> = {}): Scan {
@@ -41,6 +41,14 @@ describe("Verdict", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Too dark");
     expect(screen.queryByText(/A little yellow/)).not.toBeInTheDocument();
   });
+
+  it("never sounds like good news when nobody has looked", () => {
+    const unseen: Partial<Scan> = { triage: { level: "unseen", reasons: ["Nobody has looked at the gums, the colour or for spots yet."] } };
+    const { container } = render(<Verdict scan={scanWith([], { ...unseen, findings: { ...scanWith([]).findings, summary: "" } })} />);
+    expect(screen.getByRole("heading", { level: 1, name: "The AI didn't answer" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Nobody has looked at the gums, the colour or for spots yet");
+    expect(container).not.toHaveTextContent(/nothing|urgent|keep brushing/i);
+  });
 });
 
 describe("NoteList", () => {
@@ -55,6 +63,13 @@ describe("NoteList", () => {
     expect(note).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(note);
     expect(useStage.getState().picked).toBeNull();
+  });
+
+  it("says that something was measured, not how sure a model is", () => {
+    const canine = seen({ category: "misalignment", confidence: 0.9, location: "upper right canine (13)", teeth: [13], measured: true });
+    render(<NoteList notes={toNotes(scanWith([canine]).findings)} observations={[canine]} />);
+    expect(screen.getByRole("button", { name: /Misalignment/ })).toHaveTextContent("measured");
+    expect(screen.queryByText(/% sure/)).not.toBeInTheDocument();
   });
 
   it("says so when the tooth map has no place for a note", () => {

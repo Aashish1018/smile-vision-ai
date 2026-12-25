@@ -22,6 +22,7 @@ function scan(id: string, over: Partial<Scan> = {}): Scan {
 }
 const dentist = { triage: { level: "see_dentist", reasons: ["Possible decay."] } } as Partial<Scan>;
 const retake = { triage: { level: "retake", reasons: ["Too dark"] }, scores: null } as Partial<Scan>;
+const unseen = { triage: { level: "unseen", reasons: ["Nobody has looked."] }, scores: null } as Partial<Scan>;
 
 describe("summary", () => {
   it("compares the last two scans that have a score", () => {
@@ -36,9 +37,13 @@ describe("summary", () => {
   it("puts a dentist before any numbers", () => {
     expect(summary([scan("b", dentist), scan("a")]).lines).toEqual(["See a dentist first"]);
   });
+  it.each([retake, unseen])("isn't talked out of it by a newer photo that says nothing", (newer) => {
+    expect(summary([scan("c", newer), scan("b", dentist), scan("a")]).lines).toEqual(["See a dentist first"]);
+  });
   it("has something to say with one scan, or none that could be scored", () => {
     expect(summary([scan("a")]).lines).toEqual(["One scan so far"]);
     expect(summary([scan("a", retake)]).lines).toEqual(["Let's try", "another photo"]);
+    expect(summary([scan("a", unseen)]).lines).toEqual(["Nobody has looked", "at it yet"]);
   });
   it("doesn't compare two people whose smiles were borrowed", () => {
     const of = (example: string, overall: number) => scan("a", { model_meta: { example }, scores: score(overall) });
@@ -46,7 +51,8 @@ describe("summary", () => {
     expect(summary([of("gap", 82), of("coffee", 92), of("gap", 82)]).lines).toEqual(["About the same"]);
   });
   it("names a scan in a few words", () => {
-    expect([scan("a"), scan("a", dentist), scan("a", retake)].map(inShort)).toEqual(["One note", "See a dentist first", "Photo wasn't clear"]);
+    const all = [scan("a"), scan("a", dentist), scan("a", retake), scan("a", unseen)];
+    expect(all.map(inShort)).toEqual(["One note", "See a dentist first", "Photo wasn't clear", "Not looked at yet"]);
   });
 });
 
@@ -66,6 +72,17 @@ describe("ScansPage", () => {
       </QueryClientProvider>,
     );
   };
+
+  it("leads to the scan that a dentist should see, even when a newer photo says nothing", async () => {
+    open([scan("asleep", unseen), scan("urgent", dentist)]);
+    expect(await screen.findByRole("link", { name: "See why" })).toHaveAttribute("href", "/app/scans/urgent");
+    expect(useStage.getState().serious).toBe(true);
+  });
+
+  it("leads back to the photo that nobody has looked at yet", async () => {
+    open([scan("asleep", unseen), scan("old")]);
+    expect(await screen.findByRole("link", { name: "Open the scan" })).toHaveAttribute("href", "/app/scans/asleep");
+  });
 
   it("makes a column of every scored scan, oldest first, and shows a scan's notes while you point at it", async () => {
     open([scan("new", { created_at: day(20), scores: score(86) }), scan("dark", retake), scan("old", { created_at: day(3) })]);
