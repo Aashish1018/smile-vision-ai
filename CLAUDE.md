@@ -35,6 +35,7 @@ When two designs both work, take the one that:
 | Never state that someone *has* a condition. Say what was noticed and who should look. | Now |
 | Never invent. An unknown price, tooth or date is shown as unknown, not dropped or guessed. If something isn't real yet, the page says so. | Now |
 | Photos are private, redrawn on the phone and re-encoded on the server to lose EXIF, and served only through authorised routes. | Now |
+| A key that somebody brings for their own AI stays in their browser. The server uses it for one request and never stores, logs or repeats it. | Now |
 | A look changes only what its treatment can change. Cleaning doesn't straighten, braces don't whiten. | Now |
 | A try-on happens on the phone. The photo isn't uploaded for it. | Now |
 | Every picture of a future smile says that it's an example, not a prediction. | Now |
@@ -70,7 +71,8 @@ services/api/             FastAPI, Python 3.12 (uv)
     vision/ imaging/      photo to findings, scoring, triage; whitening mask
     agents/               care-plan graph and treatment catalogue
     rag/                  hybrid retrieval and cited answers
-    guardrails/ llm/      wording, privacy and injection filters; model client with fallback
+    guardrails/ llm/      wording, privacy and injection filters; model client with fallback, the AIs that people can pick
+                          (providers.py), what those cost (prices.py)
   knowledge/              sourced articles and catalog.yaml (treatments, demo clinic prices)
   evals/                  datasets, thresholds, runner
   examples/               records what the server says about the made-up people, for the online version

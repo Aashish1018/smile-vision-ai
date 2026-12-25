@@ -15,7 +15,7 @@ knowledge base.
 </p>
 
 Built local-first: everything runs on your machine with Ollama, with no API keys and no GPU required for
-the stub-backed demo.
+the stub-backed demo. If you'd rather have a stronger model look, pick one on the scan page and use your own key.
 
 ![CI](https://img.shields.io/badge/CI-lint%20·%20types%20·%20tests%20·%20evals%20·%20e2e-6f9a6c)
 ![Python](https://img.shields.io/badge/python-3.12-3776AB)
@@ -142,6 +142,9 @@ stateDiagram-v2
 - **Privacy by default.** The browser redraws a photo before sending it, so its location never leaves the phone. The
   server re-encodes it again, stores it privately, and serves it only to its owner or their clinic. PII is redacted before any model call. Share links are opt-in, need explicit
   consent, expose only images and scores, and can be revoked.
+- **Your own AI, if you like.** Google, OpenAI, Anthropic or OpenRouter instead of the model on your computer. The page says
+  roughly what a photo costs and who gets it before you send it. Your key stays in your browser: the server uses it for one
+  request and never stores or logs it, and a test looks for it in the database, the logs, the traces and the errors.
 - **Production hygiene.** Strict typing (pyright, TS `strict`), 219 backend tests at 94% coverage and 190 for the web
   app, Playwright tests of the landing page, the full patient-to-dentist journey, the try-on and the online version, Alembic
   migrations, multi-stage non-root images with baked-in model weights, SBOM and provenance attestations, CodeQL and
@@ -182,6 +185,8 @@ docker compose -f compose.yaml -f compose.e2e.yaml up --build
 ollama pull gemma3:4b
 docker compose up --build
 ```
+
+No model and no graphics card? Start it all the same, and pick **Your own key** under "Which AI looks at it?" on the scan page.
 
 Open http://localhost:5173. There is nothing to sign in to: **Try a screening** opens the patient side, and the
 switch at the top opens the clinic side, with the review queue and metrics. If port 5173 is taken:
