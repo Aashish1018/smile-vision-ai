@@ -59,9 +59,9 @@ export function Painted({ photo, own, treatments = [], clinic }: Props) {
     setProblem(undefined);
     setBusy("Finding your teeth");
     try {
-      const { teeth } = await (await import("@/teeth")).examine(photo);
-      if (!teeth.length) throw new Error("We can't find any teeth in this photo, so nothing was sent");
-      const part = await partOf(photo, teeth);
+      const found = await import("@/teeth").then((finder) => finder.examine(photo)).catch(() => null);
+      if (!found?.teeth.length) throw new Error("We couldn't find teeth in this photo, so nothing was sent");
+      const part = await partOf(photo, found.teeth);
       setBusy(`Google is painting “${LOOKS[look].name}”, that takes about 10 seconds`);
       const painted = await api.paint(part.photo, part.teeth, look, aiHeaders(google));
       const painting = { at: Date.now(), look, print: printOf(photo), before: part.photo, teeth: painted };

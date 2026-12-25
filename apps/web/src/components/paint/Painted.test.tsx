@@ -133,11 +133,14 @@ describe("when it doesn't work", () => {
     expect(Boolean(screen.queryByRole("link", { name: /key/ }))).toBe(code === "ai_key");
   });
 
-  it("sends nothing where there are no teeth", async () => {
-    examine.mockResolvedValue({ teeth: [], rows: [], facts: [] });
+  it.each([
+    ["there are no teeth", () => examine.mockResolvedValue({ teeth: [], rows: [], facts: [] })],
+    ["this phone can't look for them", () => examine.mockRejectedValue(new Error("no available backend found"))],
+  ])("sends nothing where %s", async (_, prepare) => {
+    prepare();
     open();
     await userEvent.click(await button());
-    expect(await screen.findByRole("alert")).toHaveTextContent("We can't find any teeth");
+    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't find teeth in this photo, so nothing was sent");
     expect(sent).toHaveLength(0);
   });
 
