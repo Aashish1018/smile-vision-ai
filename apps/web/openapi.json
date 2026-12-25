@@ -312,6 +312,82 @@
     }
    }
   },
+  "/api/models": {
+   "get": {
+    "tags": [
+     "ai"
+    ],
+    "summary": "Which AI models can look at a photo",
+    "description": "The ones on this computer, or with a company and a key, what that key can use. A wrong key is told at once.",
+    "operationId": "seeing_models_api_models_get",
+    "parameters": [
+     {
+      "name": "X-AI-Provider",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "local",
+       "title": "X-Ai-Provider"
+      }
+     },
+     {
+      "name": "X-AI-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Key"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SeeingModels"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/scans": {
    "post": {
     "tags": [
@@ -321,6 +397,70 @@
     "description": "Server-sent events: `stage` (normalizing \u2192 screening \u2192 scoring \u2192 preview \u2192 saving), then `scan` with the result, or `error`.",
     "operationId": "create_scan_api_scans_post",
     "parameters": [
+     {
+      "name": "X-AI-Provider",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Provider"
+      }
+     },
+     {
+      "name": "X-AI-Model",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Model"
+      }
+     },
+     {
+      "name": "X-AI-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Key"
+      }
+     },
+     {
+      "name": "X-AI-Think",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Think"
+      }
+     },
      {
       "name": "authorization",
       "in": "header",
@@ -438,6 +578,70 @@
        "type": "string",
        "format": "uuid",
        "title": "Scan Id"
+      }
+     },
+     {
+      "name": "X-AI-Provider",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Provider"
+      }
+     },
+     {
+      "name": "X-AI-Model",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Model"
+      }
+     },
+     {
+      "name": "X-AI-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Key"
+      }
+     },
+     {
+      "name": "X-AI-Think",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Think"
       }
      },
      {
@@ -754,6 +958,70 @@
       }
      },
      {
+      "name": "X-AI-Provider",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Provider"
+      }
+     },
+     {
+      "name": "X-AI-Model",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Model"
+      }
+     },
+     {
+      "name": "X-AI-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Key"
+      }
+     },
+     {
+      "name": "X-AI-Think",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Think"
+      }
+     },
+     {
       "name": "authorization",
       "in": "header",
       "required": false,
@@ -974,6 +1242,70 @@
     "summary": "Ask a question; answer streams with citations",
     "operationId": "chat_api_chat_post",
     "parameters": [
+     {
+      "name": "X-AI-Provider",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Provider"
+      }
+     },
+     {
+      "name": "X-AI-Model",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Model"
+      }
+     },
+     {
+      "name": "X-AI-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Key"
+      }
+     },
+     {
+      "name": "X-AI-Think",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Ai-Think"
+      }
+     },
      {
       "name": "authorization",
       "in": "header",
@@ -2483,6 +2815,103 @@
      "sparse_rank"
     ],
     "title": "SearchHit"
+   },
+   "SeeingModel": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "thinks": {
+      "type": "boolean",
+      "title": "Thinks",
+      "description": "It can think before it answers."
+     },
+     "inr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Inr",
+      "description": "Rupees a photo costs, roughly. Nothing if we don't know."
+     },
+     "inr_thinking": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Inr Thinking",
+      "description": "The same if it thinks first."
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "thinks"
+    ],
+    "title": "SeeingModel",
+    "description": "A model that can look at a photo and answer in the form we need."
+   },
+   "SeeingModels": {
+    "properties": {
+     "models": {
+      "items": {
+       "$ref": "#/components/schemas/SeeingModel"
+      },
+      "type": "array",
+      "title": "Models"
+     },
+     "start_with": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start With",
+      "description": "The one to begin with. Nothing if that's what you get without picking."
+     },
+     "here": {
+      "type": "boolean",
+      "title": "Here",
+      "description": "They run on this computer or next to it, so a photo stays here.",
+      "default": false
+     },
+     "prices_from": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prices From",
+      "description": "The day the prices are from. Nothing if they're free."
+     }
+    },
+    "type": "object",
+    "required": [
+     "models",
+     "start_with"
+    ],
+    "title": "SeeingModels"
    },
    "Severity": {
     "type": "string",

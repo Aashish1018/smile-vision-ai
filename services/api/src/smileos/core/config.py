@@ -61,6 +61,7 @@ class Settings(BaseSettings):
     llm_timeout_s: float = 120.0
     llm_seed: int = 7
     scan_patience_s: float = 90.0  # after that a scan ends without the model, and the person can ask again
+    think_factor: float = 2.5  # a model that was asked to think first gets that much more time for everything
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_dim: int = 384
     reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"

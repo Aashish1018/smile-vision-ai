@@ -24,6 +24,7 @@ from itertools import chain, zip_longest
 from typing import Annotated, Any, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
+from langgraph.runtime import Runtime
 from langgraph.types import interrupt
 from pydantic import BaseModel, Field
 
@@ -108,9 +109,15 @@ class CarePlanState(TypedDict, total=False):
 
 @dataclass
 class AgentDeps:
-    llm: ChatModel
     retriever: HybridRetriever
     catalog: Catalog
+
+
+@dataclass(frozen=True)
+class AgentRun:
+    """Handed over anew for every run. LangGraph writes the state to the database, but not this: it can hold a key."""
+
+    llm: ChatModel
 
 
 DRAFT_SYSTEM = """\
@@ -331,7 +338,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         chunks = [*menu.values(), *list(found.values())[:MAX_FOUND]]
         return {"path": ["retrieve"], "evidence": [evidence_from(n, c) for n, c in enumerate(chunks, 1)]}
 
-    async def draft(state: CarePlanState) -> CarePlanState:
+    async def draft(state: CarePlanState, runtime: Runtime[AgentRun]) -> CarePlanState:
         findings = Findings.model_validate(state["findings"])
         allowed = _allowed_codes(catalog, findings)
         menu = "\n".join(f"- {c}: {catalog.treatments[c].name} (per {catalog.treatments[c].unit})" for c in allowed)
@@ -343,7 +350,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
                 f"- {e}" for e in state["errors"]
             )
         try:
-            plan = await deps.llm.structured(
+            plan = await runtime.context.llm.structured(
                 operation="care_plan.draft", system=DRAFT_SYSTEM, user=user, schema=PlanDraft
             )
         except ModelUnavailable as exc:
@@ -427,7 +434,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
             out["status"] = "rejected"
         return out
 
-    g = StateGraph(CarePlanState)
+    g = StateGraph(CarePlanState, context_schema=AgentRun)
     for name, fn in [
         ("gate", gate), ("retake", retake), ("escalate", escalate), ("retrieve", retrieve),
         ("draft", draft), ("validate", validate), ("estimate", estimate), ("review", review),

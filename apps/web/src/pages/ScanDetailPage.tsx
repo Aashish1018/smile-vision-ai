@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Printer, ScanSearch, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { AnotherAi, WhereTo } from "@/components/capture/AiSettings";
 import { useScreening } from "@/components/capture/screening";
 import { measure } from "@/components/capture/teeth";
 import { Waiting } from "@/components/capture/Waiting";
@@ -26,6 +27,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApiImage } from "@/hooks/useApiImage";
 import { MouthMap } from "@/jaw/MouthMap";
+import { aiReady, useAiChoice } from "@/lib/ai";
 import { api, ApiError, EXAMPLE, fetchPhoto, type Scan } from "@/lib/api";
 import { formatDate } from "@/lib/labels";
 import { scoreWith, toColumns } from "@/lib/score";
@@ -59,6 +61,8 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
   const notes = useMemo(() => toNotes(scan.findings), [scan.findings]);
   const clinics = useQuery({ queryKey: ["clinics"], queryFn: api.clinics, staleTime: Infinity });
   const clinic = clinics.data?.find((c) => c.slug === scan.clinic)?.name;
+  const looked = scan.model_meta.looked as { model: string } | null | undefined;
+  const ready = aiReady(useAiChoice());
   const retake = scan.triage.level === "retake";
   const unseen = scan.triage.level === "unseen";
   const serious = scan.triage.level === "see_dentist";
@@ -82,6 +86,7 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
         <p className="mb-6 text-sm font-semibold text-muted-foreground">
           {formatDate(scan.created_at)}
           {clinic && `, ${clinic}`}
+          {looked && `, looked at by ${looked.model}`}
         </p>
         <Verdict scan={scan} />
         {retake && (
@@ -91,12 +96,14 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
         )}
         {unseen && (
           <>
-            <Button size="lg" className="mt-8" onClick={onLookAgain}>
+            <Button size="lg" className="mt-8" onClick={onLookAgain} disabled={!ready}>
               Look again
             </Button>
-            <p className="mt-3 max-w-[44ch] text-sm text-muted-foreground" role={failed ? "alert" : undefined}>
-              {failed ?? "Your photo is saved, so there's no need for a new one"}
-            </p>
+            <div className="mt-3 max-w-[44ch] text-sm text-muted-foreground">
+              <span role={failed ? "alert" : undefined}>{failed ?? "Your photo is saved, so there's no need for a new one"}</span>
+              <WhereTo />
+            </div>
+            <AnotherAi className="mt-6" />
           </>
         )}
         {notes.length > 0 && (
@@ -204,7 +211,7 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
           </p>
         )}
         {!unseen && !serious && !scan.plan && !EXAMPLE && (
-          <Button variant="secondary" onClick={onLookAgain}>
+          <Button variant="secondary" onClick={onLookAgain} disabled={!ready}>
             <ScanSearch /> Look again
           </Button>
         )}
@@ -212,6 +219,14 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
           <Printer /> Print or save as PDF
         </Button>
         <DeleteScan id={scan.id} />
+        {!unseen && !serious && !scan.plan && !EXAMPLE && (
+          <div className="mt-4 w-full print:hidden">
+            <AnotherAi />
+            <div className="mt-3 text-sm">
+              <WhereTo />
+            </div>
+          </div>
+        )}
       </footer>
     </>
   );

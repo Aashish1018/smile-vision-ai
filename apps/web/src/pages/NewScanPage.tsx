@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Camera as CameraIcon, ImageUp } from "lucide-react";
 import { toast } from "sonner";
+import { AiSettings, WhereTo } from "@/components/capture/AiSettings";
 import { Camera } from "@/components/capture/Camera";
 import { useScreening } from "@/components/capture/screening";
 import { SmileDrawing } from "@/components/capture/Smile";
@@ -13,6 +14,7 @@ import { Outlines } from "@/components/Outlines";
 import { PageError } from "@/components/PageError";
 import { Button } from "@/components/ui/button";
 import { Mouths } from "@/example/Mouths";
+import { aiReady, useAiChoice } from "@/lib/ai";
 import { api, EXAMPLE, type Clinic, type Measured } from "@/lib/api";
 import { formatMoney } from "@/lib/labels";
 import { redraw } from "@/lib/photo";
@@ -35,6 +37,7 @@ export default function NewScanPage() {
   const [camera, setCamera] = useState(false);
   const { step, failed, screen, stop, forgive } = useScreening();
   const teeth = useTeeth(photo?.file);
+  const ready = aiReady(useAiChoice()) || EXAMPLE;
   const clinic = chosen ?? clinics.data?.[0]?.slug;
   const busy = step !== null;
 
@@ -114,6 +117,12 @@ export default function NewScanPage() {
         </div>
       </fieldset>
 
+      {!EXAMPLE && (
+        <div className="mt-8">
+          <AiSettings />
+        </div>
+      )}
+
       {failed && (
         <p role="alert" className="mt-6 rounded-3xl bg-secondary p-5 font-semibold">
           {failed}
@@ -121,11 +130,12 @@ export default function NewScanPage() {
         </p>
       )}
       <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Button size="lg" onClick={submit} disabled={!photo || !clinic}>
+        <Button size="lg" onClick={submit} disabled={!photo || !clinic || !ready}>
           {EXAMPLE ? "Screen this smile" : "Screen my photo"}
         </Button>
         <p className="max-w-[40ch] text-sm text-muted-foreground">
           {EXAMPLE ? "Nothing leaves this browser" : "Nothing is sent until you press this, and location data never leaves your device"}
+          {!EXAMPLE && <WhereTo />}
           <span className="mt-1 block">A screening, not a diagnosis</span>
         </p>
       </div>

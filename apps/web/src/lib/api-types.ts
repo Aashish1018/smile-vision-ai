@@ -146,6 +146,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which AI models can look at a photo
+         * @description The ones on this computer, or with a company and a key, what that key can use. A wrong key is told at once.
+         */
+        get: operations["seeing_models_api_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/scans": {
         parameters: {
             query?: never;
@@ -930,6 +950,52 @@ export interface components {
             sparse_rank: number | null;
         };
         /**
+         * SeeingModel
+         * @description A model that can look at a photo and answer in the form we need.
+         */
+        SeeingModel: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Thinks
+             * @description It can think before it answers.
+             */
+            thinks: boolean;
+            /**
+             * Inr
+             * @description Rupees a photo costs, roughly. Nothing if we don't know.
+             */
+            inr?: number | null;
+            /**
+             * Inr Thinking
+             * @description The same if it thinks first.
+             */
+            inr_thinking?: number | null;
+        };
+        /** SeeingModels */
+        SeeingModels: {
+            /** Models */
+            models: components["schemas"]["SeeingModel"][];
+            /**
+             * Start With
+             * @description The one to begin with. Nothing if that's what you get without picking.
+             */
+            start_with: string | null;
+            /**
+             * Here
+             * @description They run on this computer or next to it, so a photo stays here.
+             * @default false
+             */
+            here: boolean;
+            /**
+             * Prices From
+             * @description The day the prices are from. Nothing if they're free.
+             */
+            prices_from?: string | null;
+        };
+        /**
          * Severity
          * @enum {string}
          */
@@ -1274,6 +1340,39 @@ export interface operations {
             };
         };
     };
+    seeing_models_api_models_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-AI-Provider"?: string;
+                "X-AI-Key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeeingModels"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_scans_api_scans_get: {
         parameters: {
             query?: never;
@@ -1309,6 +1408,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-AI-Provider"?: string | null;
+                "X-AI-Model"?: string | null;
+                "X-AI-Key"?: string | null;
+                "X-AI-Think"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -1344,6 +1447,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-AI-Provider"?: string | null;
+                "X-AI-Model"?: string | null;
+                "X-AI-Key"?: string | null;
+                "X-AI-Think"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -1516,6 +1623,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-AI-Provider"?: string | null;
+                "X-AI-Model"?: string | null;
+                "X-AI-Key"?: string | null;
+                "X-AI-Think"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -1648,6 +1759,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-AI-Provider"?: string | null;
+                "X-AI-Model"?: string | null;
+                "X-AI-Key"?: string | null;
+                "X-AI-Think"?: string | null;
                 authorization?: string | null;
             };
             path?: never;

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Form, Response, UploadFile
 from pydantic import ValidationError
 from sse_starlette import EventSourceResponse
 
-from smileos.api.deps import ContainerDep, PrincipalDep, RateLimiter
+from smileos.api.deps import ContainerDep, PrincipalDep, RateLimiter, YourContainerDep
 from smileos.api.schemas import LookIn, PlanOut, ScanOut, ShareIn
 from smileos.container import Container
 from smileos.core.errors import AppError, BadRequest, NotFound
@@ -63,7 +63,7 @@ def _stream(c: Container, work: Callable[[StageCallback], Awaitable[Scan]]) -> E
 
 @router.post("", summary="Upload a smile photo and stream screening progress", description=_EVENTS)
 async def create_scan(
-    c: ContainerDep,
+    c: YourContainerDep,
     principal: Annotated[Principal, Depends(scan_limit)],
     image: UploadFile,
     clinic: Annotated[str, Form()],
@@ -83,7 +83,7 @@ async def create_scan(
 
 @router.post("/{scan_id}/look", summary="Look again at a photo that has no plan yet", description=_EVENTS)
 async def look_again(
-    scan_id: uuid.UUID, body: LookIn, c: ContainerDep, principal: Annotated[Principal, Depends(scan_limit)]
+    scan_id: uuid.UUID, body: LookIn, c: YourContainerDep, principal: Annotated[Principal, Depends(scan_limit)]
 ) -> EventSourceResponse:
     return _stream(c, lambda on_stage: scans.look_again(c, principal, scan_id, on_stage, body.teeth))
 
@@ -126,5 +126,5 @@ async def share_scan(scan_id: uuid.UUID, body: ShareIn, c: ContainerDep, princip
 
 
 @router.post("/{scan_id}/plan", response_model=PlanOut, summary="Generate (or fetch) the AI care-plan draft")
-async def create_plan(scan_id: uuid.UUID, c: ContainerDep, principal: PrincipalDep) -> PlanOut:
+async def create_plan(scan_id: uuid.UUID, c: YourContainerDep, principal: PrincipalDep) -> PlanOut:
     return PlanOut.of(await plans.generate_plan(c, principal, scan_id))

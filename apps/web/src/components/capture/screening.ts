@@ -74,7 +74,9 @@ export function useScreening() {
     } catch (e) {
       setStep(null);
       live.gum = 0;
-      if (!abort.signal.aborted) setFailed(e instanceof ApiError ? e.message : "Something went wrong on our side");
+      if (abort.signal.aborted) return;
+      setFailed(e instanceof ApiError ? e.message : "Something went wrong on our side");
+      if (e instanceof ApiError && e.code?.startsWith("ai_")) void qc.invalidateQueries({ queryKey: ["models"] }); // is the key still good?
     }
   };
 

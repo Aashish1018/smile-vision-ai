@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { saveAiChoice } from "@/lib/ai";
 import { useStage } from "@/stage/store";
 import ScanDetailPage from "./ScanDetailPage";
 
@@ -15,6 +16,7 @@ const TEETH = { teeth: [13, 12, 11, 21, 22, 23].map((fdi) => ({ fdi, line: [[0, 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
 const SCAN = {
   id: "s1", clinic: "a", created_at: "2026-11-19T10:00:00Z", preview_available: true, share_token: null, plan: null,
+  model_meta: { looked: { provider: "google", model: "gemini-3.8-flash" } },
   triage: { level: "routine", reasons: [] },
   scores: { overall: 8, color: 8.5, alignment: 10, spacing: 10, tooth_integrity: 9.5, gum_health: 10 },
   deductions: [],
@@ -30,12 +32,14 @@ let second: (init: RequestInit) => Response | Promise<Response>;
 const events = (...all: [string, unknown][]) =>
   new Response(all.map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
 beforeEach(() => {
+  localStorage.clear();
   window.scrollTo = vi.fn() as typeof window.scrollTo;
   examine.mockReset().mockResolvedValue(TEETH);
   URL.createObjectURL = () => "blob:photo";
   URL.revokeObjectURL = () => {};
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     if (url.endsWith("/s1/look")) return second(init);
+    if (url.endsWith("/api/models")) return json({ models: ["gemma", "terra"].map((id) => ({ id, name: id, thinks: true, inr: 0, inr_thinking: 0 })), start_with: null, here: true, prices_from: null });
     if (url.endsWith("/api/clinics")) return json([{ slug: "a", name: "Clinic A", currency: "INR" }]);
     if (url.includes("/image/")) return new Response(new Blob(["photo"]));
     return json(url.includes("/api/scans/") ? scan : { access_token: "t" });
@@ -101,6 +105,23 @@ describe("a photo that was looked at before", () => {
     expect(await screen.findByRole("heading", { name: "6 teeth in sight" }, { timeout: 2000 })).toBeInTheDocument();
     expect(sent).toEqual({});
     expect(examine).toHaveBeenCalledTimes(1);
+  });
+
+  it("says which AI that was, and lets another one look", async () => {
+    scan = { ...SCAN, teeth: TEETH };
+    let headers: Headers | undefined;
+    second = (init) => {
+      headers = new Headers(init.headers);
+      return events(["scan", scan]);
+    };
+    await open();
+    expect(screen.getByText(/looked at by gemini-3.8-flash$/)).toBeInTheDocument();
+    act(() => saveAiChoice({ provider: "openai", model: "terra", think: true }));
+    expect(screen.getByRole("button", { name: "Look again" })).toBeDisabled(); // no key yet
+    act(() => saveAiChoice({ provider: "openai", model: "terra", key: "sk-mine", think: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Look again" }));
+    await waitFor(() => expect(headers?.get("X-AI-Model")).toBe("terra"));
+    expect([headers!.get("X-AI-Key"), headers!.get("X-AI-Think")]).toEqual(["sk-mine", "1"]);
   });
 
   it("says why when that didn't work, and keeps what it had", async () => {
