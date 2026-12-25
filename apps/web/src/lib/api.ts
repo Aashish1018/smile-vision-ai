@@ -13,6 +13,7 @@ export type PlanDraft = Schemas["PlanDraft"];
 export type PlanStep = Schemas["PlanStep"];
 export type Observation = Schemas["Observation"];
 export type Scores = Schemas["Scores"];
+export type Measured = Schemas["Measured"];
 export type Clinic = Schemas["ClinicOut"];
 export type Metrics = Schemas["MetricsOut"];
 export type SharedScan = Schemas["SharedScanOut"];
@@ -129,12 +130,15 @@ export const api = {
   shared: (token: string) => request<SharedScan>(`/api/public/share/${token}`, { auth: false }),
 };
 
-/** Fetch an image that needs auth and return an object URL (an <img> tag can't send headers). */
-export async function fetchImage(path: string, { auth = true } = {}): Promise<string> {
+/** An image that needs auth. */
+export async function fetchPhoto(path: string, { auth = true } = {}): Promise<Blob> {
   const res = await (auth ? sendWithSession(path) : send(path));
   if (!res.ok) throw await toError(res);
-  return URL.createObjectURL(await res.blob());
+  return res.blob();
 }
+
+/** The same as an object URL, because an <img> tag can't send headers. */
+export const fetchImage = async (path: string, options?: { auth?: boolean }) => URL.createObjectURL(await fetchPhoto(path, options));
 
 /** POST and consume a server-sent event stream; `onEvent` receives parsed JSON payloads. */
 export async function streamPost(

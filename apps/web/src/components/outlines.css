@@ -1,0 +1,31 @@
+.outlines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.outlines polygon {
+  fill: rgb(255 247 238 / 0.14);
+  stroke: #fff7ee;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 2px rgb(36 8 15 / 0.7));
+  animation: found 0.45s var(--ease-out) backwards;
+}
+.outlines polygon[data-lit] {
+  fill: hsl(var(--mark) / 0.34);
+  stroke: hsl(var(--mark));
+  stroke-width: 3px;
+}
+@keyframes found {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .outlines polygon {
+    animation: none;
+  }
+}

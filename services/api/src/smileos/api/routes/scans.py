@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from sse_starlette import EventSourceResponse
 
 from smileos.api.deps import ContainerDep, PrincipalDep, RateLimiter
-from smileos.api.schemas import PlanOut, ScanOut, ShareIn
+from smileos.api.schemas import LookIn, PlanOut, ScanOut, ShareIn
 from smileos.core.errors import AppError, BadRequest, NotFound
 from smileos.core.logging import log
 from smileos.core.security import Principal
@@ -80,11 +80,11 @@ async def create_scan(
     return _stream(lambda on_stage: scans.create_scan(c, principal, clinic, raw, on_stage, measured))
 
 
-@router.post("/{scan_id}/look", summary="Look again at a photo that the model didn't answer about", description=_EVENTS)
+@router.post("/{scan_id}/look", summary="Look again at a photo that has no plan yet", description=_EVENTS)
 async def look_again(
-    scan_id: uuid.UUID, c: ContainerDep, principal: Annotated[Principal, Depends(scan_limit)]
+    scan_id: uuid.UUID, body: LookIn, c: ContainerDep, principal: Annotated[Principal, Depends(scan_limit)]
 ) -> EventSourceResponse:
-    return _stream(lambda on_stage: scans.look_again(c, principal, scan_id, on_stage))
+    return _stream(lambda on_stage: scans.look_again(c, principal, scan_id, on_stage, body.teeth))
 
 
 @router.get("", response_model=list[ScanOut])

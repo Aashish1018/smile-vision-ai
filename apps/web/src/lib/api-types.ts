@@ -177,7 +177,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Look again at a photo that the model didn't answer about
+         * Look again at a photo that has no plan yet
          * @description Server-sent events: `stage` (normalizing → screening → scoring → preview → saving), then `scan` with the result, or `error`.
          */
         post: operations["look_again_api_scans__scan_id__look_post"];
@@ -551,14 +551,22 @@ export interface components {
          * @description One thing that's out of line, compared with a regular row of teeth.
          */
         Fact: {
+            /**
+             * Row
+             * @enum {string}
+             */
+            row: "upper" | "lower";
             kind: components["schemas"]["Kind"];
-            /** Tooth */
-            tooth: number;
+            /**
+             * Tooth
+             * @description Empty if it isn't clear which one it is.
+             */
+            tooth: number | null;
             /**
              * Beside
              * @description The neighbour it was compared with.
              */
-            beside?: number | null;
+            beside: number | null;
             /** Mm */
             mm: number;
         };
@@ -590,6 +598,28 @@ export interface components {
          * @enum {string}
          */
         ImageQuality: "good" | "acceptable" | "poor";
+        /**
+         * Judged
+         * @description A row with enough front teeth in sight to judge it.
+         */
+        Judged: {
+            /**
+             * Row
+             * @enum {string}
+             */
+            row: "upper" | "lower";
+            /**
+             * Uneven
+             * @description The steps between its front teeth, added up.
+             */
+            uneven: number;
+            /**
+             * Off
+             * @description Those that stand too high or too low.
+             * @default []
+             */
+            off: number[];
+        };
         /**
          * Kind
          * @enum {string}
@@ -641,6 +671,11 @@ export interface components {
              */
             last: components["schemas"]["LLMCallOut"][];
         };
+        /** LookIn */
+        LookIn: {
+            /** @description Measured on the phone, for a photo that came without. */
+            teeth?: components["schemas"]["Measured"] | null;
+        };
         /** MeOut */
         MeOut: {
             /** Sub */
@@ -655,13 +690,13 @@ export interface components {
         };
         /**
          * Measured
-         * @description What the phone found in a photo. `rows` are those with enough front teeth in sight to judge them.
+         * @description What the phone found in a photo.
          */
         Measured: {
             /** Teeth */
             teeth: components["schemas"]["Outline"][];
             /** Rows */
-            rows: ("upper" | "lower")[];
+            rows: components["schemas"]["Judged"][];
             /** Facts */
             facts: components["schemas"]["Fact"][];
         };
@@ -1303,7 +1338,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -48,3 +48,8 @@ export function headline({ triage, findings }: Scan): string[] {
   if (!first) return ["Nothing stood out,", "keep brushing"];
   return [`${CATEGORY_LABEL[first.category]},`, others.length ? `and ${count(others.length, "more note").toLowerCase()}` : "nothing urgent"];
 }
+
+/** With fewer teeth than this in sight, there's no row to look at. */
+const A_ROW = 4;
+/** Were enough teeth found in this photo to show how they stand? */
+export const standing = ({ teeth }: Pick<Scan, "teeth">) => (teeth?.teeth.length ?? 0) >= A_ROW;

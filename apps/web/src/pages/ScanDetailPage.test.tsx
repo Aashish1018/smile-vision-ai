@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { useStage } from "@/stage/store";
 import ScanDetailPage from "./ScanDetailPage";
+
+/** jsdom can't run the network that finds teeth (src/teeth), nor draw a photo for it. */
+const { examine } = vi.hoisted(() => ({ examine: vi.fn() }));
+vi.mock("@/teeth", () => ({ examine }));
+vi.mock("@/lib/photo", () => ({ upright: async () => "a picture" }));
+const TEETH = { teeth: [13, 12, 11, 21, 22, 23].map((fdi) => ({ fdi, line: [[0, 0], [1, 0], [1, 1]] })), rows: [{ row: "upper", uneven: 5, off: [] }], facts: [] };
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
 const SCAN = {
@@ -25,6 +31,7 @@ const events = (...all: [string, unknown][]) =>
   new Response(all.map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
 beforeEach(() => {
   window.scrollTo = vi.fn() as typeof window.scrollTo;
+  examine.mockReset().mockResolvedValue(TEETH);
   URL.createObjectURL = () => "blob:photo";
   URL.revokeObjectURL = () => {};
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
@@ -76,6 +83,46 @@ describe("ScanDetailPage", () => {
   });
 });
 
+describe("a photo that was looked at before", () => {
+  it("can be looked at again, and is measured on this device if it never was", async () => {
+    scan = SCAN;
+    let sent: unknown;
+    second = ({ body }) => {
+      sent = JSON.parse(body as string);
+      return events(["scan", { ...SCAN, teeth: TEETH }]);
+    };
+    await open();
+    expect(screen.queryByRole("heading", { name: /teeth in sight/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Look again" }));
+    expect(await screen.findByRole("heading", { name: "6 teeth in sight" }, { timeout: 2000 })).toBeInTheDocument();
+    expect(sent).toEqual({ teeth: TEETH });
+
+    await userEvent.click(screen.getByRole("button", { name: "Look again" }));
+    expect(await screen.findByRole("heading", { name: "6 teeth in sight" }, { timeout: 2000 })).toBeInTheDocument();
+    expect(sent).toEqual({});
+    expect(examine).toHaveBeenCalledTimes(1);
+  });
+
+  it("says why when that didn't work, and keeps what it had", async () => {
+    scan = { ...SCAN, teeth: TEETH };
+    second = () => events(["error", { code: "rate_limited", message: "Too many requests. Please wait a minute." }]);
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Look again" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Please wait a minute");
+    expect(screen.getByRole("heading", { name: "91 out of 100" })).toBeInTheDocument();
+  });
+
+  it("stays as it is once there's a plan, or when a dentist should look first", async () => {
+    const plan = { id: "p1", status: "pending_review", draft: { summary: "One step.", steps: [] }, evidence: [], reviews: [] };
+    for (scan of [{ ...SCAN, teeth: TEETH, plan }, { ...SCAN, triage: { level: "see_dentist", reasons: ["A patch."] } }]) {
+      await open();
+      expect(screen.getByRole("button", { name: /Print/ })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Look again" })).not.toBeInTheDocument();
+      cleanup();
+    }
+  });
+});
+
 describe("a photo that nobody has looked at", () => {
   const canine = { category: "misalignment", teeth: [13], location: "upper right canine (13)", severity: "moderate", confidence: 0.9, evidence: "It stands about 2 mm higher.", measured: true };
   const UNSEEN = {
@@ -100,7 +147,7 @@ describe("a photo that nobody has looked at", () => {
     await open();
     await userEvent.click(screen.getByRole("button", { name: "Look again" }));
     expect(await screen.findByRole("heading", { name: "91 out of 100" }, { timeout: 2000 })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Look again" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/no need for a new one/)).not.toBeInTheDocument();
   });
 
   it("stays as it was when that doesn't work either, or when you'd rather not wait", async () => {

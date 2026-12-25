@@ -43,14 +43,19 @@ async def create_scan(
     return await _screen(c, scan, raw, measured, on_stage)
 
 
-async def look_again(c: Container, principal: Principal, scan_id: uuid.UUID, on_stage: StageCallback) -> Scan:
-    """The same photo once more. It's still there, and so is what was measured on it."""
+async def look_again(
+    c: Container, principal: Principal, scan_id: uuid.UUID, on_stage: StageCallback, measured: Measured | None = None
+) -> Scan:
+    """The same photo once more. It's still there, and so is what was measured on it, unless there's something newer."""
     scan = await get_scan(c, principal, scan_id)
     if scan.owner_id != principal.sub:
         raise NotFound()
     if scan.plan is not None:
         raise Conflict("There's already a plan for this photo, so please start a new scan.")
-    measured = Measured.model_validate(scan.teeth) if scan.teeth else None
+    if measured:
+        scan.teeth = measured.model_dump(mode="json")
+    elif scan.teeth:
+        measured = Measured.model_validate(scan.teeth)
     return await _screen(c, scan, await c.objects.get(scan.original_key), measured, on_stage)
 
 

@@ -5,6 +5,7 @@ import { live, scene } from "@/stage/store";
 
 /** What the API is doing, in the order it does it, and how big the jaw's bubble is by then. */
 export const STEPS = [
+  ...(EXAMPLE ? [] : [{ key: "measuring", label: "Finding and measuring your teeth, on this device", gum: 0.12 } as const]),
   { key: "normalizing", label: EXAMPLE ? "Getting the photo ready" : "Taking off location data", gum: 0.3 },
   { key: "screening", label: EXAMPLE ? "Reading our notes, where an AI would look" : "A vision model looks at your teeth", gum: 0.55 },
   { key: "scoring", label: "Fixed rules work out the score", gum: 1.35 },
@@ -44,14 +45,17 @@ export function useScreening() {
   useGum(step);
   useEffect(() => () => request.current?.abort(), []);
 
-  /** The scan, once its bubble has burst. Nothing if it failed or was stopped. */
-  const screen = async (path: string, body: FormData | object): Promise<Scan | undefined> => {
+  /** The scan, once its bubble has burst. Nothing if it failed or was stopped. What to send may take a moment to get ready. */
+  const screen = async (path: string, ready: () => Promise<FormData | object>): Promise<Scan | undefined> => {
     const abort = (request.current = new AbortController());
     setFailed(null);
-    setStep("uploading");
+    setStep(STEPS[0].key);
     window.scrollTo({ top: 0 });
     try {
       let scan: Scan | undefined;
+      const body = await ready();
+      if (abort.signal.aborted) return setStep(null) as undefined;
+      setStep("uploading");
       await streamPost(
         path,
         body,

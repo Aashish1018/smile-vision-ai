@@ -7,8 +7,16 @@ import { live, useStage } from "@/stage/store";
 import NewScanPage from "./NewScanPage";
 
 /** jsdom can't draw, so a real browser checks the drawing itself (e2e/camera.spec.ts). */
-const { redraw } = vi.hoisted(() => ({ redraw: vi.fn() }));
-vi.mock("@/lib/photo", () => ({ redraw }));
+const { redraw, examine } = vi.hoisted(() => ({ redraw: vi.fn(), examine: vi.fn() }));
+vi.mock("@/lib/photo", () => ({ redraw, upright: async () => "a picture" }));
+/** Nor can it run the network that finds teeth (src/teeth). */
+vi.mock("@/teeth", () => ({ examine, getReady: async () => {} }));
+const tooth = (fdi: number | null) => ({ fdi, line: [[0.4, 0.4], [0.5, 0.4], [0.5, 0.6]] });
+const MEASURED = {
+  teeth: [13, 12, 11, 21, 22, 23].map(tooth),
+  rows: [{ row: "upper", uneven: 5.1, off: [13] }],
+  facts: [{ row: "upper", kind: "higher", tooth: 13, beside: 12, mm: 1.9 }],
+};
 
 const photo = new File(["x"], "smile.jpg", { type: "image/jpeg" });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -20,6 +28,7 @@ let answer: () => Promise<Response>;
 
 beforeEach(() => {
   sent = signal = undefined;
+  examine.mockReset().mockResolvedValue(MEASURED);
   redraw.mockReset().mockImplementation(async (file: File) => new File([file], "redrawn.jpg", { type: "image/jpeg" }));
   vi.stubGlobal("scrollTo", () => {});
   URL.createObjectURL = () => "blob:smile";
@@ -81,6 +90,30 @@ describe("NewScanPage", () => {
     expect(await screen.findByText("The result", {}, { timeout: 2000 })).toBeInTheDocument();
     expect(live.gum).toBe(0);
     expect(useStage.getState().act).toBe("hello");
+  });
+
+  it("finds the teeth on the device, says how many, and sends only what it measured", async () => {
+    answer = async () => json({ error: { code: "x", message: "Later." } }, 503);
+    await open();
+    await userEvent.upload(screen.getByTestId("file-input"), photo);
+    expect(await screen.findByText("6 teeth found and measured")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Screen my photo" }));
+    await screen.findByRole("alert");
+    expect(JSON.parse(sent!.get("teeth") as string)).toEqual(MEASURED);
+  });
+
+  it("waits for the measurements if somebody is quicker than their phone, and does without them if it can't", async () => {
+    let done: (found: unknown) => void = () => {};
+    examine.mockReturnValue(new Promise((ready) => (done = ready)));
+    answer = async () => json({ error: { code: "x", message: "Later." } }, 503);
+    await open();
+    await send();
+    expect(screen.getByText("Finding and measuring your teeth, on this device")).toHaveAttribute("aria-current", "step");
+    expect(sent).toBeUndefined();
+    done(null);
+    await screen.findByRole("alert");
+    expect(sent!.has("image")).toBe(true);
+    expect(sent!.has("teeth")).toBe(false);
   });
 
   it("asks for another photo when one doesn't open", async () => {

@@ -11,11 +11,17 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   await expect(page).toHaveURL(/\/app\/scan$/);
 
   await page.getByTestId("file-input").setInputFiles(SMILE);
+  // The page finds every tooth in the photo by itself, before anything is sent.
+  await expect(page.getByText(/^1\d teeth found and measured$/)).toBeVisible({ timeout: 30_000 });
+  const found = await page.locator(".outlines polygon").count();
+  expect(found).toBeGreaterThanOrEqual(10);
   await page.getByRole("radio", { name: CLINIC }).check({ force: true });
   await page.getByRole("button", { name: "Screen my photo" }).click();
 
   await expect(page).toHaveURL(/\/app\/scans\//);
   await expect(page.getByText("What the screening noticed")).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${found} teeth in sight` })).toBeVisible();
+  await expect(page.locator(".outlines polygon")).toHaveCount(found);
   // A note opens on the jaw, and closes again.
   const note = page.getByRole("button", { name: /Discoloration/ });
   await note.click();
