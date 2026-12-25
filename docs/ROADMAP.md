@@ -14,7 +14,7 @@ mentions a price beside it, the months in between, or a score.
 ## Steps, one pull request each
 
 - [x] **1. Everything so far, online.** The new landing page and app, on Vercel
-- [ ] **2. Landing page fixes.** Bigger menu and logo, the hero text higher, two new lines
+- [x] **2. Landing page fixes.** Bigger menu and logo, the hero text higher, two new lines
 - [ ] **3. Example mouths.** Photographed from the 3D jaw, so every page works online without a server
 - [ ] **4. Try-on from a photo.** Cleaned, whiter, straight and metal braces, each with its price
 - [ ] **5. A score out of 10.** For now and for after, with stricter rules
@@ -32,14 +32,16 @@ mentions a price beside it, the months in between, or a score.
 
 For clinics and for everybody (see [who gets what](#who-gets-what)):
 
-- [ ] **17. Clinics join.** A profile with a dental council number and their own price list, which they can change any day.
+- [ ] **17. Smile stories.** Short posts about people in public life who fixed their teeth, or proudly didn't. Facts with
+  sources, photos with a free licence, nothing edited
+- [ ] **18. Clinics join.** A profile with a dental council number and their own price list, which they can change any day.
   Only clinics that joined are recommended
-- [ ] **18. Ask once, clinics answer.** You post a look, an area and a budget, without a name or photo. Clinics answer with
+- [ ] **19. Ask once, clinics answer.** You post a look, an area and a budget, without a name or photo. Clinics answer with
   a price and a date. You pick one, and only then does it get your photo and contact. You can take that back
-- [ ] **19. The clinic's view of its area.** What people nearby try on, where a price stands, and which hours are empty
-- [ ] **20. Promise kept.** The bill next to the price you were shown, which counts in public. The result next to the
-  picture that the dentist stamped, which stays between the two of you
-- [ ] **21. Smile stories.** Short posts about people in public life who fixed their teeth, or proudly didn't
+- [ ] **20. The clinic's view of its area.** What people nearby try on, where a price stands and which hours are empty. One
+  page about each visitor before the visit. And for everybody: what a smile costs in Mumbai
+- [ ] **21. Trust.** A blind second opinion from two more dentists. The bill next to the price you were shown, which counts
+  in public. The result next to the picture that the dentist stamped, which stays between the two of you
 
 ## How the try-on works
 

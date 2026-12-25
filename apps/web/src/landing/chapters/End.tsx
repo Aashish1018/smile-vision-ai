@@ -10,7 +10,7 @@ import { ChapterLink } from "../ui/Nav";
 import { Room } from "../ui/Room";
 import { REPO } from "./Views";
 
-/** "Open wide", and then the footer comes up as the lower jaw and pushes the words together. */
+/** "Say cheese", and then the footer comes up as the lower jaw and pushes the words together. */
 export function End() {
   const ref = useChapter("end");
   const words = useRef<HTMLDivElement>(null);
@@ -33,7 +33,7 @@ export function End() {
       <div className="l-go" data-at="0">
         <Room id="end" />
         <div ref={words} className="l-go-words">
-          <Gummy lines={["Go on.", "Open wide."]} className="l-mega" />
+          <Gummy lines={["Your turn.", "Say cheese."]} className="l-mega" />
           <p className="l-lead">One photo. That's all it takes.</p>
           <div className="l-actions">
             <Link to="/app/scan" className="l-btn">
