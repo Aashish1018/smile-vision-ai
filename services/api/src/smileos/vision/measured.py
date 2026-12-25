@@ -24,6 +24,7 @@ from smileos.vision.schemas import (
     Observation,
     Severity,
 )
+from smileos.vision.triage import is_extreme
 
 # In millimetres. The limits of the Index of Orthodontic Treatment Need, which grades how far neighbours are out of line
 # (Brook & Shaw 1989): up to 2 is little, up to 4 moderate, and more is severe.
@@ -199,7 +200,7 @@ def add_measured(findings: Findings, measured: Measured | None) -> Findings:
     ours = noted(measured) if measured else []
     theirs = [o for o in findings.observations if not replaced(o)]
     worried = any(o.category in _STRAIGHTNESS for o in theirs)
-    urgent = any(o.category in _NEEDS_A_LOOK for o in theirs)
+    urgent = any(is_extreme(o) for o in theirs)
     room = OBSERVATIONS_MAX - len(ours)
     if len(theirs) > room:  # what a dentist should see comes first
         theirs = sorted(theirs, key=lambda o: (o.category not in _NEEDS_A_LOOK, -o.confidence))[:room]

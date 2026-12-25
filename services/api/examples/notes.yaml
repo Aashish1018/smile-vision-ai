@@ -128,9 +128,9 @@ mouths:
       observations:
         - category: visible_decay
           location: upper left lateral incisor and canine near the gum line
-          severity: moderate
-          confidence: 0.78
-          evidence: Two dark brown spots close to the gum.
+          severity: marked
+          confidence: 0.86
+          evidence: Two big dark brown spots close to the gum, where the tooth looks eaten away.
         - category: gum_inflammation
           location: gums around the upper left front teeth
           severity: moderate

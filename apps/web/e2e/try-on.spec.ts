@@ -19,8 +19,6 @@ const teeth = (page: Page, how: string) => page.getByRole("img", { name: `Your p
 test("your own smile, cleaned, straight and whiter, from a photo that stays with you", async ({ page }) => {
   await page.goto("/app/try");
   await page.getByTestId("own-photo").setInputFiles(PHOTO);
-  await expect(page.getByRole("heading", { level: 1, name: "One question before we start" })).toBeVisible();
-  await page.getByRole("button", { name: "No, all fine" }).click();
   await expect(teeth(page, "as it is today")).toBeVisible();
   // It told the teeth apart, in that light, and measured the gap that this person was made with.
   await expect(page.getByText("The gap of about 2 mm between them closes")).toBeVisible();
@@ -53,7 +51,6 @@ test("says what it needs when there's no face in the photo", async ({ page }) =>
     return canvas.toDataURL("image/jpeg").split(",")[1];
   });
   await page.getByTestId("own-photo").setInputFiles({ name: "wall.jpg", mimeType: "image/jpeg", buffer: Buffer.from(wall, "base64") });
-  await page.getByRole("button", { name: "No, all fine" }).click();
   await expect(page.getByRole("alert")).toContainText("We couldn't find a face");
   expect(sent).toEqual([]);
 });

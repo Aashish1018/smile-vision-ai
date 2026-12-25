@@ -26,7 +26,7 @@
      "quantity": 1,
      "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
      "citations": [
-      4
+      3
      ]
     },
     {
@@ -34,7 +34,7 @@
      "quantity": 2,
      "rationale": "Rebuilds the missing corner, matched to the new shade.",
      "citations": [
-      5
+      4
      ]
     }
    ],
@@ -42,17 +42,9 @@
     {
      "code": "WHITEN_OFFICE",
      "quantity": 1,
-     "rationale": "The same change in one or two visits.",
+     "rationale": "For the colour: An even yellow tint, darker between the teeth and along the gum.",
      "citations": [
-      4
-     ]
-    },
-    {
-     "code": "VENEER",
-     "quantity": 1,
-     "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
-     "citations": [
-      7
+      3
      ]
     }
    ],
@@ -83,7 +75,7 @@
       "quantity": 1,
       "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
       "citations": [
-       4
+       3
       ]
      },
      {
@@ -91,7 +83,7 @@
       "quantity": 2,
       "rationale": "Rebuilds the missing corner, matched to the new shade.",
       "citations": [
-       5
+       4
       ]
      }
     ],
@@ -99,17 +91,9 @@
      {
       "code": "WHITEN_OFFICE",
       "quantity": 1,
-      "rationale": "The same change in one or two visits.",
+      "rationale": "For the colour: An even yellow tint, darker between the teeth and along the gum.",
       "citations": [
-       4
-      ]
-     },
-     {
-      "code": "VENEER",
-      "quantity": 1,
-      "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
-      "citations": [
-       7
+       3
       ]
      }
     ],
@@ -169,9 +153,8 @@
   "cites": {
    "1": "prevention-and-aftercare#check-ups",
    "2": "professional-cleaning#who-it-suits",
-   "4": "teeth-whitening#who-it-suits",
-   "5": "dental-bonding#who-it-suits",
-   "7": "porcelain-veneers#who-it-suits"
+   "3": "teeth-whitening#who-it-suits",
+   "4": "dental-bonding#who-it-suits"
   }
  },
  {
@@ -201,7 +184,7 @@
      "quantity": 1,
      "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
      "citations": [
-      4
+      3
      ]
     },
     {
@@ -209,7 +192,7 @@
      "quantity": 1,
      "rationale": "Rebuilds the missing corner, matched to the new shade.",
      "citations": [
-      5
+      4
      ]
     },
     {
@@ -223,154 +206,15 @@
     {
      "code": "WHITEN_OFFICE",
      "quantity": 1,
-     "rationale": "The same change in one or two visits.",
+     "rationale": "For the colour: An even yellow tint, darker between the teeth and along the gum.",
      "citations": [
-      4
-     ]
-    },
-    {
-     "code": "VENEER",
-     "quantity": 1,
-     "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
-     "citations": [
-      7
+      3
      ]
     }
    ],
    "patient_summary": "First a cleaning, so your real shade shows. Then whitening at home with trays from the dentist. Once the shade has settled, a small repair brings the missing corner back."
   },
-  "plan": {
-   "status": "approved",
-   "draft": {
-    "steps": [
-     {
-      "code": "EXAM",
-      "quantity": 1,
-      "rationale": "Confirm screening findings in person.",
-      "citations": [
-       1
-      ]
-     },
-     {
-      "code": "CLEAN",
-      "quantity": 1,
-      "rationale": "Takes off the film and the surface stains first, so the real shade shows.",
-      "citations": [
-       2
-      ]
-     },
-     {
-      "code": "SRP",
-      "quantity": 4,
-      "rationale": "Added by your dentist",
-      "citations": [
-       3
-      ]
-     },
-     {
-      "code": "WHITEN_HOME",
-      "quantity": 1,
-      "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
-      "citations": [
-       4
-      ]
-     },
-     {
-      "code": "BONDING",
-      "quantity": 1,
-      "rationale": "Rebuilds the missing corner, matched to the new shade.",
-      "citations": [
-       5
-      ]
-     }
-    ],
-    "alternatives": [
-     {
-      "code": "WHITEN_OFFICE",
-      "quantity": 1,
-      "rationale": "The same change in one or two visits.",
-      "citations": [
-       4
-      ]
-     },
-     {
-      "code": "VENEER",
-      "quantity": 1,
-      "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
-      "citations": [
-       7
-      ]
-     }
-    ],
-    "patient_summary": "First a cleaning, so your real shade shows. Then whitening at home with trays from the dentist. Once the shade has settled, a small repair brings the missing corner back."
-   },
-   "estimate": {
-    "clinic": "Andheri demo clinic",
-    "currency": "INR",
-    "lines": [
-     {
-      "code": "EXAM",
-      "name": "Comprehensive dental examination",
-      "quantity": 1,
-      "unit": "visit",
-      "low": 500,
-      "high": 1000
-     },
-     {
-      "code": "CLEAN",
-      "name": "Professional cleaning (scale and polish)",
-      "quantity": 1,
-      "unit": "visit",
-      "low": 1800,
-      "high": 3300
-     },
-     {
-      "code": "SRP",
-      "name": "Deep cleaning (scaling and root planing)",
-      "quantity": 4,
-      "unit": "quadrant",
-      "low": 12800,
-      "high": 24000
-     },
-     {
-      "code": "WHITEN_HOME",
-      "name": "Dentist-supervised home whitening",
-      "quantity": 1,
-      "unit": "course",
-      "low": 8000,
-      "high": 12000
-     },
-     {
-      "code": "BONDING",
-      "name": "Composite bonding",
-      "quantity": 1,
-      "unit": "tooth",
-      "low": 5000,
-      "high": 8000
-     }
-    ],
-    "total_low": 28100,
-    "total_high": 48300,
-    "unpriced": [],
-    "note": "Indicative range for planning only. The clinic confirms the final price after examination."
-   },
-   "path": [
-    "gate",
-    "retrieve",
-    "draft",
-    "validate",
-    "estimate",
-    "review"
-   ]
-  },
-  "cites": {
-   "1": "prevention-and-aftercare#check-ups",
-   "2": "professional-cleaning#who-it-suits",
-   "3": "gum-disease#who-it-suits",
-   "4": "teeth-whitening#who-it-suits",
-   "5": "dental-bonding#who-it-suits",
-   "7": "porcelain-veneers#who-it-suits"
-  }
+  "refused": "SRP can't be in this plan because nothing noted in the photo calls for it."
  },
  {
   "about": "no visit, and a diagnosis",
@@ -385,17 +229,17 @@
      "citations": [
       3
      ]
-    }
-   ],
-   "alternatives": [
+    },
     {
      "code": "BRACES",
      "quantity": 1,
-     "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+     "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
      "citations": [
       4
      ]
-    },
+    }
+   ],
+   "alternatives": [
     {
      "code": "BONDING",
      "quantity": 2,
@@ -426,17 +270,17 @@
       "citations": [
        3
       ]
-     }
-    ],
-    "alternatives": [
+     },
      {
       "code": "BRACES",
       "quantity": 1,
-      "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+      "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
       "citations": [
        4
       ]
-     },
+     }
+    ],
+    "alternatives": [
      {
       "code": "BONDING",
       "quantity": 2,
@@ -467,10 +311,18 @@
       "unit": "course",
       "low": 60000,
       "high": 145000
+     },
+     {
+      "code": "BRACES",
+      "name": "Fixed braces",
+      "quantity": 1,
+      "unit": "course",
+      "low": 30000,
+      "high": 96000
      }
     ],
-    "total_low": 60500,
-    "total_high": 146000,
+    "total_low": 90500,
+    "total_high": 242000,
     "unpriced": [],
     "note": "Indicative range for planning only. The clinic confirms the final price after examination."
    },
@@ -511,17 +363,17 @@
      "citations": [
       3
      ]
-    }
-   ],
-   "alternatives": [
+    },
     {
      "code": "BRACES",
      "quantity": 1,
-     "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+     "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
      "citations": [
       4
      ]
-    },
+    }
+   ],
+   "alternatives": [
     {
      "code": "BONDING",
      "quantity": 2,
@@ -552,17 +404,17 @@
       "citations": [
        3
       ]
-     }
-    ],
-    "alternatives": [
+     },
      {
       "code": "BRACES",
       "quantity": 1,
-      "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
+      "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
       "citations": [
        4
       ]
-     },
+     }
+    ],
+    "alternatives": [
      {
       "code": "BONDING",
       "quantity": 2,
@@ -593,10 +445,18 @@
       "unit": "course",
       "low": 60000,
       "high": 145000
+     },
+     {
+      "code": "BRACES",
+      "name": "Fixed braces",
+      "quantity": 1,
+      "unit": "course",
+      "low": 30000,
+      "high": 96000
      }
     ],
-    "total_low": 60500,
-    "total_high": 146000,
+    "total_low": 90500,
+    "total_high": 242000,
     "unpriced": [],
     "note": "Indicative range for planning only. The clinic confirms the final price after examination."
    },
@@ -625,7 +485,7 @@
     {
      "code": "EXAM",
      "quantity": 1,
-     "rationale": "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work.",
+     "rationale": "What looks like deep decay (upper left lateral incisor and canine near the gum line) should be treated first.",
      "citations": [
       1
      ]
@@ -638,7 +498,7 @@
     }
    ],
    "alternatives": [],
-   "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+   "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. What looks like deep decay (upper left lateral incisor and canine near the gum line) should be treated first."
   },
   "plan": {
    "status": "approved",
@@ -647,7 +507,7 @@
      {
       "code": "EXAM",
       "quantity": 1,
-      "rationale": "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work.",
+      "rationale": "What looks like deep decay (upper left lateral incisor and canine near the gum line) should be treated first.",
       "citations": [
        1
       ]
@@ -662,7 +522,7 @@
      }
     ],
     "alternatives": [],
-    "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+    "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. What looks like deep decay (upper left lateral incisor and canine near the gum line) should be treated first."
    },
    "estimate": null,
    "path": [
@@ -685,7 +545,7 @@
     {
      "code": "EXAM",
      "quantity": 1,
-     "rationale": "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work.",
+     "rationale": "What looks like deep decay (upper left lateral incisor and canine near the gum line) should be treated first.",
      "citations": [
       1
      ]
@@ -698,7 +558,7 @@
     }
    ],
    "alternatives": [],
-   "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
+   "patient_summary": "Before discussing cosmetic options, we recommend an in-person examination. What looks like deep decay (upper left lateral incisor and canine near the gum line) should be treated first."
   },
   "refused": "WHITEN_HOME can't be in this plan until the patient has been examined."
  },
@@ -725,6 +585,14 @@
      ]
     },
     {
+     "code": "BRACES",
+     "quantity": 1,
+     "rationale": "For teeth that are out of line: The lower front teeth overlap and stand at different angles.",
+     "citations": [
+      4
+     ]
+    },
+    {
      "code": "IMPLANT",
      "quantity": 1,
      "rationale": "Added by your dentist",
@@ -732,14 +600,6 @@
     }
    ],
    "alternatives": [
-    {
-     "code": "BRACES",
-     "quantity": 1,
-     "rationale": "Do the same job, fixed to the teeth, and usually cost less.",
-     "citations": [
-      4
-     ]
-    },
     {
      "code": "BONDING",
      "quantity": 2,
@@ -780,7 +640,7 @@
      "quantity": 1,
      "rationale": "Lightens the even yellow tint at home, with trays from the dentist.",
      "citations": [
-      4
+      3
      ]
     },
     {
@@ -788,7 +648,7 @@
      "quantity": 1,
      "rationale": "Rebuilds the missing corner, matched to the new shade.",
      "citations": [
-      5
+      4
      ]
     },
     {
@@ -804,17 +664,9 @@
     {
      "code": "WHITEN_OFFICE",
      "quantity": 1,
-     "rationale": "The same change in one or two visits.",
+     "rationale": "For the colour: An even yellow tint, darker between the teeth and along the gum.",
      "citations": [
-      4
-     ]
-    },
-    {
-     "code": "VENEER",
-     "quantity": 1,
-     "rationale": "Covers the chip and the colour of that tooth, but the tooth has to be reshaped for good.",
-     "citations": [
-      7
+      3
      ]
     }
    ],

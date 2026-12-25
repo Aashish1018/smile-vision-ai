@@ -5,6 +5,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 from smileos.agents.care_plan import AgentDeps, PlanDraft, build_care_plan_graph
+from smileos.core.errors import ModelUnavailable
 from smileos.vision.schemas import Category
 from smileos.vision.triage import triage
 from tests.conftest import FakeChatModel
@@ -77,7 +78,7 @@ async def test_invalid_codes_and_missing_citations_trigger_a_redraft(retriever, 
 
 
 async def test_lesion_escalates_without_calling_the_llm(retriever, catalog, findings_factory):
-    findings = findings_factory(("soft_tissue_lesion", "mild", 0.4), ("discoloration", "marked", 0.9))
+    findings = findings_factory(("soft_tissue_lesion", "marked", 0.8), ("discoloration", "marked", 0.9))
     llm = FakeChatModel()
     _, _, state = await _run(retriever, catalog, findings, llm)
 
@@ -112,18 +113,58 @@ async def test_redundant_treatments_for_the_same_finding_become_alternatives(ret
     )
     _, _, state = await _run(retriever, catalog, findings, llm)
     assert [s["code"] for s in state["draft"]["steps"]] == ["EXAM", "CLEAN", "WHITEN_HOME", "BONDING"]
-    assert [a["code"] for a in state["draft"]["alternatives"]] == ["ALIGNERS"]
+    assert [a["code"] for a in state["draft"]["alternatives"]] == ["ALIGNERS", "WHITEN_OFFICE"]
     assert "ALIGNERS" not in [line["code"] for line in state["estimate"]["lines"]]
 
 
-def test_prune_keeps_disease_control_and_gentlest_cosmetic(catalog):
+@pytest.mark.parametrize(
+    ("finding", "steps", "alternatives"),
+    [
+        # Crooked teeth are moved. Nobody grinds them down for veneers, and trays can't do the hard cases.
+        (("crowding", "moderate", 0.9), ["EXAM", "ALIGNERS"], ["BRACES"]),
+        (("crowding", "marked", 0.9), ["EXAM", "BRACES"], []),
+        (("spacing", "mild", 0.9), ["EXAM", "BONDING"], ["ALIGNERS"]),
+        (("gum_recession", "mild", 0.7), ["EXAM", "CLEAN"], []),  # a normal cleaning, not a deep one
+        (("plaque_or_calculus", "mild", 0.7), ["EXAM", "CLEAN"], []),
+        (("missing_tooth", "moderate", 0.8), ["EXAM", "BRIDGE"], ["IMPLANT"]),
+    ],
+)
+async def test_the_rules_alone_make_the_right_plan(retriever, catalog, findings_factory, finding, steps, alternatives):
+    """No model answers, or it writes about something else. What was noticed gets what fits its size."""
+
+    class Asleep(FakeChatModel):
+        async def structured(self, **_):
+            raise ModelUnavailable()
+
+    beside_the_point = FakeChatModel(responses={"PlanDraft": _draft(("EXAM", 1, [1]))})
+    for llm in (Asleep(), beside_the_point):
+        _, _, state = await _run(retriever, catalog, findings_factory(finding), llm)
+        assert [s["code"] for s in state["draft"]["steps"]] == steps
+        assert [a["code"] for a in state["draft"]["alternatives"]] == alternatives
+        assert all(s["citations"] for s in state["draft"]["steps"])
+        assert state["estimate"]["total_low"] > 0
+
+
+async def test_every_treatment_is_the_right_size(catalog, findings_factory):
+    def fits(*finding):
+        return {t.code for t in catalog.helping_with(findings_factory(finding).worst())}
+
+    assert fits("crowding", "moderate", 0.9) == {"ALIGNERS", "BRACES"}
+    assert fits("crowding", "marked", 0.9) == {"BRACES"}
+    assert "VENEER" in fits("misalignment", "mild", 0.9) and "VENEER" not in fits("misalignment", "moderate", 0.9)
+    assert fits("gum_recession", "mild", 0.9) == set()
+    assert "SRP" not in fits("plaque_or_calculus", "mild", 0.9)
+    assert fits("crowding", "marked", 0.4) == set()  # a guess
+
+
+def test_prune_keeps_disease_control_and_gentlest_cosmetic(catalog, findings_factory):
     from smileos.agents.care_plan import PlanStep, prune_redundant
-    from smileos.vision.schemas import Category
 
     steps = [
         PlanStep(code=c, quantity=1, rationale="r", citations=[1]) for c in ["VENEER", "WHITEN_OFFICE", "SRP", "CLEAN"]
     ]
-    kept, moved = prune_redundant(steps, catalog, {Category.DISCOLORATION, Category.GUM_INFLAMMATION})
+    findings = findings_factory(("discoloration", "marked", 0.9), ("gum_inflammation", "moderate", 0.9))
+    kept, moved = prune_redundant(steps, catalog, findings.worst())
     assert {s.code for s in kept} == {"WHITEN_OFFICE", "SRP", "CLEAN"}
     assert [s.code for s in moved] == ["VENEER"]
 
@@ -135,15 +176,26 @@ def _articles(state) -> set[str]:
 async def test_every_treatment_the_plan_may_contain_brings_its_own_source(retriever, catalog, findings_factory):
     # A search for "discoloration on upper front teeth" finds crowns and gum disease, but nothing about whitening.
     seen = [c for c in Category if c != Category.SOFT_TISSUE_LESION]
-    findings = findings_factory(*((c.value, "mild", 0.8) for c in seen))
+    findings = findings_factory(*((c.value, "moderate", 0.8) for c in seen))
     llm = FakeChatModel(responses={"PlanDraft": _draft(("WHITEN_HOME", 1, [1]))})
     _, _, state = await _run(retriever, catalog, findings, llm)
 
-    menu = {"EXAM", *(t.code for t in catalog.for_categories(set(seen)))}
+    menu = {"EXAM", *(t.code for t in catalog.helping_with(findings.worst()))}
     assert {catalog.treatments[code].kb for code in menu} <= _articles(state)
     exam = state["draft"]["steps"][0]
     assert exam["code"] == "EXAM"
     assert [e["heading"] for e in state["evidence"] if e["n"] in exam["citations"]] == ["Check-ups"]
+
+
+async def test_a_mouth_with_a_lot_going_on_gets_a_plan_that_can_be_read(retriever, catalog, findings_factory):
+    """Health first. What doesn't fit into one plan is offered next to it."""
+    findings = findings_factory(*((c.value, "moderate", 0.8) for c in Category))
+    _, _, state = await _run(
+        retriever, catalog, findings, FakeChatModel(responses={"PlanDraft": _draft(("EXAM", 1, [1]))})
+    )
+    steps = [s["code"] for s in state["draft"]["steps"]]
+    assert len(steps) == 6 and {"EXAM", "CLEAN", "FILLING"} <= set(steps)
+    assert "BRIDGE" in [a["code"] for a in state["draft"]["alternatives"]]
 
 
 async def test_the_library_also_says_something_about_the_findings_themselves(retriever, catalog, findings_factory):
@@ -155,9 +207,9 @@ async def test_the_library_also_says_something_about_the_findings_themselves(ret
 @pytest.mark.parametrize(
     ("finding", "headings"),
     [
-        (("visible_decay", "moderate", 0.8), ["Check-ups"]),
+        (("visible_decay", "marked", 0.8), ["Check-ups"]),
         (("gum_inflammation", "marked", 0.8), ["Check-ups"]),
-        (("soft_tissue_lesion", "mild", 0.4), ["Check-ups", "Warning signs to get checked"]),
+        (("soft_tissue_lesion", "marked", 0.8), ["Check-ups", "Warning signs to get checked"]),
     ],
 )
 async def test_a_visit_cites_only_what_it_is_about(retriever, catalog, findings_factory, finding, headings):

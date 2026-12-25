@@ -71,12 +71,6 @@ describe("somebody who needs a dentist gets nothing to try on and no price, only
     expect(document.body.textContent).not.toMatch(/₹|whiter|straight|braces|aligners|cleaned/i);
   };
 
-  it("after they said that something is sore", async () => {
-    await choose(person());
-    await answer("Yes");
-    await onlyTheWayThere();
-  });
-
   it("after a scan that was flagged", async () => {
     scans = [{ id: "s", triage: { level: "see_dentist", reasons: ["Something on the gum should be looked at."] }, findings: { observations: [] } }];
     await open();
@@ -113,8 +107,7 @@ describe("somebody who needs a dentist gets nothing to try on and no price, only
 describe("the looks", () => {
   it("come with what they cost, how long they take and what they can't do", async () => {
     await choose(person());
-    await answer("No, all fine");
-    expect(await screen.findByRole("heading", { level: 1, name: "This is you, today" })).toBeVisible();
+      expect(await screen.findByRole("heading", { level: 1, name: "This is you, today" })).toBeVisible();
     const row = async (name: string) => (await screen.findByText(name)).closest("li")!;
     expect(await row("Professional cleaning")).toHaveTextContent("1 visit₹1,000 to ₹2,000");
     expect(await row("Fixed braces")).toHaveTextContent("12 to 24 months₹30,000 to ₹90,000");
@@ -133,8 +126,7 @@ describe("the looks", () => {
   it("don't add up prices that a clinic hasn't named", async () => {
     treatments = TREATMENTS.map((t) => (t.code === "CLEAN" ? { ...t, low: null, high: null } : t));
     await choose(person());
-    await answer("No, all fine");
-    expect((await screen.findByText("Professional cleaning")).closest("li")).toHaveTextContent("Price not listed");
+      expect((await screen.findByText("Professional cleaning")).closest("li")).toHaveTextContent("Price not listed");
     expect(screen.queryByText(/for all three/)).toBeNull();
   });
 
@@ -147,8 +139,7 @@ describe("the looks", () => {
       return works(url);
     });
     await choose(person());
-    await answer("No, all fine");
-    await screen.findByText(/for all three at Clinic A/);
+      await screen.findByText(/for all three at Clinic A/);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Prices at" }), "Clinic B");
     expect(document.body.textContent).not.toMatch(/₹|Price not listed/);
     answerB();
@@ -159,8 +150,7 @@ describe("the looks", () => {
     const works = globalThis.fetch;
     vi.stubGlobal("fetch", async (url: string) => (url.endsWith("/api/clinics") ? new Response("", { status: 502 }) : works(url)));
     await choose(person());
-    await answer("No, all fine");
-    expect(await screen.findByRole("alert")).toHaveTextContent("The prices didn't load");
+      expect(await screen.findByRole("alert")).toHaveTextContent("The prices didn't load");
     expect(screen.getAllByText("The price didn't load")).toHaveLength(3);
     vi.stubGlobal("fetch", works);
     await answer("Try again");
@@ -174,8 +164,7 @@ describe("the looks", () => {
     ["hard to tell apart", null, /can't tell one tooth from the next, so we don't guess/],
   ])("don't promise a change that isn't there: teeth that are %s", async (_, change, says) => {
     await choose(person(change));
-    await answer("No, all fine");
-    expect(await screen.findByText(says)).toBeVisible();
+      expect(await screen.findByText(says)).toBeVisible();
     expect(screen.queryByText(/gap/)).toBeNull();
   });
 });
@@ -189,7 +178,6 @@ it.each([
   ["no-teeth", "A wide smile"],
 ] as const)("says what to do about a photo that doesn't work: %s", async (trouble, advice) => {
   await choose(trouble);
-  await answer("No, all fine");
   expect(await screen.findByRole("alert")).toHaveTextContent(advice);
   expect(screen.getByTestId("own-photo")).toBeInTheDocument();
 });

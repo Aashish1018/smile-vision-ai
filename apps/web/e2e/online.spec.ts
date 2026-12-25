@@ -36,7 +36,7 @@ test("a borrowed smile goes from the landing page to the dentist's stamp, withou
 
   await screen(page, "Coffee and a chip");
   const scanUrl = page.url();
-  await expect(page.getByRole("heading", { level: 1, name: "Nothing urgent spotted, three notes" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Discoloration, and two more notes" })).toBeVisible();
   await drawn(page, "Your photo");
   await drawn(page, "Whitening preview");
   await page.getByRole("button", { name: "Draft my plan" }).click();

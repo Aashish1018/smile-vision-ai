@@ -125,7 +125,8 @@ async def test_full_patient_and_dentist_journey(client):
     # Agent drafts a plan that pauses for review.
     plan = (await client.post(f"/api/scans/{sid}/plan", headers=patient)).json()
     assert plan["status"] == "pending_review"
-    assert [s["code"] for s in plan["draft"]["steps"]] == ["EXAM", "WHITEN_OFFICE"]
+    # The model only thought of the colour. The chipped tooth is in the plan because it was noticed.
+    assert [s["code"] for s in plan["draft"]["steps"]] == ["EXAM", "WHITEN_OFFICE", "BONDING"]
     assert plan["estimate"]["currency"] == "INR"
     assert plan["evidence"]
 
@@ -231,7 +232,7 @@ async def test_a_refused_edit_leaves_the_review_open(client):
 
 
 async def test_an_escalated_scan_shows_no_preview_score_or_price(client, monkeypatch):
-    lesion = make_findings(("soft_tissue_lesion", "mild", 0.4), ("discoloration", "marked", 0.9))
+    lesion = make_findings(("soft_tissue_lesion", "marked", 0.8), ("discoloration", "marked", 0.9))
     monkeypatch.setitem(client.llm.responses, "Findings", lesion)
     patient = await _login(client, "lesion@example.com")
     scan, plan = await _scan_and_plan(client, patient)
@@ -285,6 +286,9 @@ async def test_a_scan_ends_without_the_model_and_can_be_looked_at_again(client, 
     again = _sse((await client.post(f"{url}/look", headers=patient)).text)[-1][1]
     assert (again["id"], again["triage"]["level"], again["preview_available"]) == (scan["id"], "routine", True)
     assert (await client.get(url, headers=patient)).json()["scores"] == again["scores"]
+    # The same photo can be looked at once more, for example by another model, until there's a plan that relies on it.
+    assert _sse((await client.post(f"{url}/look", headers=patient)).text)[-1][0] == "scan"
+    assert (await client.post(f"{url}/plan", headers=patient)).status_code == 200
     assert _sse((await client.post(f"{url}/look", headers=patient)).text)[-1][1]["code"] == "conflict"
 
 

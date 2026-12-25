@@ -1,4 +1,6 @@
 import type { PlanDraft, PlanStep, Scan, Treatment } from "@/lib/api";
+import { worstOf } from "@/components/scan/notes";
+import { fits } from "@/components/solutions/options";
 import { formatMoney } from "@/lib/labels";
 
 /** What the API accepts in a plan. */
@@ -34,9 +36,9 @@ export const money = ([low, high]: Range, currency: string) => `${formatMoney(lo
  */
 export function menuFor(scan: Scan, treatments: Treatment[]): Treatment[] {
   if (scan.triage.level === "see_dentist") return treatments.filter((t) => ["EXAM", "SPECIALIST_REFERRAL"].includes(t.code));
-  const seen = new Set((scan.findings.observations ?? []).filter((o) => o.confidence >= 0.4).map((o) => o.category));
+  const seen = [...worstOf(scan.findings).values()];
   const always = (t: Treatment) => ["EXAM", "CLEAN"].includes(t.code);
-  return treatments.filter((t) => t.code !== "SPECIALIST_REFERRAL" && (always(t) || t.addresses.some((c) => seen.has(c))));
+  return treatments.filter((t) => t.code !== "SPECIALIST_REFERRAL" && (always(t) || seen.some((o) => fits(t, o))));
 }
 
 /** Puts a treatment where it belongs in the clinical order. One that the AI had thought of keeps its reason and sources. */

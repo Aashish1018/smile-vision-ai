@@ -6,7 +6,7 @@ import { SHOWS, stepAt, teethFor } from "@/stage/fixes";
 import { inWords, priceOf, solutionLines, sortOut, type Group } from "./options";
 
 const treatment = (code: string, addresses: Observation["category"][], over: Partial<Treatment> = {}): Treatment => ({
-  code, name: code, addresses, unit: "tooth", duration: "1 visit", requires_exam: false, phase: 1, article: "a", low: 1000, high: 2000, ...over,
+  code, name: code, addresses: Object.fromEntries(addresses.map((c) => [c, ["mild", "moderate", "marked"]])), unit: "tooth", duration: "1 visit", requires_exam: false, phase: 1, article: "a", low: 1000, high: 2000, ...over,
 });
 /** Gentlest first, as the API lists them. */
 const CATALOG = [
@@ -19,13 +19,27 @@ const CATALOG = [
   treatment("IMPLANT", ["missing_tooth"], { name: "Implant with crown / screw" }),
 ];
 
-function scanWith(seen: [Observation["category"], number[]?][], level = "routine"): Scan {
-  const observations = seen.map(([category, teeth = []]) => ({ category, teeth, confidence: 0.7 }));
+function scanWith(seen: [Observation["category"], number[]?, Observation["severity"]?][], level = "routine"): Scan {
+  const observations = seen.map(([category, teeth = [], severity = "moderate"]) => ({ category, teeth, severity, confidence: 0.7 }));
   return { findings: { observations }, triage: { level, reasons: [] } } as unknown as Scan;
 }
 const shape = (groups: Group[]) => groups.map((g) => [g.title, g.notes, g.options.map((o) => o.treatment.code)]);
 
 describe("sorting the catalog", () => {
+  it("only offers what's the right size", () => {
+    const all: Treatment[] = [
+      treatment("ALIGNERS", [], { addresses: { crowding: ["mild", "moderate"] } }),
+      treatment("BRACES", ["crowding"]),
+      treatment("VENEER", [], { addresses: { misalignment: ["mild"], crowding: [] } }),
+    ];
+    const offered = (severity: Observation["severity"]) => sortOut(all, scanWith([["crowding", [], severity]])).groups[0].options.map((o) => o.treatment.code);
+    expect(offered("moderate")).toEqual(["ALIGNERS", "BRACES"]);
+    expect(offered("marked")).toEqual(["BRACES"]);
+    // Several notes of a kind: the most serious one decides.
+    const both = sortOut(all, scanWith([["crowding", [], "mild"], ["crowding", [], "marked"]]));
+    expect(shape(both.groups)).toEqual([["Crowded teeth", [1, 2], ["BRACES"]]]);
+  });
+
   it("puts what helps under each kind of note, on the teeth that the note is about", () => {
     const { groups, rest } = sortOut(CATALOG, scanWith([["discoloration", [11, 21]], ["chipped_or_worn", [12]], ["discoloration", [31]]]));
     expect(shape(groups)).toEqual([

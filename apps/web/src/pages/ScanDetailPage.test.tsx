@@ -88,7 +88,7 @@ describe("a photo that nobody has looked at", () => {
     await open();
     expect(screen.getByRole("heading", { level: 1, name: "The AI didn't answer" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "What we measured without it" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Misalignment/ })).toHaveTextContent("It stands about 2 mm higher");
+    expect(screen.getByRole("button", { name: /Crooked teeth/ })).toHaveTextContent("It stands about 2 mm higher");
     expect(screen.queryByRole("button", { name: "Draft my plan" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "See every option" })).not.toBeInTheDocument();
     expect(screen.queryByText(/out of 100/)).not.toBeInTheDocument();

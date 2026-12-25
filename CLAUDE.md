@@ -25,7 +25,7 @@ When two designs both work, take the one that:
 | Law | Status |
 |---|---|
 | Models notice and propose. Only a signed-in clinician confirms. No agent, MCP tool or script approves anything. | Now |
-| Escalation is a rule in `vision/triage.py`. No prompt can lower it. | Now |
+| Escalation is a rule in `vision/triage.py`, for extreme cases only (ADR 7). No prompt can lower it. | Now |
 | Escalated means no treatments, prices, previews, scores or try-on on screen. Only how to get seen. | Now |
 | Treatment codes, order, citations and cost come from code and `knowledge/catalog.yaml`, for AI drafts **and** human edits. | Now |
 | Every string a model wrote passes `guardrails/safety.py` before a person reads it. | Now |

@@ -8,7 +8,7 @@ import SolutionsPage from "./SolutionsPage";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
 const treatment = (code: string, name: string, addresses: string[], article: string) => ({
-  code, name, addresses, article, unit: "visit", duration: "1 visit", requires_exam: false,
+  code, name, addresses: Object.fromEntries(addresses.map((c) => [c, ["mild", "moderate", "marked"]])), article, unit: "visit", duration: "1 visit", requires_exam: false,
 });
 const TREATMENTS = [
   treatment("EXAM", "Dental examination", [], "prevention-and-aftercare"),
@@ -25,7 +25,7 @@ const ARTICLES = [
 ];
 const scan = (id: string, categories: string[], level = "routine", reasons: string[] = []) => ({
   id, clinic: "a", created_at: "2026-11-19T10:00:00Z", plan: null, triage: { level, reasons },
-  findings: { observations: categories.map((category) => ({ category, teeth: [11], confidence: 0.7 })) },
+  findings: { observations: categories.map((category) => ({ category, teeth: [11], severity: "moderate", confidence: 0.7 })) },
 });
 
 let scans: ReturnType<typeof scan>[];

@@ -99,7 +99,7 @@ def test_a_worry_about_teeth_that_nobody_measured_stays(findings_factory):
 
 
 def test_what_a_dentist_should_see_is_said_before_what_is_out_of_line(findings_factory):
-    sore = findings_factory(("soft_tissue_lesion", "mild", 0.6))
+    sore = findings_factory(("soft_tissue_lesion", "marked", 0.9))
     sore.summary = "There's a white patch on the gum."
     summary = add_measured(sore, measured(("higher", 13, 12, 3))).summary
     assert summary == "There's a white patch on the gum. Some of the front teeth are out of line by about 3 mm."

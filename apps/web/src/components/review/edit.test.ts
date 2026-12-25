@@ -45,19 +45,20 @@ describe("changing a draft", () => {
 
 describe("what can be added", () => {
   const all = [
-    { code: "EXAM", addresses: [] },
-    { code: "CLEAN", addresses: ["plaque_or_calculus"] },
-    { code: "WHITEN_HOME", addresses: ["discoloration"] },
-    { code: "IMPLANT", addresses: ["missing_tooth"] },
-    { code: "SPECIALIST_REFERRAL", addresses: ["soft_tissue_lesion"] },
+    { code: "EXAM", addresses: {} },
+    { code: "CLEAN", addresses: { plaque_or_calculus: ["mild", "moderate"] } },
+    { code: "WHITEN_HOME", addresses: { discoloration: ["mild", "moderate"] } },
+    { code: "IMPLANT", addresses: { missing_tooth: ["moderate"] } },
+    { code: "SPECIALIST_REFERRAL", addresses: { soft_tissue_lesion: ["marked"] } },
   ] as unknown as Treatment[];
-  const scan = (level: string, ...seen: [string, number][]) =>
-    ({ triage: { level, reasons: [] }, findings: { observations: seen.map(([category, confidence]) => ({ category, confidence })) } }) as unknown as Scan;
+  const scan = (level: string, ...seen: [string, number, string?][]) =>
+    ({ triage: { level, reasons: [] }, findings: { observations: seen.map(([category, confidence, severity = "moderate"]) => ({ category, confidence, severity })) } }) as unknown as Scan;
   const menu = (s: Scan) => menuFor(s, all).map((t) => t.code);
 
   it("is what a note calls for, next to a check and a cleaning", () => {
     expect(menu(scan("routine", ["discoloration", 0.8]))).toEqual(["EXAM", "CLEAN", "WHITEN_HOME"]);
-    expect(menu(scan("routine", ["discoloration", 0.8], ["missing_tooth", 0.3]))).not.toContain("IMPLANT"); // too unsure to act on
+    expect(menu(scan("routine", ["discoloration", 0.8], ["missing_tooth", 0.4]))).not.toContain("IMPLANT"); // too unsure to act on
+    expect(menu(scan("routine", ["discoloration", 0.8, "marked"]))).toEqual(["EXAM", "CLEAN"]); // more than whitening can do
   });
 
   it("is only the visit when that comes first", () => {
