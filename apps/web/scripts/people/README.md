@@ -20,13 +20,14 @@ tooth, and 0 is no tooth) and `coffee-smile.json`.
 | `coffee` | Coffee stains, a chipped upper left front tooth, a little plaque |
 | `gap` | A gap between the front teeth, two turned ones beside them, no room at the bottom |
 | `urgent` | Two dark spots at the gum on the upper left, sore gums around them, plaque |
+| `crowded` | Both upper canines high up, the second teeth behind the front ones, no room at the bottom either |
 
 A person is an entry in `people.json`: the shape of the face, the expression, the skin and the mouth. The teeth and gums
 are the site's own (`src/jaw/anatomy.ts`), only finer and with the edges and grooves of real front teeth.
 
 **What they're for:** `services/api/tests/mouths` holds small copies that the whitening is measured on, and
-`src/example/photos` holds the ones whose smile you can borrow in the online version. A photo of a made-up person isn't
-proof that it works on yours.
+`src/example/photos` holds the ones whose smile you can borrow. `src/example/points.json` and `src/tryon/fixtures` go with them:
+the outlines that `src/teeth` gave for these very photos. A photo of a made-up person isn't proof that it works on yours.
 
 **Whose work this stands on**
 

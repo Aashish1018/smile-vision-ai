@@ -169,9 +169,11 @@ function Glass({ person, way }: { person: Person; way: Way }) {
       <button type="button" className="mirror-zoom" aria-label="Closer" aria-pressed={close} onClick={() => setClose((c) => !c)}>
         {close ? <ZoomOut aria-hidden="true" /> : <ZoomIn aria-hidden="true" />}
       </button>
-      <p className="mirror-tip" aria-hidden="true">
-        Press and hold to see today
-      </p>
+      {look > 0 && (
+        <p className="mirror-tip" aria-hidden="true">
+          Press and hold to see today
+        </p>
+      )}
       <div className="mirror-slide">
         <span aria-hidden="true">Today</span>
         <input

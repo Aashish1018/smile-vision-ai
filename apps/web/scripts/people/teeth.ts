@@ -16,15 +16,15 @@ const round = (a: Iterable<number>, digits = 3) => Array.from(a, (v) => Number(v
 
 interface Mouth {
   chipped: number[];
-  /** By tooth: millimetres away from the midline, millimetres forwards, and degrees turned around its own axis. */
-  moved: Record<string, [number, number, number]>;
+  /** By tooth: millimetres away from the midline, millimetres forwards, degrees turned around its own axis, and millimetres towards the gum. */
+  moved: Record<string, [aside: number, forward: number, turn: number, high?: number]>;
 }
 
 /** Puts a tooth out of line, and turns its directions with it. */
-function move(tooth: PlacedTooth, [aside, forward, turn]: [number, number, number]) {
+function move(tooth: PlacedTooth, [aside, forward, turn, high = 0]: Mouth["moved"][string]) {
   const { neck, along, out, distal } = tooth;
   const a = (turn * Math.PI) / 180;
-  tooth.neck = neck.map((v, i) => v + along[i] * aside * distal + out[i] * forward) as typeof neck;
+  tooth.neck = neck.map((v, i) => v + along[i] * aside * distal + out[i] * forward - (i === 1 ? high : 0)) as typeof neck;
   tooth.along = along.map((v, i) => v * Math.cos(a) - out[i] * Math.sin(a)) as typeof along;
   tooth.out = out.map((v, i) => v * Math.cos(a) + along[i] * Math.sin(a)) as typeof out;
 }

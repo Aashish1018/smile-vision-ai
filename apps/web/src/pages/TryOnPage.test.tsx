@@ -6,9 +6,10 @@ import { MemoryRouter } from "react-router-dom";
 import { meet, type Person, type Trouble } from "@/components/tryon/person";
 import TryOnPage from "./TryOnPage";
 
-// Finding a face and moving teeth takes a real browser and a real picture. Here it's about what a person gets to read.
+// Finding teeth and moving them takes a real browser and a real picture. Here it's about what a person gets to read.
 vi.mock("@/components/tryon/person", () => ({ open: async () => null, meet: vi.fn(), borrow: vi.fn() }));
 vi.mock("@/tryon/finder", () => ({ getReady: async () => {} }));
+vi.mock("@/teeth", () => ({ getReady: async () => {} }));
 /** The part that costs money has tests of its own. Here it only says which prices it gets. */
 vi.mock("@/components/paint/Painted", () => ({ Painted: ({ treatments = [] }: { treatments?: { low: number }[] }) => <p>Painted {treatments.map((t) => `₹${t.low}`)}</p> }));
 
@@ -23,7 +24,8 @@ const TREATMENTS = [
   treatment("BRACES", "Fixed braces", 30000, 90000, "12-24 months"),
   treatment("ALIGNERS", "Clear aligners", 60000, 140000, "6-18 months"),
 ];
-const person = (change: Person["change"] = { gap: 2, little: false }): Person => ({
+const GAP = { kind: "gap", upper: true, teeth: [11, 21], by: 2 } as const;
+const person = (change: Person["change"] = { steps: [{ ...GAP, teeth: [11, 21] }], unseen: [] }): Person => ({
   photo: document.createElement("canvas"), mouth: { x: 0, y: 0, w: 1, h: 1 }, frames: [], change, lines: [],
 });
 
@@ -115,7 +117,7 @@ describe("the looks", () => {
     expect(await row("Professional cleaning")).toHaveTextContent("1 visit₹1,000 to ₹2,000");
     expect(await row("Fixed braces")).toHaveTextContent("12 to 24 months₹30,000 to ₹90,000");
     expect(await row("Whitening in the clinic")).toHaveTextContent("1 to 2 visits₹12,000 to ₹20,000");
-    expect(screen.getByText(/The gap of about 2 mm between them closes/)).toBeVisible();
+    expect(screen.getByText("The gap of about 2 mm between the two upper front teeth (11 and 21) closes")).toBeVisible();
     for (const limit of [/doesn't move your teeth, or change the colour/, /doesn't change their colour or mend a chip/, /crowns, veneers and fillings keep/])
       expect(screen.getByText(limit)).toBeVisible();
     // One way of each kind, from the cheapest of them to the dearest. And nobody has to do any of it.
@@ -162,9 +164,9 @@ describe("the looks", () => {
   });
 
   it.each([
-    ["straight", { gap: 0, little: true }, /already look straight/],
-    ["crooked", { gap: 0, little: false }, /Your own upper front teeth, moved into line$/],
-    ["hard to tell apart", null, /can't tell one tooth from the next, so we don't guess/],
+    ["straight", { steps: [], unseen: [] }, /already look straight/],
+    ["partly out of sight", { steps: [], unseen: [23] }, /Not seen clearly in this photo, so nothing happens to the upper left canine \(23\)/],
+    ["seen from the side", null, /can't tell where each tooth would go, so we don't guess/],
   ])("don't promise a change that isn't there: teeth that are %s", async (_, change, says) => {
     await choose(person(change));
       expect(await screen.findByText(says)).toBeVisible();
@@ -176,8 +178,6 @@ it.each([
   ["offline", "Check your connection"],
   ["broken", "Another one may"],
   ["failed", "Try once more"],
-  ["no-face", "Your whole face"],
-  ["turned", "Turn to the camera"],
   ["no-teeth", "A wide smile"],
 ] as const)("says what to do about a photo that doesn't work: %s", async (trouble, advice) => {
   await choose(trouble);

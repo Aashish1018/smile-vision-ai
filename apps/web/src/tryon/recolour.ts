@@ -11,8 +11,8 @@ const COLUMNS = 40;
 const brown = ({ data }: Picture, i: number) => Math.log((LINEAR[data[i * 4]] + 0.004) / (LINEAR[data[i * 4 + 2]] + 0.004));
 
 /** How brown the body of each tooth is, from left to right: a tooth is only ever compared with itself and its neighbours. */
-function bodies({ cut, tooth, lab, face }: Mouth): (x: number) => number {
-  const reach = 3.5 * face.scale;
+function bodies({ cut, tooth, lab, scale }: Mouth): (x: number) => number {
+  const reach = 3.5 * scale;
   const at = Float32Array.from({ length: COLUMNS + 1 }, (_, c) => {
     const middle = (c / COLUMNS) * cut.width;
     const all: number[] = [];
