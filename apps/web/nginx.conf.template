@@ -23,6 +23,15 @@ server {
     try_files $uri =404;
   }
 
+  # nginx doesn't know that .mjs is JavaScript, and browsers refuse a module of any other type. What starts the network that
+  # finds teeth is one.
+  location ~ \.mjs$ {
+    types {}
+    default_type text/javascript;
+    expires 1y;
+    try_files $uri =404;
+  }
+
   # The API answers at the page's own address, so it's found from a phone too. As a variable, its address is looked up again
   # when the API has been restarted.
   resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
