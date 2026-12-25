@@ -2,6 +2,7 @@
 
 import asyncio
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
@@ -30,6 +31,14 @@ def _step(code, quantity=1, citations=(1,), rationale="because"):
 
 def _plan(*steps, alternatives=(), summary="Draft pending your dentist's review."):
     return {"steps": list(steps), "alternatives": list(alternatives), "patient_summary": summary}
+
+
+def _scan(findings, tri, **more) -> Scan:
+    return Scan(
+        id=uuid.uuid4(), owner_id="p", clinic_slug="c", created_at=datetime.now(UTC), model_meta={},
+        findings=findings.model_dump(mode="json"), triage=tri.model_dump(mode="json"),
+        **{"preview_applied": False, **more},
+    )  # fmt: skip
 
 
 async def _paused(retriever, catalog, findings, *, draft=None, clinic="demo-andheri"):
@@ -155,7 +164,7 @@ def test_measured_teeth_never_push_a_warning_out(findings_factory):
     type(found).model_validate(found.model_dump())  # and it can still be saved and read
 
 
-async def test_a_photo_nobody_looked_at_is_never_called_fine():
+async def test_a_photo_nobody_looked_at_is_never_called_fine(catalog):
     """The model doesn't answer. The scan still ends, says so, and offers nothing that would need somebody to have looked."""
 
     class Asleep(FakeChatModel):
@@ -166,7 +175,8 @@ async def test_a_photo_nobody_looked_at_is_never_called_fine():
         result = await screen_photo(_jpeg(synthetic_smile()), llm=Asleep(), max_side=640, measured=teeth)
         assert result.triage.level == TriageLevel.UNSEEN
         assert "nobody has looked" in result.triage.reasons[0].lower()
-        assert (result.scores, result.preview) == (None, None)
+        assert result.preview is None
+        assert ScanOut.of(_scan(result.findings, result.triage), catalog).scores is None
 
 
 async def test_waiting_for_the_model_has_an_end():
@@ -181,12 +191,13 @@ async def test_waiting_for_the_model_has_an_end():
 # --- Escalated means no prices, previews or scores ----------------------------------------------
 
 
-async def test_an_escalated_scan_has_no_preview_or_score(findings_factory):
+async def test_an_escalated_scan_has_no_preview_or_score(findings_factory, catalog):
     findings = findings_factory(("soft_tissue_lesion", "marked", 0.8))
     result = await screen_photo(_jpeg(synthetic_smile()), llm=FakeChatModel({"Findings": findings}), max_side=640)
     assert result.triage.level == TriageLevel.SEE_DENTIST
     assert result.preview is None
-    assert result.scores is None
+    out = ScanOut.of(_scan(result.findings, result.triage), catalog)
+    assert (out.scores, out.deductions) == (None, [])
 
 
 async def test_an_escalated_plan_has_no_prices(retriever, catalog, findings_factory):
@@ -200,24 +211,17 @@ async def test_an_escalated_plan_has_no_prices(retriever, catalog, findings_fact
     assert final["estimate"] is None
 
 
-def test_scans_saved_before_the_rule_are_held_to_it(findings_factory):
-    from datetime import UTC, datetime
-
+def test_scans_saved_before_the_rule_are_held_to_it(findings_factory, catalog):
     findings = findings_factory(("soft_tissue_lesion", "marked", 0.8))
     tri = triage(findings)
     findings.summary = CLAIM
-    now = datetime.now(UTC)
-    scan = Scan(
-        id=uuid.uuid4(), owner_id="p", clinic_slug="c", created_at=now, preview_applied=True, model_meta={},
-        findings=findings.model_dump(mode="json"), triage=tri.model_dump(mode="json"), share_token="t",
-        scores=dict.fromkeys(("color", "alignment", "spacing", "tooth_integrity", "gum_health", "overall"), 100),
-    )  # fmt: skip
+    scan = _scan(findings, tri, preview_applied=True, share_token="t")
     scan.plan = CarePlan(
         id=uuid.uuid4(), scan_id=scan.id, status="approved", draft=_plan(_step("EXAM", rationale=CLAIM)), evidence=[],
-        path=[], updated_at=now, edited=False,
+        path=[], updated_at=scan.created_at, edited=False,
         estimate={"clinic": "c", "currency": "INR", "lines": [], "total_low": 1, "total_high": 2},
     )  # fmt: skip
-    out = ScanOut.of(scan)
+    out = ScanOut.of(scan, catalog)
     assert (out.scores, out.preview_available, out.share_token) == (None, False, None)
     assert out.plan and out.plan.estimate is None
     assert not find_diagnostic_claims(out.model_dump_json())

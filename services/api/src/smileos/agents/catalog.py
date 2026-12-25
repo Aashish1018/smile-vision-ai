@@ -20,6 +20,7 @@ class Treatment(BaseModel):
     code: str
     name: str
     addresses: dict[Category, list[Severity]]
+    leaves: dict[Category, dict[Severity, Severity]] = {}
     unit: str
     kb: str
     passage: str = "who-it-suits"
@@ -34,6 +35,12 @@ class Treatment(BaseModel):
     def helps_with(self, noticed: Mapping[Category, Observation]) -> set[Category]:
         """Which of these it's the right size for."""
         return {category for category, o in noticed.items() if o.severity in self.addresses.get(category, [])}
+
+    def what_is_left(self, note: Observation) -> Severity | None:
+        """How serious a note still is afterwards, or None when it's gone. As serious as before if this isn't for it."""
+        if note.severity not in self.addresses.get(note.category, []):
+            return note.severity
+        return self.leaves.get(note.category, {}).get(note.severity)
 
     @property
     def source_id(self) -> str:

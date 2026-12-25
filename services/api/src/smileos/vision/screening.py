@@ -1,4 +1,4 @@
-"""Photo screening pipeline: normalize → vision findings → measured teeth → triage → scores → preview.
+"""Photo screening pipeline: normalize → vision findings → measured teeth → triage → preview.
 
 Scores and the preview are cosmetic, so only a routine photo gets them. If the model doesn't answer, the scan still
 ends: with what the phone measured, and with the verdict that nobody has looked yet.
@@ -19,7 +19,6 @@ from smileos.llm.client import ChatModel
 from smileos.vision.measured import Measured, add_measured
 from smileos.vision.prompts import FINDINGS_PROMPT_VERSION, FINDINGS_SYSTEM, FINDINGS_USER
 from smileos.vision.schemas import Findings, ImageQuality
-from smileos.vision.scoring import Scores, score_findings
 from smileos.vision.triage import Triage, TriageLevel, triage
 
 StageCallback = Callable[[str], Awaitable[None]]
@@ -32,7 +31,6 @@ _NOTHING_YET = Findings(image_quality=ImageQuality.ACCEPTABLE, teeth_visible=Tru
 class ScreeningResult:
     photo: bytes
     findings: Findings
-    scores: Scores | None
     triage: Triage
     preview: PreviewResult | None
     latency_ms: int
@@ -77,18 +75,15 @@ async def screen_photo(
 
     await on_stage("scoring")
     tri = triage(findings, looked=told is not None)
-    routine = tri.level == TriageLevel.ROUTINE
-    scores = score_findings(findings) if routine else None
 
     preview = None
-    if routine:
+    if tri.level == TriageLevel.ROUTINE:
         await on_stage("preview")
         preview = await asyncio.to_thread(whiten, photo)
 
     return ScreeningResult(
         photo=photo,
         findings=findings,
-        scores=scores,
         triage=tri,
         preview=preview,
         latency_ms=int((time.perf_counter() - started) * 1000),

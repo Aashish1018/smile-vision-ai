@@ -12,7 +12,6 @@ from smileos.api.deps import ContainerDep, PrincipalDep
 from smileos.api.schemas import ClinicOut, DevLoginIn, MeOut, SharedScanOut, TokenOut, TreatmentOut
 from smileos.core.errors import BadRequest, Forbidden, NotFound
 from smileos.services import scans
-from smileos.vision.scoring import Scores
 
 router = APIRouter()
 
@@ -51,12 +50,7 @@ async def treatments(c: ContainerDep, response: Response, clinic: str | None = N
 @router.get("/api/public/share/{token}", response_model=SharedScanOut, tags=["public"])
 async def shared(token: str, c: ContainerDep) -> SharedScanOut:
     scan = await scans.get_shared(c, token)
-    clinic = c.catalog.clinics.get(scan.clinic_slug)
-    return SharedScanOut(
-        clinic_name=clinic.name if clinic else "A former clinic",
-        created_at=scan.created_at,
-        scores=Scores.model_validate(scan.scores) if scan.scores else None,
-    )
+    return SharedScanOut.of(scan, c.catalog.clinics.get(scan.clinic_slug))
 
 
 @router.get("/api/public/share/{token}/image/{kind}", response_class=Response, tags=["public"])

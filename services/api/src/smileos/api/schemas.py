@@ -9,14 +9,14 @@ from typing import Any, Literal
 from pydantic import BaseModel, EmailStr, Field
 
 from smileos.agents.care_plan import PHASE, PlanDraft
-from smileos.agents.catalog import Clinic, CostEstimate, Treatment
+from smileos.agents.catalog import Catalog, Clinic, CostEstimate, Treatment
 from smileos.db.models import CarePlan, Scan
 from smileos.guardrails.safety import screening_text
 from smileos.rag.documents import Document
 from smileos.vision.measured import Measured
 from smileos.vision.schemas import Category, Findings, Severity
-from smileos.vision.scoring import Deduction, Scores, deductions
-from smileos.vision.triage import Triage
+from smileos.vision.scoring import Deduction, Scores, deductions, score_findings
+from smileos.vision.triage import Triage, TriageLevel
 
 
 class Evidence(BaseModel):
@@ -56,6 +56,11 @@ class PlanOut(BaseModel):
         )
 
 
+def _scores(s: Scan, findings: Findings) -> Scores | None:
+    """Worked out from the notes on the way out, so every scan follows today's rules. Only an ordinary photo has one."""
+    return score_findings(findings) if s.triage["level"] == TriageLevel.ROUTINE else None
+
+
 class ScanOut(BaseModel):
     id: uuid.UUID
     created_at: datetime
@@ -71,10 +76,10 @@ class ScanOut(BaseModel):
     plan: PlanOut | None
 
     @classmethod
-    def of(cls, s: Scan, *, include_plan: bool = True) -> ScanOut:
+    def of(cls, s: Scan, catalog: Catalog, *, include_plan: bool = True) -> ScanOut:
         # Rules are applied on the way out as well, so scans saved before a rule existed follow it too.
         findings = Findings.model_validate(s.findings).in_screening_language()
-        scores = Scores.model_validate(s.scores) if s.scores and not s.escalated else None
+        scores = _scores(s, findings)
         plan = PlanOut.of(s.plan) if include_plan and s.plan else None
         if plan and s.escalated:
             plan.estimate = None
@@ -84,7 +89,7 @@ class ScanOut(BaseModel):
             clinic=s.clinic_slug,
             findings=findings,
             scores=scores,
-            deductions=deductions(findings) if scores else [],
+            deductions=deductions(findings, catalog.treatments.values()) if scores else [],
             triage=Triage(level=s.triage["level"], reasons=[screening_text(r) for r in s.triage["reasons"]]),
             teeth=Measured.model_validate(s.teeth) if s.teeth else None,
             preview_available=s.preview_applied and not s.escalated,
@@ -100,6 +105,14 @@ class SharedScanOut(BaseModel):
     clinic_name: str
     created_at: datetime
     scores: Scores | None
+
+    @classmethod
+    def of(cls, s: Scan, clinic: Clinic | None) -> SharedScanOut:
+        return cls(
+            clinic_name=clinic.name if clinic else "A former clinic",
+            created_at=s.created_at,
+            scores=_scores(s, Findings.model_validate(s.findings)),
+        )
 
 
 class ReviewIn(BaseModel):
@@ -173,7 +186,11 @@ class TreatmentOut(BaseModel):
     def of(cls, t: Treatment, clinic: Clinic | None) -> TreatmentOut:
         low, high = (clinic.prices if clinic else {}).get(t.code, (None, None))
         return cls(
-            **t.model_dump(exclude={"kb", "passage"}), phase=PHASE.get(t.code, 9), article=t.kb, low=low, high=high
+            **t.model_dump(exclude={"kb", "passage", "leaves"}),
+            phase=PHASE.get(t.code, 9),
+            article=t.kb,
+            low=low,
+            high=high,
         )
 
 

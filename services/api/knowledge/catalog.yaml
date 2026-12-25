@@ -2,6 +2,8 @@
 # `addresses` links treatments to screening categories (see smileos/vision/schemas.py), and says how serious something may
 # be for this treatment to be the right size: nobody needs a deep cleaning for a little plaque, or can hide badly crowded
 # teeth under veneers. The article's section "Who it suits" backs it.
+# `leaves` is for the score after a treatment: how serious something still looks afterwards, where it isn't gone. A
+# cleaning takes stains off but not the tooth's own colour, and gums don't grow back.
 # `requires_exam` treatments are never proposed as cosmetic-only options.
 # `kb` is the slug of the knowledge article that explains the treatment, and `passage` the section of it that a plan
 # cites ("Who it suits" if it isn't named).
@@ -17,12 +19,14 @@ treatments:
   CLEAN:
     name: Professional cleaning (scale and polish)
     addresses: {plaque_or_calculus: all, discoloration: all, gum_inflammation: all}
+    leaves: {discoloration: {moderate: mild, marked: moderate}, gum_inflammation: {marked: moderate}}
     unit: visit
     kb: professional-cleaning
     duration: 1 visit
   SRP:
     name: Deep cleaning (scaling and root planing)
     addresses: {gum_inflammation: [moderate, marked], gum_recession: [marked], plaque_or_calculus: [marked]}
+    leaves: {gum_recession: {marked: marked}}
     unit: quadrant
     kb: gum-disease
     duration: 2-4 visits
@@ -30,12 +34,14 @@ treatments:
   WHITEN_OFFICE:
     name: In-office whitening
     addresses: {discoloration: all}
+    leaves: {discoloration: {marked: mild}}
     unit: course
     kb: teeth-whitening
     duration: 1-2 visits
   WHITEN_HOME:
     name: Dentist-supervised home whitening
     addresses: {discoloration: all}
+    leaves: {discoloration: {marked: mild}}
     unit: course
     kb: teeth-whitening
     duration: 2-4 weeks
@@ -80,6 +86,7 @@ treatments:
   RCT:
     name: Root canal treatment
     addresses: {visible_decay: [marked]}
+    leaves: {visible_decay: {marked: marked}}  # it's the crown or the filling on top that shows
     unit: tooth
     kb: root-canal-treatment
     duration: 1-3 visits

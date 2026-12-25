@@ -1461,6 +1461,13 @@
     "properties": {
      "dimension": {
       "type": "string",
+      "enum": [
+       "color",
+       "alignment",
+       "spacing",
+       "tooth_integrity",
+       "gum_health"
+      ],
       "title": "Dimension"
      },
      "observation": {
@@ -1471,16 +1478,25 @@
      "points": {
       "type": "number",
       "title": "Points"
+     },
+     "after": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "After",
+      "description": "What it would still take after a treatment, by the treatment's code. A treatment that doesn't change how it looks isn't listed."
      }
     },
     "type": "object",
     "required": [
      "dimension",
      "observation",
-     "points"
+     "points",
+     "after"
     ],
     "title": "Deduction",
-    "description": "Points that one observation took from one dimension."
+    "description": "What one note takes from its part of the score. Only the worst note of a part counts."
    },
    "DevLoginIn": {
     "properties": {
@@ -2375,27 +2391,27 @@
    "Scores": {
     "properties": {
      "color": {
-      "type": "integer",
+      "type": "number",
       "title": "Color"
      },
      "alignment": {
-      "type": "integer",
+      "type": "number",
       "title": "Alignment"
      },
      "spacing": {
-      "type": "integer",
+      "type": "number",
       "title": "Spacing"
      },
      "tooth_integrity": {
-      "type": "integer",
+      "type": "number",
       "title": "Tooth Integrity"
      },
      "gum_health": {
-      "type": "integer",
+      "type": "number",
       "title": "Gum Health"
      },
      "overall": {
-      "type": "integer",
+      "type": "number",
       "title": "Overall"
      }
     },
@@ -2408,7 +2424,8 @@
      "gum_health",
      "overall"
     ],
-    "title": "Scores"
+    "title": "Scores",
+    "description": "Each from 1 to 10."
    },
    "SearchHit": {
     "properties": {

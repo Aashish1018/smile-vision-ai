@@ -1438,33 +1438,39 @@
      "summary": "How straight the teeth stand hasn't been measured. The teeth have an even yellow tint, a small corner is missing from one upper front tooth, and there's a light film along the lower gum line."
     },
     "scores": {
-     "color": 74,
-     "alignment": 100,
-     "spacing": 100,
-     "tooth_integrity": 92,
-     "gum_health": 94,
-     "overall": 92
+     "color": 8.5,
+     "alignment": 10.0,
+     "spacing": 10.0,
+     "tooth_integrity": 9.5,
+     "gum_health": 9.5,
+     "overall": 7.5
     },
     "deductions": [
      {
       "dimension": "color",
       "observation": 0,
-      "points": 20.02
-     },
-     {
-      "dimension": "color",
-      "observation": 2,
-      "points": 5.8
+      "points": 1.5,
+      "after": {
+       "CLEAN": 0.5,
+       "WHITEN_OFFICE": 0.0,
+       "WHITEN_HOME": 0.0
+      }
      },
      {
       "dimension": "tooth_integrity",
       "observation": 1,
-      "points": 8.4
+      "points": 0.5,
+      "after": {
+       "BONDING": 0.0
+      }
      },
      {
       "dimension": "gum_health",
       "observation": 2,
-      "points": 5.8
+      "points": 0.5,
+      "after": {
+       "CLEAN": 0.0
+      }
      }
     ],
     "triage": {
@@ -1874,33 +1880,41 @@
      "summary": "There's a gap between the two upper front teeth, the teeth beside them are turned, and the lower front teeth don't have enough room."
     },
     "scores": {
-     "color": 100,
-     "alignment": 49,
-     "spacing": 46,
-     "tooth_integrity": 100,
-     "gum_health": 100,
-     "overall": 82
+     "color": 10.0,
+     "alignment": 6.0,
+     "spacing": 8.5,
+     "tooth_integrity": 10.0,
+     "gum_health": 10.0,
+     "overall": 4.5
     },
     "deductions": [
      {
-      "dimension": "alignment",
-      "observation": 1,
-      "points": 17.82
-     },
-     {
-      "dimension": "alignment",
-      "observation": 2,
-      "points": 33.06
-     },
-     {
       "dimension": "spacing",
       "observation": 0,
-      "points": 20.46
+      "points": 1.5,
+      "after": {
+       "BONDING": 0.0,
+       "VENEER": 0.0,
+       "ALIGNERS": 0.0,
+       "BRACES": 0.0
+      }
      },
      {
-      "dimension": "spacing",
+      "dimension": "alignment",
+      "observation": 1,
+      "points": 2.5,
+      "after": {
+       "ALIGNERS": 0.0,
+       "BRACES": 0.0
+      }
+     },
+     {
+      "dimension": "alignment",
       "observation": 2,
-      "points": 33.06
+      "points": 4.0,
+      "after": {
+       "BRACES": 0.0
+      }
      }
     ],
     "triage": {

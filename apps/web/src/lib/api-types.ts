@@ -502,11 +502,14 @@ export interface components {
         };
         /**
          * Deduction
-         * @description Points that one observation took from one dimension.
+         * @description What one note takes from its part of the score. Only the worst note of a part counts.
          */
         Deduction: {
-            /** Dimension */
-            dimension: string;
+            /**
+             * Dimension
+             * @enum {string}
+             */
+            dimension: "color" | "alignment" | "spacing" | "tooth_integrity" | "gum_health";
             /**
              * Observation
              * @description Its position in the list of observations, from 0.
@@ -514,6 +517,13 @@ export interface components {
             observation: number;
             /** Points */
             points: number;
+            /**
+             * After
+             * @description What it would still take after a treatment, by the treatment's code. A treatment that doesn't change how it looks isn't listed.
+             */
+            after: {
+                [key: string]: number;
+            };
         };
         /** DevLoginIn */
         DevLoginIn: {
@@ -884,7 +894,10 @@ export interface components {
             };
             plan: components["schemas"]["PlanOut"] | null;
         };
-        /** Scores */
+        /**
+         * Scores
+         * @description Each from 1 to 10.
+         */
         Scores: {
             /** Color */
             color: number;
