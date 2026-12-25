@@ -1,8 +1,10 @@
 """SmileOS as an MCP server, so any MCP client (Claude Desktop, IDE agents, internal tools) can
 use the clinic copilot.
 
-Tools reuse the same services as the REST API. The server acts for one configured dentist
-(`SMILEOS_MCP_CLINIC`), so it only sees that clinic's data.
+Tools reuse the same services as the REST API. The server acts for one configured clinic
+(`SMILEOS_MCP_CLINIC`), so it only sees that clinic's data. It can read, and it can't approve: only a
+signed-in dentist reviews a plan, in the web app. HTTP mode has no sign-in, so it listens on this
+machine only.
 
     uv run smileos-mcp                 # stdio (Claude Desktop, MCP Inspector)
     uv run smileos-mcp --http          # streamable HTTP on :8765
@@ -12,14 +14,13 @@ from __future__ import annotations
 
 import os
 import sys
-import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any, cast
 
 from mcp.server.mcpserver import Context, MCPServer
 
-from smileos.api.schemas import PlanOut, ScanOut
+from smileos.api.schemas import ScanOut
 from smileos.container import Container
 from smileos.core.config import get_settings
 from smileos.core.security import Principal
@@ -36,7 +37,8 @@ mcp = MCPServer(
     name="smileos",
     instructions=(
         "Dental clinic copilot. Search the patient-education knowledge base, look up treatment costs, "
-        "and review AI-drafted care plans. Findings are AI screening output, never diagnoses."
+        "and read the care plans waiting for a dentist. You cannot approve or reject a plan: a dentist does that in "
+        "the web app. Findings are AI screening output, never diagnoses."
     ),
     lifespan=lifespan,
 )
@@ -46,9 +48,9 @@ def _container(ctx: Context) -> Container:
     return cast(Container, ctx.request_context.lifespan_context)
 
 
-def _dentist() -> Principal:
+def _agent() -> Principal:
     clinic = os.environ.get("SMILEOS_MCP_CLINIC", "smile-studio-pune")
-    return Principal(sub=f"mcp:{clinic}", role="dentist", clinic=clinic)
+    return Principal(sub=f"mcp:{clinic}", role="dentist", clinic=clinic, is_agent=True)
 
 
 @mcp.tool()
@@ -72,7 +74,7 @@ async def estimate_cost(ctx: Context, items: list[dict[str, Any]]) -> dict[str, 
     """Estimate cost at this clinic. `items` is a list of {"code": str, "quantity": int}."""
     c = _container(ctx)
     return c.catalog.estimate(
-        _dentist().clinic or "", [(i["code"], int(i.get("quantity", 1))) for i in items]
+        _agent().clinic or "", [(i["code"], int(i.get("quantity", 1))) for i in items]
     ).model_dump()
 
 
@@ -80,24 +82,15 @@ async def estimate_cost(ctx: Context, items: list[dict[str, Any]]) -> dict[str, 
 async def pending_reviews(ctx: Context) -> list[dict[str, Any]]:
     """Care plans waiting for the dentist's approval, with the screening findings that led to them."""
     out = []
-    for p in await plans.pending_reviews(_container(ctx), _dentist()):
+    for p in await plans.pending_reviews(_container(ctx), _agent()):
         scan = p.scan
         scan.plan = p
         out.append(ScanOut.of(scan).model_dump(mode="json"))
     return out
 
 
-@mcp.tool()
-async def review_care_plan(ctx: Context, plan_id: str, approve: bool, notes: str = "") -> dict[str, Any]:
-    """Approve or reject a drafted care plan. This resumes the paused agent workflow."""
-    plan = await plans.review_plan(
-        _container(ctx), _dentist(), uuid.UUID(plan_id), "approve" if approve else "reject", notes or None, None
-    )
-    return PlanOut.of(plan).model_dump(mode="json")
-
-
 def main() -> None:
     if "--http" in sys.argv:
-        mcp.run(transport="streamable-http", port=8765)
+        mcp.run(transport="streamable-http", host="127.0.0.1", port=8765)
     else:
         mcp.run()

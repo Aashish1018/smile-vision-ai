@@ -20,17 +20,18 @@ When two designs both work, take the one that:
 ## Laws
 
 "Now" is enforced today. "Phase N" is where the plan makes it true: don't build anything that would make it harder.
+Phase 0 is done, and `tests/test_safety_laws.py` tries to break each law it covers. Add to that file when you add a law.
 
 | Law | Status |
 |---|---|
-| Models notice and propose. Only a signed-in clinician confirms. No agent, MCP tool or script approves anything. | Phase 0 (MCP can approve today) |
+| Models notice and propose. Only a signed-in clinician confirms. No agent, MCP tool or script approves anything. | Now |
 | Escalation is a rule in `vision/triage.py`. No prompt can lower it. | Now |
-| Escalated means no paths, prices, previews or scores on screen. | Phase 0 |
-| Treatment codes, order, citations and cost come from code and `knowledge/catalog.yaml`, for AI drafts **and** human edits. | Drafts now, edits phase 0 |
-| Every string a model wrote passes `guardrails/safety.py` before a person reads it. | Phase 0 (scan text skips it) |
-| Every string a person typed passes `guardrails/pii.py` before a model reads it, chat history included. | Phase 0 (history skips it) |
+| Escalated means no paths, prices, previews or scores on screen. | Now |
+| Treatment codes, order, citations and cost come from code and `knowledge/catalog.yaml`, for AI drafts **and** human edits. | Now |
+| Every string a model wrote passes `guardrails/safety.py` before a person reads it. | Now |
+| Every string a person typed passes `guardrails/pii.py` before a model reads it, chat history included. | Now |
 | Never state that someone *has* a condition. Say what was noticed and who should look. | Now |
-| Never invent. An unknown price, tooth or date is shown as unknown, not dropped or guessed. | Phase 0 (missing prices are dropped) |
+| Never invent. An unknown price, tooth or date is shown as unknown, not dropped or guessed. | Prices now, teeth phase 1 |
 | Photos are private, re-encoded to strip EXIF, and served only through authorised routes. | Now |
 | Claims are appended, never edited. Erasing a person erases everything. | Phase 1 |
 | A one-way treatment needs a claim behind it, and a dentist's confirmation before it is chosen. | Phases 2 and 4 |

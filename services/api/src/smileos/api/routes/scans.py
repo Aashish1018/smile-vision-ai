@@ -82,7 +82,7 @@ async def get_image(
 ) -> Response:
     scan = await scans.get_scan(c, principal, scan_id)
     key = scan.original_key if kind == "original" else scan.preview_key
-    if key is None:
+    if key is None or (kind == "preview" and scan.escalated):
         raise NotFound()
     return Response(
         await c.objects.get(key), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"}

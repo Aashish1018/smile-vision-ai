@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from smileos.vision.schemas import Category
 
@@ -40,12 +40,21 @@ class CostLine(BaseModel):
     high: int
 
 
+class UnpricedItem(BaseModel):
+    """A treatment this clinic hasn't listed a price for. Shown as unknown, and not in the totals."""
+
+    code: str
+    name: str
+    quantity: int
+
+
 class CostEstimate(BaseModel):
     clinic: str
     currency: str
     lines: list[CostLine]
     total_low: int
     total_high: int
+    unpriced: list[UnpricedItem] = Field(default_factory=list)
     note: str = "Indicative range for planning only. The clinic confirms the final price after examination."
 
 
@@ -58,12 +67,13 @@ class Catalog(BaseModel):
 
     def estimate(self, clinic_slug: str, items: list[tuple[str, int]]) -> CostEstimate:
         clinic = self.clinics[clinic_slug]
-        lines = []
+        lines, unpriced = [], []
         for code, qty in items:
-            if code not in clinic.prices:
+            t = self.treatments.get(code)
+            if t is None or code not in clinic.prices:
+                unpriced.append(UnpricedItem(code=code, name=t.name if t else code, quantity=qty))
                 continue
             low, high = clinic.prices[code]
-            t = self.treatments[code]
             lines.append(CostLine(code=code, name=t.name, quantity=qty, unit=t.unit, low=low * qty, high=high * qty))
         return CostEstimate(
             clinic=clinic.name,
@@ -71,6 +81,7 @@ class Catalog(BaseModel):
             lines=lines,
             total_low=sum(line.low for line in lines),
             total_high=sum(line.high for line in lines),
+            unpriced=unpriced,
         )
 
 

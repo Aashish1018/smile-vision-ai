@@ -12,12 +12,12 @@ from langgraph.types import Command
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from smileos.agents.care_plan import PlanDraft
+from smileos.agents.care_plan import check_edit
 from smileos.container import Container
-from smileos.core.errors import BadRequest, Conflict, NotFound
+from smileos.core.errors import Conflict, NotFound
 from smileos.core.security import Principal
 from smileos.db.models import CarePlan, Scan
-from smileos.services.scans import get_scan, require_dentist
+from smileos.services.scans import get_scan, require_clinician, require_dentist
 
 
 def _config(thread_id: str) -> dict[str, Any]:
@@ -69,7 +69,7 @@ async def review_plan(
     notes: str | None,
     edited_draft: dict[str, Any] | None,
 ) -> CarePlan:
-    clinic = require_dentist(principal)
+    clinic = require_clinician(principal)
     async with c.sessionmaker() as session:
         plan = await session.get(CarePlan, plan_id, options=[selectinload(CarePlan.scan)])
     if plan is None or plan.scan.clinic_slug != clinic:
@@ -77,10 +77,14 @@ async def review_plan(
     if plan.status not in ("pending_review", "escalated"):
         raise Conflict("This plan has already been reviewed.")
     if edited_draft is not None:
-        draft = PlanDraft.model_validate(edited_draft)
-        unknown = {s.code for s in [*draft.steps, *draft.alternatives]} - c.catalog.treatments.keys()
-        if unknown:
-            raise BadRequest(f"Unknown treatment codes: {', '.join(sorted(unknown))}")
+        # Checked before resuming, so a refused edit leaves the review open for another try.
+        check_edit(
+            edited_draft,
+            findings=plan.scan.findings,
+            triage=plan.scan.triage,
+            evidence=plan.evidence,
+            catalog=c.catalog,
+        )
 
     state = await c.care_plan_graph.ainvoke(
         Command(resume={"action": action, "notes": notes, "draft": edited_draft}), _config(plan.thread_id)

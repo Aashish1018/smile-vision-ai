@@ -78,6 +78,7 @@ async def client(tmp_path_factory):
     )
     transport = httpx.ASGITransport(app=app)
     async with app.router.lifespan_context(app), httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        c.llm = llm  # type: ignore[attr-defined] - lets a test change what the model "sees"
         yield c
 
 
@@ -164,6 +165,55 @@ async def test_full_patient_and_dentist_journey(client):
     assert (await client.delete(f"/api/scans/{sid}", headers=other)).status_code == 404
     assert (await client.delete(f"/api/scans/{sid}", headers=patient)).status_code == 204
     assert (await client.get(f"/api/scans/{sid}", headers=patient)).status_code == 404
+
+
+async def _scan_and_plan(client, patient) -> tuple[dict, dict]:
+    r = await client.post(
+        "/api/scans",
+        headers=patient,
+        data={"clinic": "brightside-dental-austin"},
+        files={"image": ("smile.jpg", _jpeg(), "image/jpeg")},
+    )
+    scan = next(d for e, d in _sse(r.text) if e == "scan")
+    plan = (await client.post(f"/api/scans/{scan['id']}/plan", headers=patient)).json()
+    return scan, plan
+
+
+async def test_a_refused_edit_leaves_the_review_open(client):
+    patient = await _login(client, "edit@example.com")
+    dentist = await _login(client, "doc@example.com", "dentist", "brightside-dental-austin")
+    scan, plan = await _scan_and_plan(client, patient)
+    url = f"/api/clinic/plans/{plan['id']}/review"
+
+    def body(code):
+        step = {"code": code, "quantity": 2, "rationale": "Agreed in the chair.", "citations": [1]}
+        return {"action": "approve", "draft": {"steps": [step], "patient_summary": "Your plan."}}
+
+    r = await client.post(url, headers=dentist, json=body("IMPLANT"))
+    assert r.status_code == 400
+    assert "IMPLANT" in r.json()["error"]["message"]
+
+    r = await client.post(url, headers=dentist, json=body("BONDING"))
+    assert r.status_code == 200, r.text
+    saved = (await client.get(f"/api/scans/{scan['id']}", headers=patient)).json()["plan"]
+    assert saved["status"] == "approved"
+    assert [s["code"] for s in saved["draft"]["steps"]] == ["EXAM", "BONDING"]
+    assert saved["estimate"]["total_low"] == 75 + 2 * 300
+
+
+async def test_an_escalated_scan_shows_no_preview_score_or_price(client, monkeypatch):
+    lesion = make_findings(("soft_tissue_lesion", "mild", 0.4), ("discoloration", "marked", 0.9))
+    monkeypatch.setitem(client.llm.responses, "Findings", lesion)
+    patient = await _login(client, "lesion@example.com")
+    scan, plan = await _scan_and_plan(client, patient)
+    url = f"/api/scans/{scan['id']}"
+
+    assert scan["triage"]["level"] == "see_dentist"
+    assert (scan["scores"], scan["preview_available"]) == (None, False)
+    assert (plan["status"], plan["estimate"]) == ("escalated", None)
+    assert (await client.get(f"{url}/image/preview", headers=patient)).status_code == 404
+    r = await client.put(f"{url}/share", headers=patient, json={"enabled": True, "consent": True})
+    assert r.status_code == 400
 
 
 async def test_auth_is_required(client):

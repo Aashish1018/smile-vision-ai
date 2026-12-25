@@ -1,0 +1,193 @@
+"""The safety laws in CLAUDE.md, each written as an attempt to break it."""
+
+import uuid
+
+import pytest
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
+
+from smileos.agents.care_plan import AgentDeps, PlanDraft, build_care_plan_graph
+from smileos.api.schemas import ScanOut
+from smileos.core.errors import BadRequest, Forbidden
+from smileos.core.security import Principal
+from smileos.db.models import CarePlan, Scan
+from smileos.guardrails.safety import find_diagnostic_claims
+from smileos.rag.answer import answer_stream
+from smileos.services import plans
+from smileos.vision.screening import screen_photo
+from smileos.vision.triage import TriageLevel, triage
+from tests.conftest import FakeChatModel
+from tests.test_imaging import _jpeg, synthetic_smile
+
+CLAIM = "You have oral cancer."
+
+
+def _step(code, quantity=1, citations=(1,), rationale="because"):
+    return {"code": code, "quantity": quantity, "rationale": rationale, "citations": list(citations)}
+
+
+def _plan(*steps, alternatives=(), summary="Draft pending your dentist's review."):
+    return {"steps": list(steps), "alternatives": list(alternatives), "patient_summary": summary}
+
+
+async def _paused(retriever, catalog, findings, *, draft=None, clinic="smile-studio-pune"):
+    llm = FakeChatModel(responses={"PlanDraft": PlanDraft.model_validate(draft)} if draft else {})
+    graph = build_care_plan_graph(AgentDeps(llm=llm, retriever=retriever, catalog=catalog), InMemorySaver())
+    config = {"configurable": {"thread_id": "t"}}
+    state = await graph.ainvoke(
+        {"scan_id": "s", "clinic": clinic, "findings": findings.model_dump(mode="json"),
+         "triage": triage(findings).model_dump(mode="json")},
+        config,
+    )  # fmt: skip
+    return graph, config, state
+
+
+# --- Edited plans follow the same rules as drafted ones -----------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("edit", "message"),
+    [
+        (_plan(_step("VENEER", 8)), "VENEER"),  # cosmetic work on an escalated case
+        (_plan(_step("EXAM", citations=[])), "source"),
+        (_plan(_step("EXAM", citations=[99])), "source"),
+        (_plan(_step("EXAM"), _step("EXAM")), "twice"),
+        (_plan(_step("EXAM"), alternatives=[_step("VENEER")]), "VENEER"),
+    ],
+)
+async def test_an_edit_cannot_break_the_plan_rules(retriever, catalog, findings_factory, edit, message):
+    findings = findings_factory(("soft_tissue_lesion", "moderate", 0.8), ("discoloration", "marked", 0.9))
+    graph, config, _ = await _paused(retriever, catalog, findings)
+    with pytest.raises(BadRequest, match=message):
+        await graph.ainvoke(Command(resume={"action": "approve", "draft": edit}), config)
+
+
+async def test_an_edit_is_reordered_reworded_and_keeps_the_exam(retriever, catalog, findings_factory):
+    findings = findings_factory(("discoloration", "moderate", 0.8), ("chipped_or_worn", "mild", 0.7))
+    graph, config, _ = await _paused(retriever, catalog, findings, draft=_plan(_step("WHITEN_HOME")))
+    edit = _plan(_step("BONDING", 2, rationale="You have gingivitis."), _step("WHITEN_HOME"), summary=CLAIM)
+    final = await graph.ainvoke(Command(resume={"action": "approve", "draft": edit}), config)
+
+    assert [s["code"] for s in final["draft"]["steps"]] == ["EXAM", "WHITEN_HOME", "BONDING"]
+    assert [line["code"] for line in final["estimate"]["lines"]] == ["EXAM", "WHITEN_HOME", "BONDING"]
+    assert not find_diagnostic_claims(str(final["draft"]))
+
+
+# --- Only a signed-in clinician confirms --------------------------------------------------------
+
+
+async def test_an_agent_cannot_review_a_plan():
+    agent = Principal(sub="mcp:x", role="dentist", clinic="smile-studio-pune", is_agent=True)
+    with pytest.raises(Forbidden):
+        await plans.review_plan(None, agent, uuid.uuid4(), "approve", None, None)  # type: ignore[arg-type]
+
+
+async def test_mcp_offers_no_way_to_approve():
+    from smileos.mcp.server import _agent, mcp
+
+    assert _agent().is_agent
+    assert {t.name for t in await mcp.list_tools()} == {
+        "search_knowledge", "list_treatments", "estimate_cost", "pending_reviews",
+    }  # fmt: skip
+
+
+# --- Model text is reworded before anyone reads it ----------------------------------------------
+
+
+async def test_every_text_field_of_a_scan_is_reworded(findings_factory):
+    findings = findings_factory(("soft_tissue_lesion", "moderate", 0.8))
+    findings.summary = CLAIM + " " + "x" * 570  # near the 600 limit, so the notice must still fit
+    findings.quality_issues = [CLAIM]
+    findings.observations[0].evidence = "This is a tumour. " + "y" * 220
+    findings.observations[0].location = "tongue, this is cancer"
+    result = await screen_photo(_jpeg(synthetic_smile()), llm=FakeChatModel({"Findings": findings}), max_side=640)
+
+    assert not find_diagnostic_claims(result.findings.model_dump_json())
+    assert not find_diagnostic_claims(" ".join(result.triage.reasons))
+    type(findings).model_validate(result.findings.model_dump())  # still within the schema's limits
+
+
+async def test_plan_rationales_are_reworded(retriever, catalog, findings_factory):
+    draft = _plan(
+        _step("WHITEN_HOME", rationale=CLAIM),
+        alternatives=[_step("WHITEN_OFFICE", rationale=CLAIM)],
+        summary=CLAIM + " " + "x" * 870,
+    )
+    _, _, state = await _paused(retriever, catalog, findings_factory(("discoloration", "mild", 0.8)), draft=draft)
+    assert not find_diagnostic_claims(str(state["draft"]))
+    PlanDraft.model_validate(state["draft"])
+
+
+# --- Escalated means no prices, previews or scores ----------------------------------------------
+
+
+async def test_an_escalated_scan_has_no_preview_or_score(findings_factory):
+    findings = findings_factory(("soft_tissue_lesion", "mild", 0.3))
+    result = await screen_photo(_jpeg(synthetic_smile()), llm=FakeChatModel({"Findings": findings}), max_side=640)
+    assert result.triage.level == TriageLevel.SEE_DENTIST
+    assert result.preview is None
+    assert result.scores is None
+
+
+async def test_an_escalated_plan_has_no_prices(retriever, catalog, findings_factory):
+    findings = findings_factory(("soft_tissue_lesion", "mild", 0.8))
+    graph, config, state = await _paused(retriever, catalog, findings)
+    assert state["estimate"] is None
+    final = await graph.ainvoke(
+        Command(resume={"action": "approve", "draft": _plan(_step("EXAM"), _step("SPECIALIST_REFERRAL"))}), config
+    )
+    assert final["status"] == "approved"
+    assert final["estimate"] is None
+
+
+def test_scans_saved_before_the_rule_are_held_to_it(findings_factory):
+    from datetime import UTC, datetime
+
+    findings = findings_factory(("soft_tissue_lesion", "mild", 0.8))
+    tri = triage(findings)
+    findings.summary = CLAIM
+    now = datetime.now(UTC)
+    scan = Scan(
+        id=uuid.uuid4(), owner_id="p", clinic_slug="c", created_at=now, preview_applied=True, model_meta={},
+        findings=findings.model_dump(mode="json"), triage=tri.model_dump(mode="json"), share_token="t",
+        scores=dict.fromkeys(("color", "alignment", "spacing", "tooth_integrity", "gum_health", "overall"), 100),
+    )  # fmt: skip
+    scan.plan = CarePlan(
+        id=uuid.uuid4(), scan_id=scan.id, status="approved", draft=_plan(_step("EXAM", rationale=CLAIM)), evidence=[],
+        path=[], updated_at=now,
+        estimate={"clinic": "c", "currency": "INR", "lines": [], "total_low": 1, "total_high": 2},
+    )  # fmt: skip
+    out = ScanOut.of(scan)
+    assert (out.scores, out.preview_available, out.share_token) == (None, False, None)
+    assert out.plan and out.plan.estimate is None
+    assert not find_diagnostic_claims(out.model_dump_json())
+
+
+# --- Personal details never reach the model -----------------------------------------------------
+
+
+async def test_chat_history_is_redacted(retriever):
+    llm = FakeChatModel()
+    history = [{"role": "user", "content": "I'm at jane@example.com, call 98765 43210"}]
+    async for _ in answer_stream(question="How long?", history=history, retriever=retriever, llm=llm):
+        pass
+    sent = str(llm.calls[-1]["messages"])
+    assert "jane@example.com" not in sent
+    assert "98765" not in sent
+    assert "[EMAIL]" in sent
+
+
+# --- Unknown prices are shown as unknown --------------------------------------------------------
+
+
+def test_a_missing_price_is_reported_not_dropped(catalog):
+    c = catalog.model_copy(deep=True)
+    del c.clinics["smile-studio-pune"].prices["VENEER"]
+    est = c.estimate("smile-studio-pune", [("EXAM", 1), ("VENEER", 8), ("NOT_A_CODE", 1)])
+    assert [line.code for line in est.lines] == ["EXAM"]
+    assert [(u.code, u.quantity) for u in est.unpriced] == [("VENEER", 8), ("NOT_A_CODE", 1)]
+
+
+def test_every_demo_clinic_prices_the_whole_catalog(catalog):
+    for clinic in catalog.clinics.values():
+        assert clinic.prices.keys() == catalog.treatments.keys(), clinic.slug

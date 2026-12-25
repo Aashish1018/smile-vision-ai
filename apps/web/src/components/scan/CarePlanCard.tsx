@@ -41,6 +41,7 @@ function Step({ step, index, names }: { step: PlanStep; index?: number; names: R
 export function CarePlanCard({ plan, actions }: { plan: Plan; actions?: ReactNode }) {
   const status = PLAN_STATUS[plan.status];
   const alternatives = plan.draft?.alternatives ?? [];
+  const unpriced = plan.estimate?.unpriced ?? [];
   const { data: treatments } = useQuery({ queryKey: ["treatments"], queryFn: api.treatments, staleTime: Infinity });
   const names = Object.fromEntries((treatments ?? []).map((t) => [t.code, t.name]));
 
@@ -72,7 +73,7 @@ export function CarePlanCard({ plan, actions }: { plan: Plan; actions?: ReactNod
         </>
       )}
 
-      {plan.estimate && plan.estimate.lines.length > 0 && (
+      {plan.estimate && plan.estimate.lines.length + unpriced.length > 0 && (
         <div>
           <h3 className="text-sm font-semibold mb-2">Indicative cost at {plan.estimate.clinic}</h3>
           <table className="w-full text-sm">
@@ -88,8 +89,17 @@ export function CarePlanCard({ plan, actions }: { plan: Plan; actions?: ReactNod
                   </td>
                 </tr>
               ))}
+              {unpriced.map((u) => (
+                <tr key={u.code} className="border-b border-border/60">
+                  <td className="py-1.5">
+                    {u.name}
+                    {u.quantity > 1 && <span className="dv-muted"> × {u.quantity}</span>}
+                  </td>
+                  <td className="py-1.5 pl-3 text-right">Price not listed</td>
+                </tr>
+              ))}
               <tr className="font-semibold">
-                <td className="pt-2">Total</td>
+                <td className="pt-2">{unpriced.length ? "Total without unlisted prices" : "Total"}</td>
                 <td className="pt-2 pl-3 text-right tabular-nums whitespace-nowrap">
                   {formatMoney(plan.estimate.total_low, plan.estimate.currency)} –{" "}
                   {formatMoney(plan.estimate.total_high, plan.estimate.currency)}
@@ -97,6 +107,9 @@ export function CarePlanCard({ plan, actions }: { plan: Plan; actions?: ReactNod
               </tr>
             </tbody>
           </table>
+          {unpriced.length > 0 && (
+            <p className="text-sm mt-2">Ask the clinic what the unlisted treatments cost. The real total will be higher.</p>
+          )}
           <p className="text-xs dv-muted mt-2">{plan.estimate.note}</p>
         </div>
       )}

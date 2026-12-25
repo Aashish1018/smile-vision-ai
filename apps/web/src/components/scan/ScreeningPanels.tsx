@@ -63,7 +63,9 @@ export function BeforeAfter({ scan }: { scan: Scan }) {
         <Info size={13} className="shrink-0 mt-0.5" />
         {preview.url
           ? "Drag to compare. The preview simulates professional whitening on the detected teeth only; it doesn't predict orthodontic or restorative results."
-          : "No preview: the teeth couldn't be isolated reliably in this photo, so we didn't guess."}
+          : scan.triage.level === "see_dentist"
+            ? "No whitening preview, because something in this photo should be looked at in person first."
+            : "No preview: the teeth couldn't be isolated reliably in this photo, so we didn't guess."}
       </figcaption>
     </figure>
   );

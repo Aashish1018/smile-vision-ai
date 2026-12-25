@@ -79,8 +79,8 @@ computed by replaying them.
 
 ## What I would remove
 
-- **The aesthetics score.** It measures nothing clinical. In a probe, a photo with a likely lesion and nothing else
-  scored **100 out of 100**, because no dimension counts lesions.
+- **The aesthetics score.** It measures nothing clinical. Before phase 0, a photo with a likely lesion and nothing else
+  scored **100 out of 100**, because no dimension counts lesions. Escalated scans no longer get one; the rest still do.
 - **The model as plan author.** Code already overrides its codes, order, duplicates and prices. Let code build the
   paths and let the model explain them. LangGraph and its checkpoints then have no job, and can go once paths ship.
 - **Whitening as the headline.** Keep it as a small tool that declines when unsure.
@@ -89,21 +89,24 @@ computed by replaying them.
 What stays is good: rule-based triage, the closed catalogue, cited retrieval with its evals, the OpenAI-compatible
 model client, private photo storage, and the shared service layer.
 
-## Phase 0: close today's gaps first
+## Phase 0: close the gaps first (done)
 
-Reading the code against its own rules turned these up. The first, third, fourth, fifth and sixth were reproduced with
-a throwaway probe; the second is from reading the code.
+Reading the code against its own rules turned these up. Each one now has a test in
+`services/api/tests/test_safety_laws.py` that failed before its fix.
 
-| # | What happens today | Where |
+| # | What used to happen | What happens now |
 |---|---|---|
-| 1 | An edited plan skips validation. A possible-lesion case was edited to eight uncited veneers with the summary "You have oral cancer", and was approved. Reachable through the API, not the current page. | `agents/care_plan.py` `review`, `services/plans.py` |
-| 2 | Any MCP client can approve a care plan as "the dentist", and HTTP mode sets up no sign-in. | `mcp/server.py` `review_care_plan` |
-| 3 | The vision model's own summary and evidence text reach the patient without the wording filter. | `vision/screening.py`, `services/scans.py` |
-| 4 | A possible-lesion scan still gets a whitening preview and a score. | `vision/screening.py`, `vision/scoring.py` |
-| 5 | Only the latest chat question is stripped of personal details. Earlier turns go to the model as typed. | `rag/answer.py` |
-| 6 | A treatment missing from a clinic's price sheet silently drops out of the total. | `agents/catalog.py` `estimate` |
+| 1 | An edited plan skipped validation. A possible-lesion case was edited to eight uncited veneers with the summary "You have oral cancer", and was approved. | An edit follows the draft's rules: same menu, sources, order and wording. A refused edit says why and leaves the review open. |
+| 2 | Any MCP client could approve a care plan as "the dentist". | The approval tool is gone, and the review service refuses any agent. HTTP mode has no sign-in, so it is pinned to the local machine. |
+| 3 | The vision model's own text reached the patient without the wording filter. | Every text field of a scan and a plan is reworded, and stays within its length limit. |
+| 4 | A possible-lesion scan still got a whitening preview and a score. | An escalated scan has no preview, score, share link or price. |
+| 5 | Only the latest chat question was stripped of personal details. | Earlier turns are stripped too. |
+| 6 | A treatment missing from a clinic's price sheet silently dropped out of the total. | It is listed as "Price not listed", and the total says it is incomplete. |
 
-**Done when** each has a test that fails before the fix, and the README's privacy and safety claims are true again.
+Rules 3 and 4 are also applied when a scan is read, so scans saved earlier follow them.
+
+One limit is deliberate: an edit can only use treatments that match something noted in the photo. A dentist who sees
+something new in person can't add it yet. That needs the dentist's own claims, which arrive with phases 1 and 4.
 
 ## Phases
 
@@ -121,7 +124,7 @@ when the AI sees nothing.** Record, paths and quote check come before better vis
 | **5. Better looks** | Five guided angles, last photo as a ghost overlay, mouth cropped on the phone so the face is never uploaded, a tooth finder | Tooth finder reaches F1 0.90 on held-out people. Below that, marks stay on regions |
 | **6. Yours to carry** | Full export, revocable clinic access, read-and-propose MCP, a public tally of how often "likely" was right | A record leaves one install and opens in another with nothing lost |
 
-The three smaller jobs suggested earlier fit like this: **dentist editing** joins phase 4 after gap 1 is closed,
+The three smaller jobs suggested earlier fit like this: **dentist editing** joins phase 4, now that gap 1 is closed,
 **the whitening leak** shrinks to "decline when unsure", and **shared rate limits** wait until a second server exists.
 
 ## Before any real patient uses it
