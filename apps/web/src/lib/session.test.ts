@@ -6,7 +6,7 @@ const calls: { path: string; auth: string | null; body: unknown }[] = [];
 
 function mockApi(handler: (path: string) => Response) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
-    const path = new URL(String(url)).pathname;
+    const path = String(url);
     calls.push({
       path,
       auth: new Headers(init?.headers).get("Authorization"),
@@ -72,8 +72,22 @@ describe("anonymous session", () => {
     expect(calls.filter((c) => c.path === "/api/auth/dev-login")).toHaveLength(2);
   });
 
-  it("says when the API isn't running", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+  it("asks for the API at the page's own address, so that it's found from a phone too", async () => {
+    mockApi(() => Response.json([]));
+    await api.clinics();
+    expect(calls[0].path).toBe("/api/clinics");
+  });
+
+  it.each([
+    ["nobody answers", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["whoever passes it on finds nobody", () => Promise.resolve(new Response("<h1>Bad Gateway</h1>", { status: 502 }))],
+  ])("says that the API isn't running when %s", async (_, answer) => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(answer);
     await expect(api.clinics()).rejects.toMatchObject({ code: "unreachable" } satisfies Partial<ApiError>);
+  });
+
+  it("passes on what the API says about a model that doesn't answer", async () => {
+    mockApi(() => Response.json({ error: { code: "llm_unavailable", message: "The AI is resting" } }, { status: 502 }));
+    await expect(api.clinics()).rejects.toMatchObject({ code: "llm_unavailable", message: "The AI is resting" });
   });
 });

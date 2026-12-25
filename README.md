@@ -170,8 +170,12 @@ docker compose up --build
 ```
 
 Open http://localhost:5173. There is nothing to sign in to: **Try a screening** opens the patient side, and the
-switch at the top opens the clinic side, with the review queue and metrics. If port 8000 or 5173 is taken:
-`API_PORT=8001 WEB_PORT=5174 docker compose up`.
+switch at the top opens the clinic side, with the review queue and metrics. If port 5173 is taken:
+`WEB_PORT=5174 docker compose up`.
+
+**On your phone, with its camera:** `docker compose -f compose.yaml -f compose.phone.yaml up --build`, then open
+`https://<this computer's address>:5443` in the same Wi-Fi. The certificate is made on this computer, so the phone warns
+once. There's no sign-in: everyone in that Wi-Fi can open it.
 
 ### Local development
 

@@ -154,7 +154,12 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: apps/web/pnpm-lock.yaml
-      - run: docker compose -f compose.yaml -f compose.e2e.yaml up -d --build --wait
+      - run: docker compose -f compose.yaml -f compose.phone.yaml -f compose.e2e.yaml up -d --build --wait
+      - name: The page and its API answer at one address, over https too, for a phone
+        run: |
+          for address in http://localhost:5173 https://localhost:5443; do
+            curl --fail --silent --show-error --insecure --retry 5 --retry-all-errors "$address/api/clinics"
+          done
       - run: cd apps/web && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium
       - run: cd apps/web && pnpm test:e2e
         env:
