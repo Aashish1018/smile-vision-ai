@@ -1,68 +1,107 @@
-# CLAUDE.md
+# SmileOS
 
-Guidance for AI coding agents (and humans) working in this repo. The rebuild plan and review findings are in
-`docs/ROADMAP.md`; design decisions are in `docs/adr/`.
+The memory of one mouth. It belongs to the person, follows them between dentists, and shows which choices can't be
+undone before anyone makes them.
 
-## What this is
-SmileOS: a dental clinic copilot. A patient uploads a smile photo. A vision LLM returns structured *screening*
-findings, and deterministic code turns them into scores, triage and a teeth-only whitening preview. A LangGraph
-agent drafts a cited, costed care plan that pauses until a dentist approves it. Patients can ask grounded
-questions answered by hybrid RAG over a curated knowledge base.
+**The code is not there yet.** It is still the earlier product: one photo, findings, a score, an AI-drafted plan and a
+dentist's approval. `docs/ROADMAP.md` is the way from here to there, and `docs/prototype/index.html` is what "there"
+looks like. Check which phase you are in before you design anything.
 
-## Layout
+## How to decide
+
+When two designs both work, take the one that:
+
+1. **Sides with the mouth**, not the clinic's revenue or the demo's wow.
+2. **Still helps when the AI sees nothing.** Vision is a prompt for a human, never the foundation.
+3. **Says "not seen"** instead of implying "fine".
+4. **Keeps doors open.** The gentler, reversible option comes first, and waiting is an option.
+5. **Deletes something.** Dead paths go in the same pull request that replaces them.
+
+## Laws
+
+"Now" is enforced today. "Phase N" is where the plan makes it true: don't build anything that would make it harder.
+
+| Law | Status |
+|---|---|
+| Models notice and propose. Only a signed-in clinician confirms. No agent, MCP tool or script approves anything. | Phase 0 (MCP can approve today) |
+| Escalation is a rule in `vision/triage.py`. No prompt can lower it. | Now |
+| Escalated means no paths, prices, previews or scores on screen. | Phase 0 |
+| Treatment codes, order, citations and cost come from code and `knowledge/catalog.yaml`, for AI drafts **and** human edits. | Drafts now, edits phase 0 |
+| Every string a model wrote passes `guardrails/safety.py` before a person reads it. | Phase 0 (scan text skips it) |
+| Every string a person typed passes `guardrails/pii.py` before a model reads it, chat history included. | Phase 0 (history skips it) |
+| Never state that someone *has* a condition. Say what was noticed and who should look. | Now |
+| Never invent. An unknown price, tooth or date is shown as unknown, not dropped or guessed. | Phase 0 (missing prices are dropped) |
+| Photos are private, re-encoded to strip EXIF, and served only through authorised routes. | Now |
+| Claims are appended, never edited. Erasing a person erases everything. | Phase 1 |
+| A one-way treatment needs a claim behind it, and a dentist's confirmation before it is chosen. | Phases 2 and 4 |
+
+If a task needs one of these broken, stop and ask.
+
+## Words we use
+
+| Word | Means |
+|---|---|
+| **Record** | Everything known about one mouth, over time |
+| **Look** | One set of photos or one visit (today's `Scan`) |
+| **Claim** | What, where, who said it, how sure, and the evidence |
+| **Standing** | `noticed` (model), `told` (patient), `confirmed`, `ruled_out` or `needs_another_look` (dentist) |
+| **Door** | `open`, `reversible`, `commitment` or `one_way` |
+| **Path** | One possible way forward, including waiting |
+
+In the interface use plain words: "upper left front tooth", with the FDI number (21) beside it. Left and right are the
+patient's. Never show "claim", "standing" or a raw confidence decimal to a patient.
+
+## Where things live
+
 ```
-apps/web/           React 18 + Vite + TS + shadcn/ui (pnpm)
-services/api/       FastAPI + Python 3.12 (uv)
+apps/web/                 React 18, Vite, TypeScript, shadcn/ui (pnpm)
+  src/pages/              one file per route          src/lib/api-types.ts   generated, never hand-edit
+services/api/             FastAPI, Python 3.12 (uv)
   src/smileos/
-    api/            routes, request/response schemas, deps (auth, rate limits)
-    services/       use-cases shared by REST and MCP (scans, plans)
-    vision/         findings schema + prompt, scoring, triage, screening pipeline
-    imaging/        upload normalization, teeth-mask whitening
-    rag/            documents/chunking, embedder + reranker, stores, hybrid retriever, grounded answers
-    agents/         care-plan LangGraph, treatment catalog + price sheets
-    guardrails/     PII redaction, diagnostic-language filter, injection screening
-    llm/            OpenAI-compatible client with provider fallback + schema repair
-    mcp/            MCP server over the same services
-    container.py    composition root (the one place dependencies are wired)
-  knowledge/        markdown articles + catalog.yaml (treatments, clinic prices)
-  evals/            datasets, thresholds, runner
-  alembic/          migrations
-compose.yaml        db (pgvector) + api + web, optional ollama/jaeger profiles
+    container.py          the only place dependencies are wired
+    services/             use cases. REST routes and MCP both call these, never each other
+    vision/ imaging/      photo to findings, scoring, triage; whitening mask
+    agents/               care-plan graph and treatment catalogue
+    rag/                  hybrid retrieval and cited answers
+    guardrails/ llm/      wording, privacy and injection filters; model client with fallback
+  knowledge/              sourced articles and catalog.yaml (treatments, demo clinic prices)
+  evals/                  datasets, thresholds, runner
+docs/                     ROADMAP.md (plan), prototype/, adr/ (decisions), history/
 ```
 
 ## Commands
+
 ```bash
-docker compose up -d db                                   # Postgres + pgvector on :5432
-cd services/api
-uv sync                                                   # install
-uv run alembic upgrade head                               # migrate
-uv run uvicorn smileos.main:app --reload                  # API on :8000 (docs at /docs)
+# API, from services/api
+uv sync
+uv run pytest                                  # no database needed; 5 API tests skip
 uv run ruff check . && uv run ruff format --check . && uv run pyright
-uv run pytest                                             # unit tests (no DB needed)
-TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_test uv run pytest   # + API tests
-uv run python -m evals.run                                # retrieval + safety evals (gates CI)
-uv run python -m evals.run --suite answers                # LLM-judged answers (needs Ollama)
+uv run python -m evals.run                     # retrieval and safety; CI fails below evals/thresholds.yaml
+docker compose up -d db && uv run alembic upgrade head
+uv run uvicorn smileos.main:app --reload       # :8000/docs
+TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_test uv run pytest
 
-cd apps/web
-pnpm install && pnpm dev                                  # web on :5173
+# Web, from apps/web
+pnpm install && pnpm dev                       # :5173
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
-pnpm gen:api                                              # regenerate src/lib/api-types.ts from openapi.json
-# (export the spec first: cd services/api && uv run python -m smileos.openapi > ../../apps/web/openapi.json)
 
-docker compose -f compose.yaml -f compose.e2e.yaml up -d --build --wait   # full stack with a stub LLM
-cd apps/web && pnpm test:e2e                              # Playwright journey
+# After changing an API schema (CI fails on drift)
+cd services/api && uv run python -m smileos.openapi > ../../apps/web/openapi.json
+cd ../../apps/web && pnpm gen:api
+
+# Whole stack with a scripted model, from the repo root, then the browser journey
+docker compose -f compose.yaml -f compose.e2e.yaml up -d --build --wait
+cd apps/web && pnpm test:e2e
 ```
 
-## Rules that matter
-- **Screening, not diagnosis.** Never add code or prompts that state a user *has* a condition. Model text passes
-  through `guardrails/safety.py`. Escalation is decided by rules in `vision/triage.py`, not by the LLM.
-- **Clinically load-bearing logic is deterministic.** Allowed treatment codes, sequencing, citations and costs are
-  enforced in `agents/care_plan.py` (`validate`, `estimate`). The LLM only drafts.
-- **No fabricated data.** Scores derive from findings (`vision/scoring.py`), costs from `knowledge/catalog.yaml`.
-  If something isn't real yet, the UI must say so.
-- **Patient photos are private.** Served only through authorised routes; uploads are re-encoded, which strips EXIF.
-- **Prompt changes bump the version constant** (`FINDINGS_PROMPT_VERSION`, `ANSWER_PROMPT_VERSION`,
-  `PLAN_PROMPT_VERSION`) and should come with an eval run.
-- New dependencies go in `container.py`; routes and the MCP server call `services/*`, never each other.
-- Tests use `FakeChatModel` and `HashingEmbedder` (see `tests/conftest.py`). Don't hit real models in unit tests.
-- Python: ruff (line length 120) and pyright must pass. TS: ESLint and `tsc` must pass.
+## Working here
+
+- **Start from a failing test.** For a safety law, write the test that breaks the law first.
+- Unit tests use `FakeChatModel` and `HashingEmbedder` from `tests/conftest.py`. Never call a real model in them.
+- Changing a prompt means bumping its `*_PROMPT_VERSION` and running the evals.
+- Changing what a treatment costs, lasts or closes off means editing `catalog.yaml` and the article that backs it
+  together.
+- A decision that is hard to reverse gets an ADR. If it overturns an old one, mark the old one superseded.
+- Never commit a real person's mouth. Fixtures are synthetic or licensed, with the licence noted.
+- Keep the README honest: if a claim in it stops being true, fix it in the same pull request.
+- Finished a phase? Tick it in the roadmap and move its laws above to "Now".

@@ -15,6 +15,10 @@ the stub-backed demo.
 
 ---
 
+> **Where this is going:** SmileOS is being reimagined as the lifelong record of one mouth. This README describes
+> what runs today. See [the plan](docs/ROADMAP.md), including the known gaps it closes first, and the
+> [clickable prototype](docs/prototype/index.html).
+
 ## Why it's built this way
 
 Dental treatment is expensive and hard to picture, so patients hesitate and clinics struggle to earn
@@ -174,7 +178,7 @@ services/api/          FastAPI · Python 3.12 · uv · Pydantic v2 · SQLAlchemy
   knowledge/           15 sourced patient-education articles + treatment catalog & clinic price sheets
   evals/               datasets, thresholds, runner
   tests/               unit, agent, LLM-client, API integration, stub LLM for e2e
-docs/                  ROADMAP.md (review + rebuild log) · adr/ (design decisions)
+docs/                  ROADMAP.md (where this is going) · prototype/ · adr/ (design decisions) · history/
 .github/workflows/     ci · nightly-evals · release · codeql
 ```
 
