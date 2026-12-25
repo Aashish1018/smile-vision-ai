@@ -48,6 +48,7 @@ function Results({ scan }: { scan: Scan }) {
   const clinics = useQuery({ queryKey: ["clinics"], queryFn: api.clinics, staleTime: Infinity });
   const clinic = clinics.data?.find((c) => c.slug === scan.clinic)?.name;
   const retake = scan.triage.level === "retake";
+  const serious = scan.triage.level === "see_dentist";
   const before = useApiImage(`/api/scans/${scan.id}/image/original`);
   const after = useApiImage(scan.preview_available ? `/api/scans/${scan.id}/image/preview` : null);
   usePrint(before.url);
@@ -56,11 +57,11 @@ function Results({ scan }: { scan: Scan }) {
   useEffect(() => {
     setStage({
       notes,
-      serious: scan.triage.level === "see_dentist",
+      serious,
       columns: scan.scores ? SCORE_PARTS.map(({ key, name }) => ({ name, value: scan.scores![key] })) : [],
     });
     return clearStage;
-  }, [notes, scan.triage.level, scan.scores]);
+  }, [notes, serious, scan.scores]);
 
   return (
     <>
@@ -91,7 +92,9 @@ function Results({ scan }: { scan: Scan }) {
         lead={
           scan.preview_available
             ? "Drag the line and only the teeth change, as a preview and not a promise"
-            : !retake && "No whitening preview, because the teeth couldn't be separated cleanly and we don't guess"
+            : serious
+              ? "No whitening preview, because something in this photo should be looked at in person first"
+              : !retake && "No whitening preview, because the teeth couldn't be separated cleanly and we don't guess"
         }
       >
         <div className="mt-8">
@@ -148,6 +151,7 @@ function Results({ scan }: { scan: Scan }) {
 
 function PlanPart({ scan }: { scan: Scan }) {
   const qc = useQueryClient();
+  const serious = scan.triage.level === "see_dentist";
   const draft = useMutation({
     mutationFn: () => api.createPlan(scan.id),
     onSuccess: (plan) => qc.setQueryData<Scan>(["scan", scan.id], (s) => s && { ...s, plan }),
@@ -157,8 +161,12 @@ function PlanPart({ scan }: { scan: Scan }) {
     <Part
       id="plan"
       act={draft.isPending ? "think" : "hello"}
-      title={["What could help"]}
-      lead={!scan.plan && "AI drafts the steps, the prices are your clinic's own, and a dentist has the last word"}
+      title={[serious ? "The visit comes first" : "What could help"]}
+      lead={
+        serious
+          ? "Treatments and prices wait until a dentist has looked"
+          : !scan.plan && "AI drafts the steps, the prices are your clinic's own, and a dentist has the last word"
+      }
     >
       {scan.plan && (
         <div className="mt-8">
@@ -168,12 +176,14 @@ function PlanPart({ scan }: { scan: Scan }) {
       <div className="mt-8 flex flex-wrap gap-3 print:hidden">
         {!scan.plan && (
           <Button size="lg" onClick={() => draft.mutate()} disabled={draft.isPending}>
-            {draft.isPending ? "Chewing on it" : "Draft my plan"}
+            {draft.isPending ? "Chewing on it" : serious ? "Ask for an examination" : "Draft my plan"}
           </Button>
         )}
-        <Button asChild size="lg" variant="secondary">
-          <Link to={`/app/solutions?scan=${scan.id}`}>See every option</Link>
-        </Button>
+        {!serious && (
+          <Button asChild size="lg" variant="secondary">
+            <Link to={`/app/solutions?scan=${scan.id}`}>See every option</Link>
+          </Button>
+        )}
       </div>
     </Part>
   );

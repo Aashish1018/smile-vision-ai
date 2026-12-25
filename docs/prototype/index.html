@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>SmileOS mouth record</title>
+<meta name="claude:search" content="Clickable concept prototype for SmileOS, a dental record drawn as a map of one mouth. Move through time, compare treatment paths and their cost over the years, paste a dental quote to check it tooth by tooth, or confirm findings as the dentist. Gum pink ground, ivory teeth, blue marks. Also called a tooth chart, odontogram or dental second opinion tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--gum:light-dark(#f4a79d,#3d111d);--deep:light-dark(#e07f74,#6b2433);--flesh:light-dark(#f9c3b8,#52182a);--tongue:light-dark(#e98e88,#7d2f40);
+--panel:light-dark(#fff8ea,#220710);--ink:light-dark(#2b0d17,#fff0e2);--soft:light-dark(#6d4048,#dcb3ac);--line:light-dark(#e9d2c0,#54202e);
+--blue:light-dark(#1b3fe0,#9aaeff);--onblue:light-dark(#fff,#12061f);--tooth:light-dark(#fffaf0,#f7ecd8);--shade:light-dark(#ecdcc4,#d8c5a6);--dark:light-dark(#2b0d17,#0d0206)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--gum);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.brand{font-family:Gabarito,Figtree,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,3.4vw,42px);font-weight:600}h2{font-size:21px;font-weight:600}h3{font-size:18px;font-weight:600}
+p{margin:0;max-width:62ch}button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:12px max(4vw,16px)}
+.brand{font-size:26px;font-weight:700}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:inherit;text-decoration:none;font-weight:600;padding:10px 14px;border-radius:22px}
+nav a[aria-current]{background:var(--ink);color:var(--panel)}
+main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);min-height:calc(100vh - 68px)}
+#stage{padding:0 16px 18px;display:flex;flex-direction:column;align-items:center}
+#map{width:100%;max-width:min(620px,calc((100vh - 170px)*.86));min-width:min(100%,400px);display:block}
+#panel{background:var(--panel);border-radius:34px 0 0 0;padding:clamp(24px,3vw,44px) max(4vw,20px) 40px clamp(20px,3vw,44px);display:grid;gap:20px;align-content:start}
+.t{cursor:pointer}.t:focus{outline:none}.t:focus-visible .o,.t.sel .o{stroke:var(--blue);stroke-width:5}
+.t:hover .o{stroke:var(--ink);stroke-width:2.5}
+svg text{font:600 17px Figtree,sans-serif;fill:var(--ink)}svg .s{font-size:14px;font-weight:500}@media(max-width:820px){svg text{font-size:22px}svg .s{font-size:20px}}
+#time{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:560px;position:relative}
+#time:before{content:"";position:absolute;left:12.5%;right:12.5%;top:13px;height:3px;background:var(--ink)}
+#time button{display:grid;justify-items:center;gap:3px;font-size:14px;font-weight:600;line-height:1.2;position:relative;padding:4px 2px}
+#time i{width:20px;height:20px;border-radius:50%;background:var(--gum);border:3px solid var(--ink)}
+#time [aria-pressed=true] i{background:var(--blue);box-shadow:0 0 0 4px var(--gum)}
+#time small{font-size:13px;font-weight:500}
+.row{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:6px}
+.top{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:baseline}
+.st{font-weight:700;font-size:14px}.st.n{color:var(--blue)}
+.soft{color:var(--soft)}.sm{font-size:14.5px}
+.btn{background:var(--ink);color:var(--panel);font-weight:600;border-radius:22px;padding:10px 20px}.btn[disabled]{opacity:.4;cursor:not-allowed}
+.gh{border:2px solid var(--ink);border-radius:22px;padding:8px 16px;font-weight:600}.gh[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--onblue)}
+.bs{display:flex;flex-wrap:wrap;gap:8px}
+.path{width:100%;text-align:start;display:grid;gap:7px;padding:14px 16px;border-radius:18px;border:2px solid var(--line)}
+.path[aria-pressed=true]{border-color:var(--blue)}
+.bar{height:12px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}.bar i{position:absolute;inset-block:0;background:var(--blue);border-radius:6px;min-width:5px}
+.bar.x i{background:var(--dark);outline:1px solid var(--soft)}
+input[type=range]{width:100%;accent-color:var(--blue);height:44px}
+textarea{width:100%;min-height:104px;background:transparent;border:2px solid var(--ink);border-radius:16px;padding:12px 14px;line-height:1.6;resize:vertical}
+ul,ol{margin:0;padding-inline-start:20px;display:grid;gap:7px;max-width:62ch}
+.big{font:600 34px/1 Gabarito,sans-serif}
+#note{padding:14px max(4vw,16px) 22px;background:var(--panel);border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#panel{border-radius:30px 30px 0 0}#map{max-width:min(440px,100%);min-width:0}header{padding-bottom:4px}nav{margin-inline:-16px;padding-inline:16px;width:100vw}}
+</style></head><body>
+<header><div class="brand">SmileOS</div>
+<nav id="nav" aria-label="Views"></nav></header>
+<main><section id="stage" aria-label="Map of the mouth"><svg id="map" viewBox="0 0 600 690" role="group" aria-label="32 teeth, seen as if facing the person"></svg><div id="time" role="group" aria-label="Move through time"></div></section>
+<section id="panel" aria-live="polite"></section></main>
+<div id="note">Concept prototype. The person, dates and quote are made up. Price ranges and lifespans are the ones in the repository's demo clinic sheet and knowledge articles. It is not a medical device.</div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const VIEWS=[['mouth','My mouth'],['paths','Paths'],['quote','Check a quote'],['chair','In the chair'],['serious','When it’s serious']];
+const STOPS=[['14 Mar','First look'],['2 Apr','Clinic visit'],['22 Aug','Second look'],['Today','22 Dec 2026']];
+const KIND=['','front tooth','side front tooth','eye tooth','first premolar','second premolar','first molar','second molar','wisdom tooth'];
+const name=n=>{const q=n/10|0;return (q<3?'Upper ':'Lower ')+(q==1||q==4?'right ':'left ')+KIND[n%10]};
+const HIDE=[k=>k>5,()=>false,k=>k>6,k=>k>6];
+// from the repo: knowledge/catalog.yaml (Pune sheet) and knowledge/articles (lifespans)
+const CAT={EXAM:['Examination',500,1000,/exam|consult|check.?up/i],CLEAN:['Cleaning',1000,3000,/clean|scal|polish/i],SRP:['Deep cleaning',2500,6000,/deep|root plan|srp/i],WHITEN:['Whitening',5000,20000,/whiten|bleach/i],BONDING:['Bonding',2000,6000,/bond|composite build/i],VENEER:['Veneer',12000,30000,/veneer|laminate/i],CROWN:['Crown',8000,20000,/crown|cap\b/i],ALIGNERS:['Aligners',80000,250000,/align/i],BRACES:['Braces',35000,80000,/brace/i],FILLING:['Filling',1000,3500,/fill/i],RCT:['Root canal',5000,12000,/root canal|rct/i],IMPLANT:['Implant',30000,70000,/implant/i],BRIDGE:['Bridge',8000,18000,/bridge/i]};
+const ONEWAY=['VENEER','CROWN','IMPLANT','BRIDGE'],WHOLE=['EXAM','CLEAN','SRP','WHITEN','ALIGNERS','BRACES'];
+const PATHS=[
+{id:'wait',n:'Wait and watch',door:'Every door stays open',teeth:[],fix:'Settles neither yet. The next look compares the chip with today’s photo.',care:'A photo look in three months, and your normal check-ups.'},
+{id:'bond',n:'Bond two teeth',door:'Usually reversible',teeth:[11,21],unit:[2000,6000],life:[3,10],fix:'Settles the chip and the gap.',care:'Lasts 3 to 10 years, then it is repaired or redone. Little or no enamel is removed.'},
+{id:'align',n:'Clear aligners',door:'A long commitment',teeth:[14,13,12,11,21,22,23,24],flat:[80000,250000],fix:'Settles the gap. The chip stays.',care:'Usually 6 to 18 months, then a retainer most nights or the teeth drift back. Retainers are not on this clinic’s price sheet, so they are not in this figure.'},
+{id:'ven',n:'Two veneers',door:'One-way door',teeth:[11,21],unit:[12000,30000],life:[10,15],one:1,fix:'Settles the chip and the gap.',care:'Enamel is removed and does not grow back. These two teeth will always need a restoration. Each set lasts 10 to 15 years.'}];
+const QS='Porcelain veneers 13 12 11 21 22 23  ₹1,50,000\nCleaning  ₹2,500';
+let S={view:'mouth',stop:3,tooth:null,path:'bond',years:10,q:QS,v:{chip:null,gap:null}};
+const claims=(i)=>{const c=[];
+ c.push({id:'gap',teeth:[11,21],lab:'Small gap',at:[212,150],to:[299,72],since:'14 Mar',sure:'clear in the photo',first:'14 Mar 2026: noticed in the first look.',hist:i>1?'Same in the looks on 22 Aug'+(i>2?' and 22 Dec.':'.'):''});
+ if(i>1)c.push({id:'chip',teeth:[21],lab:'Chipped edge',at:[378,150],to:[330,72],since:'22 Aug',sure:'likely',first:'22 Aug 2026: noticed in the second look. You said: “bit down on a fork in July.”',hist:i>2?'22 Dec: no larger than in August.':''});
+ if(i<2)c.push({id:'gum',teeth:[43],lab:i?'Cleaned':'Red gum edge',at:[232,520],to:[176,560],since:'14 Mar',sure:'likely',first:'14 Mar 2026: noticed in the first look.',hist:i?'2 Apr: the dentist confirmed it and cleaned here.':''});
+ return c};
+const standing=(c,i)=>c.id=='gum'&&i==1?'Confirmed by the dentist':i==3&&S.v[c.id]=='yes'?'Confirmed by the dentist':i==3&&S.v[c.id]=='no'?'Ruled out by the dentist':i==3&&S.v[c.id]=='later'?'Dentist needs another look':'Noticed, not confirmed';
+const BIO={43:'14 Mar: red gum edge noticed. 2 Apr: confirmed in the chair and cleaned. 22 Aug: not seen again.'};
+// --- drawing -------------------------------------------------------------
+const W={u:[8.5,6.5,7.5,7,7,10,10,8.5],l:[5.4,6,7,7.2,7.2,11,10.5,9.5]},D=[33,31,40,48,48,57,56,50];
+function arc(up){const a=up?212:186,b=up?272:248,p=[],N=400;let s=0,px=0,py=0;for(let i=0;i<=N;i++){const u=i/N*1.62,x=a*Math.sin(u),y=b*(1-Math.cos(u));if(i)s+=Math.hypot(x-px,y-py);p.push([s,x,y,u]);px=x;py=y}
+ const w=up?W.u:W.l,k=s/w.reduce((q,z)=>q+z);let at=0;return w.map(z=>{const m=(at+z/2)*k;at+=z;const q=p.find(e=>e[0]>=m)||p[N],nx=Math.sin(q[3])/a,ny=Math.cos(q[3])/b;return{x:q[1],y:q[2],w:z*k-2.5,r:Math.atan2(nx,ny)*180/Math.PI}})}
+const POS={};{const U=arc(1),L=arc(0);for(let i=0;i<8;i++){const d=D[i],u=U[i],l=L[i];
+ POS[21+i]={x:300+u.x,y:48+u.y,r:u.r,w:u.w,d};POS[11+i]={x:300-u.x,y:48+u.y,r:-u.r,w:u.w,d};
+ POS[31+i]={x:300+l.x,y:646-l.y,r:180-l.r,w:l.w,d:d*.92};POS[41+i]={x:300-l.x,y:646-l.y,r:180+l.r,w:l.w,d:d*.92}}}
+function shape(k,w,d){const a=w/2,b=d/2;
+ if(k<3)return`M${-a},${-b*.45}Q${-a*.95},${-b} ${-a*.5},${-b}Q0,${-b*1.12} ${a*.5},${-b}Q${a*.95},${-b} ${a},${-b*.45}Q${a*.75},${b} 0,${b}Q${-a*.75},${b} ${-a},${-b*.45}Z`;
+ if(k==3)return`M${-a},${-b*.2}Q${-a*.8},${-b*.85} 0,${-b*1.1}Q${a*.8},${-b*.85} ${a},${-b*.2}Q${a*.8},${b} 0,${b}Q${-a*.8},${b} ${-a},${-b*.2}Z`;
+ if(k<6)return`M${-a},0C${-a},${-b*1.15} ${a},${-b*1.15} ${a},0C${a*.95},${b*1.2} ${-a*.95},${b*1.2} ${-a},0Z`;
+ return`M${-a},${-b*.45}Q${-a*.95},${-b} ${-a*.45},${-b}Q0,${-b*.86} ${a*.45},${-b}Q${a*.95},${-b} ${a},${-b*.45}Q${a*.9},0 ${a},${b*.45}Q${a*.9},${b} ${a*.45},${b}Q0,${b*.86} ${-a*.45},${b}Q${-a*.95},${b} ${-a},${b*.45}Q${-a*.9},0 ${-a},${-b*.45}Z`}
+function groove(k,w,d){const a=w/2,b=d/2;return k<4?`M${-a*.5},${-b*.35}Q0,${-b*.6} ${a*.5},${-b*.35}`:k<6?`M${-a*.5},0Q0,${b*.18} ${a*.5},0`:`M${-a*.6},${b*.08}Q${-a*.2},${-b*.12} 0,0T${a*.6},${-b*.08}M${-a*.12},${-b*.55}Q0,${-b*.2} 0,0M0,0Q${a*.05},${b*.3} ${a*.12},${b*.55}`}
+const band=(up)=>up?'M88,322C80,150 170,48 300,48S520,150 512,322':'M114,392C108,550 190,646 300,646S492,550 486,392';
+function quoteMap(){const m={};parse(S.q).forEach(l=>l.teeth.forEach(t=>m[t]=l.code));return m}
+function draw(){const v=S.view,i=v=='mouth'?S.stop:3,ser=v=='serious',cs=ser||v=='quote'||v=='paths'?[]:claims(i),p=PATHS.find(x=>x.id==S.path),qm=v=='quote'?quoteMap():{};
+ const marked={};if(v=='mouth'||v=='chair')cs.forEach(c=>{if(!standing(c,i).startsWith('Ruled'))c.teeth.forEach(t=>marked[t]=1)});
+ let h=`<path d="M92,330C84,150 172,44 300,44S516,150 508,330Q300,372 92,330Z" fill="var(--flesh)"/><path d="M116,386C110,552 190,648 300,648S490,552 484,386Q300,350 116,386Z" fill="var(--flesh)"/>
+ <path d="${band(1)}" fill="none" stroke="var(--deep)" stroke-width="76" stroke-linecap="round"/><path d="${band(0)}" fill="none" stroke="var(--deep)" stroke-width="70" stroke-linecap="round"/>
+ <path d="M300,190V300M262,206Q282,192 294,206M338,206Q318,192 306,206M250,236Q280,220 294,234M350,236Q320,220 306,234" fill="none" stroke="var(--deep)" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+ <path d="M196,392C184,500 226,588 300,588S416,500 404,392Q300,366 196,392Z" fill="var(--tongue)"/><path d="M300,410Q306,480 300,552" stroke="var(--deep)" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+ h+=`<g opacity="${ser?.3:1}">`;
+ for(const [n,o] of Object.entries(POS)){const k=n%10,hid=(v=='mouth'||v=='chair')&&HIDE[i](k),one=(v=='paths'&&p.one&&p.teeth.includes(+n))||(ONEWAY.includes(qm[n])),on=(v=='paths'&&p.teeth.includes(+n))||qm[n],d=shape(k,o.w,o.d);
+  h+=`<g class="t${S.tooth==n?' sel':''}" data-n="${n}" tabindex="0" role="button" aria-label="${name(+n)}, tooth ${n}${hid?', not seen in this look':''}${one?', one-way treatment':''}" transform="translate(${o.x.toFixed(1)} ${o.y.toFixed(1)}) rotate(${o.r.toFixed(1)})"><path class="o" d="${d}" fill="${one?'var(--dark)':hid?'var(--deep)':on||marked[n]?'var(--tooth)':'var(--tooth)'}" stroke="${on||marked[n]?'var(--blue)':hid?'var(--tooth)':'var(--deep)'}" stroke-width="${on||marked[n]?5:hid?2:1.5}" ${hid?'stroke-dasharray="4 5"':''}/>`;
+  if(!hid&&!one)h+=`<path d="${d}" transform="translate(0 ${o.d*.07}) scale(.74)" fill="var(--shade)" opacity=".55" pointer-events="none"/><path d="${groove(k,o.w,o.d)}" fill="none" stroke="light-dark(#b89f84,#8f7759)" stroke-width="2" stroke-linecap="round" pointer-events="none"/>`;
+  if(one)h+=`<g transform="rotate(${-o.r})" pointer-events="none"><circle r="5.5" cy="-4" fill="var(--tooth)"/><path d="M-3,-2H3L5,10H-5Z" fill="var(--tooth)"/></g>`;
+  h+='</g>'}
+ h+='</g>';
+ cs.forEach(c=>{const st=standing(c,i),out=st.startsWith('Ruled'),con=st.startsWith('Conf'),l=c.at[0]<300;h+=`<g pointer-events="none" opacity="${out?.55:1}"><path d="M${c.to}L${c.at[0]},${c.at[1]-20}" stroke="var(--blue)" stroke-width="2.5"/><circle cx="${c.to[0]}" cy="${c.to[1]}" r="8" fill="${con?'var(--blue)':'var(--tooth)'}" stroke="var(--blue)" stroke-width="4"/><text x="${c.at[0]}" y="${c.at[1]}" text-anchor="middle" ${out?'text-decoration="line-through"':''}>${c.lab}</text><text class="s" x="${c.at[0]}" y="${c.at[1]+21}" text-anchor="middle">${con?'confirmed':out?'ruled out':'noticed'}</text></g>`});
+ if(v=='paths')h+=`<text x="300" y="160" text-anchor="middle">${p.n}</text><text class="s" x="300" y="182" text-anchor="middle">${p.teeth.length?(p.teeth.length+' teeth affected'):'nothing changes'}</text>`;
+ if(ser)h+='<circle cx="222" cy="470" r="17" fill="var(--tooth)" stroke="var(--blue)" stroke-width="6"/><path d="M240,470H262" stroke="var(--blue)" stroke-width="2.5"/><text x="268" y="475">A patch here</text>';
+ const f=document.activeElement?.closest?.('.t')?.dataset.n;$('map').innerHTML=h;if(f)$('map').querySelector(`[data-n="${f}"]`)?.focus()}
+// --- quote reading: plain rules, no model --------------------------------
+function parse(q){return q.split('\n').filter(x=>x.trim()).map(raw=>{let s=raw,price=null;const m=s.match(/(?:₹|\brs\.?|\binr)\s*([\d,]+)|(?<![\d,])(\d{1,3}(?:,\d{2,3})*,\d{3}|\d{3,})(?![\d,])/i);if(m){price=+(m[1]||m[2]).replace(/,/g,'');s=s.replace(m[0],' ')}
+ const teeth=[...new Set((s.match(/(?<!\d)[1-4][1-8](?!\d)/g)||[]).map(Number))],code=(['SRP',...Object.keys(CAT)]).find(c=>CAT[c][3].test(s))||null;return{raw,price,teeth,code}})}
+function quoteHTML(){const ls=parse(S.q),rec=new Set();claims(3).forEach(c=>{if(S.v[c.id]!='no')c.teeth.forEach(t=>rec.add(t))});const ask=[];
+ const out=ls.map(l=>{if(!l.code)return`<div class="row"><h3>${esc(l.raw)}</h3><p>I can’t match this line to a treatment I know, so I won’t guess. Ask the clinic to spell it out.</p></div>`;
+  const c=CAT[l.code],yes=l.teeth.filter(t=>rec.has(t)),no=l.teeth.filter(t=>!rec.has(t)),one=ONEWAY.includes(l.code),whole=WHOLE.includes(l.code),n=whole?1:l.teeth.length;let b=[];
+  if(!whole&&!n){b.push('No teeth are named. Ask which ones.');ask.push(`Which teeth is the ${c[0].toLowerCase()} for?`)}
+  if(!whole&&yes.length)b.push(`Something is on your record for ${yes.join(' and ')}.`);
+  if(!whole&&no.length){b.push(`<b>Nothing is on your record for ${no.join(', ')}.</b>`);ask.push(`What did you see on ${no.join(', ')} that needs a ${c[0].toLowerCase()}?`)}
+  if(one&&n){b.push(`This is a one-way door for ${n} ${n>1?'teeth':'tooth'}.`);ask.push(`Is there an option for ${yes.length?yes.join(' and '):'these teeth'} that keeps the enamel?`)}
+  if(l.price&&n){const e=l.price/n;b.push(`${inr(e)}${n>1?' a tooth':''}. The demo price sheet says ${inr(c[1])} to ${inr(c[2])}, so this is ${e<c[1]?'below':e>c[2]?'above':'inside'} the range.`)}
+  return`<div class="row"><div class="top"><h3>${c[0]}${!whole&&n?`, ${n} ${n>1?'teeth':'tooth'}`:''}</h3><span class="st">${one?'One-way door':l.code=='BONDING'?'Usually reversible':''}</span></div>${b.map(x=>`<p>${x}</p>`).join('')}</div>`}).join('');
+ S.ask=ask;return out+(ask.length?`<div class="row"><h2>Ask before you say yes</h2><ul>${ask.map(a=>`<li>${esc(a)}</li>`).join('')}</ul><div class="bs"><button class="btn" id="copy" data-a="copyq">Copy questions</button></div></div>`:'')+'<p class="sm soft">Photos miss plenty. Your dentist may have seen something this record has not, so treat this as a list of questions, not a verdict.</p>'}
+// --- panels --------------------------------------------------------------
+const cost=(p,y)=>p.flat?p.flat:p.unit?[p.unit[0]*2*Math.ceil(y/p.life[1]),p.unit[1]*2*Math.ceil(y/p.life[0])]:[0,0];
+const pathsHTML=()=>{const mx=Math.max(...PATHS.map(p=>cost(p,S.years)[1]));return PATHS.map(p=>{const[a,b]=cost(p,S.years);return`<button class="path" data-a="path" data-v="${p.id}" aria-pressed="${S.path==p.id}"><span class="top"><h3>${p.n}</h3><span class="st">${p.door}</span></span><span class="top"><b>${b?inr(a)+' to '+inr(b):'No added cost'}</b><span class="sm soft">over ${S.years} years</span></span><span class="bar${p.one?' x':''}">${b?`<i style="left:${a/mx*100}%;width:${(b-a)/mx*100}%"></i>`:''}</span>${S.path==p.id?`<span class="sm">${p.fix} ${p.care}</span>`:''}</button>`}).join('')};
+const VIEW={
+mouth(){const i=S.stop,cs=claims(i);if(S.tooth){const n=S.tooth,c=cs.filter(c=>c.teeth.includes(n)),hid=HIDE[i](n%10);return`<div><p class="soft">Tooth ${n}</p><h1>${name(n)}</h1></div>${c.map(c=>`<div class="row"><div class="top"><h3>${c.lab}</h3><span class="st n">${standing(c,i)}</span></div><p>${c.first}</p>${c.hist?`<p>${c.hist}</p>`:''}</div>`).join('')}${n==43&&i>1?`<div class="row"><h3>Settled</h3><p>${BIO[43]}</p></div>`:''}${!c.length&&!(n==43&&i>1)?`<div class="row"><p>${hid?(i>1?'Not seen in this look. The dentist last saw it on 2 Apr and noted nothing.':'Not seen in this look. The camera could not reach it, so the record says nothing about it.'):'Seen, and nothing noted.'}</p></div>`:''}<div class="bs"><button class="gh" data-a="clear">Back to the whole mouth</button></div>`}
+ const hid=[12,0,8,8][i],T=['The first look','The clinic visit','The second look','Two things to ask about'],open=cs.filter(c=>standing(c,i).startsWith('Not')).length;
+ const h=i==3?(open?`${open==2?'Two things':'One thing'} to ask about`:'Everything here is settled'):T[i];
+ return`<h1>${h}</h1><p>${['Five photos from your phone. The record starts here.','Your dentist went through the record in the chair and settled the gum.','The gum edge looked settled. A chip had appeared.','SmileOS noticed these in your photos. Only a dentist can confirm them.'][i]}</p>${cs.map(c=>`<div class="row"><div class="top"><h3>${c.lab}</h3><span class="st n">${standing(c,i)}</span></div><p>${c.teeth.length>1?'Between the upper front teeth':name(c.teeth[0])}. ${c.hist||'First noticed '+c.since+'.'}</p><p class="sm soft">How sure the photo reading is: ${c.sure}</p></div>`).join('')}<div class="row"><div class="top"><h3>${hid?hid+' teeth not seen':'All 32 teeth seen'}</h3></div><p>${hid?'They are drawn hollow. SmileOS says so instead of assuming they are fine.':'An in-person visit reaches what a phone camera cannot.'}</p></div><div class="bs">${i==3?'<a class="btn" style="text-decoration:none" href="#paths">Compare paths</a>':''}<button class="gh" data-a="tooth" data-v="21">Open one tooth</button></div>`},
+paths:()=>`<h1>Four ways this could go</h1><p>For the chip and the gap. Waiting is always on the list, and every path says which doors it closes.</p><div><label for="years"><b>Look ahead <output id="yo">${S.years}</output> years</b></label><input type="range" id="years" min="1" max="30" value="${S.years}"></div><div id="pl" style="display:grid;gap:10px">${pathsHTML()}</div><p class="sm soft">Cost is today’s price range multiplied by how often the work is usually redone. There is no picture of your future smile here, because nobody can promise one.</p>`,
+quote:()=>`<h1>Read the quote before you sign it</h1><p>Paste what a clinic gave you. Each line is checked against your own record. Edit it and the answer changes.</p><textarea id="q" aria-label="Dental quote" spellcheck="false">${esc(S.q)}</textarea><div id="qo" style="display:grid;gap:18px">${quoteHTML()}</div>`,
+chair(){const cs=claims(3),done=cs.filter(c=>S.v[c.id]),yes=cs.filter(c=>S.v[c.id]=='yes').length;return`<h1>Dentist, what do you see?</h1><p>The map sits between you and the patient. Your answer becomes the record. The photo reading was only a prompt.</p>${cs.map(c=>`<div class="row"><div class="top"><h3>${c.lab}</h3><span class="st n">${standing(c,3)}</span></div><p>${c.teeth.length>1?'Teeth 11 and 21':'Tooth '+c.teeth[0]}. Photo reading: ${c.sure}. ${c.hist}</p><div class="bs">${[['yes','I see it'],['no','Not there'],['later','Can’t tell yet']].map(([k,l])=>`<button class="gh" id="${c.id+k}" data-a="v" data-c="${c.id}" data-v="${k}" aria-pressed="${S.v[c.id]==k}">${l}</button>`).join('')}</div></div>`).join('')}<div class="row"><p class="big">${done.length?`${yes} of ${done.length}`:'0 answered'}</p><p>${done.length?'photo readings confirmed at this visit. In the full product, each answer feeds a public tally of how often “likely” turned out to be right.':'Answer both to finish the visit. No assistant or agent can press these for you.'}</p><div class="bs"><a class="btn" style="text-decoration:none" href="#mouth">See the patient’s record</a><button class="gh" data-a="reset">Start over</button></div></div>`},
+serious:()=>`<h1>Please have this looked at in person</h1><p>There is a patch on the side of the tongue in your photo. A photo can’t say what it is. Most changes like this turn out to be harmless, but they should always be examined.</p><div class="row"><h2>What to do</h2><ul><li>Book a visit with a dentist or doctor soon.</li><li>If it has been there for more than two weeks, say so when you book.</li><li>Show them this screen.</li></ul></div><div class="row"><h2>What to say</h2><p id="say">“I have a patch on the side of my tongue and I’d like it examined in person.”</p><div class="bs"><button class="btn" id="copy" data-a="copys">Copy this</button></div></div><div class="row"><p class="sm soft">Paths, prices and previews are switched off until a clinician has looked. A fixed rule does that. The model has no say in it.</p></div>`};
+const PANEL=new Map(Object.entries(VIEW));
+function render(){const f=document.activeElement?.id;$('nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k}" ${S.view==k?'aria-current="page"':''}>${l}</a>`).join('');$('time').hidden=S.view!='mouth';$('time').style.display=S.view=='mouth'?'':'none';
+ $('time').innerHTML=STOPS.map(([a,b],i)=>`<button id="s${i}" data-a="stop" data-v="${i}" aria-pressed="${S.stop==i}"><i></i>${a}<small>${b}</small></button>`).join('');const show=PANEL.get(S.view);if(typeof show==='function')$('panel').innerHTML=show();draw();if(f&&$(f))$(f).focus()}
+const go=()=>{const h=location.hash.slice(1);S.view=PANEL.has(h)?h:'mouth';S.tooth=null;render();$('nav').querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})};
+const pick=n=>{S.tooth=S.tooth==n?null:n;if(S.view!='mouth'){S.stop=3;history.replaceState(null,'','#mouth');S.view='mouth'}render()};
+async function copy(t){const b=$('copy');try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Select the text to copy it'}}
+document.addEventListener('click',e=>{const t=e.target.closest('.t');if(t)return pick(+t.dataset.n);const b=e.target.closest('[data-a]');if(!b)return;const{a,v,c}=b.dataset;
+ if(a=='copyq')return copy(S.ask.join('\n'));if(a=='copys')return copy($('say').textContent);
+ if(a=='stop'){S.stop=+v;S.tooth=null}if(a=='tooth')S.tooth=+v;if(a=='clear')S.tooth=null;if(a=='v')S.v[c]=S.v[c]==v?null:v;if(a=='reset')S.v={chip:null,gap:null};
+ if(a=='path'){S.path=v;$('pl').innerHTML=pathsHTML();$('pl').querySelector(`[data-v=${v}]`).focus();return draw()}render()});
+document.addEventListener('keydown',e=>{const t=e.target.closest?.('.t');if(t&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(+t.dataset.n)}});
+document.addEventListener('input',e=>{if(e.target.id=='years'){S.years=+e.target.value;$('yo').textContent=S.years;$('pl').innerHTML=pathsHTML()}if(e.target.id=='q'){S.q=e.target.value;$('qo').innerHTML=quoteHTML();draw()}});
+addEventListener('hashchange',go);
+const start=d=>{if(d&&d.v)S={...S,...d};go()};window.claude?.hot?.snapshot(()=>S);window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>

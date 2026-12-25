@@ -112,4 +112,17 @@ describe("CarePlanCard", () => {
     expect(screen.getByText("Alternatives to discuss")).toBeInTheDocument();
     expect(screen.getByText(/₹10,500\s–\s₹17,000/)).toBeInTheDocument();
   });
+
+  it("lists a treatment without a price instead of hiding it from the total", () => {
+    mockApi(Response.json([]));
+    const estimate = { ...plan.estimate!, unpriced: [{ code: "VENEER", name: "Porcelain veneer", quantity: 8 }] };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CarePlanCard plan={{ ...plan, estimate }} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("row", { name: /Porcelain veneer × 8 Price not listed/ })).toBeInTheDocument();
+    expect(screen.getByText("Total without unlisted prices")).toBeInTheDocument();
+    expect(screen.getByText(/real total will be higher/)).toBeInTheDocument();
+  });
 });

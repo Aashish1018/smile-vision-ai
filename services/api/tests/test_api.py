@@ -80,6 +80,7 @@ async def client(tmp_path_factory):
     )
     transport = httpx.ASGITransport(app=app)
     async with app.router.lifespan_context(app), httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        c.llm = llm  # type: ignore[attr-defined] - lets a test change what the model "sees"
         yield c
 
 
@@ -194,6 +195,55 @@ async def test_metrics_show_the_last_calls_of_every_kind(client):
     assert len(other["last"]) == 1 and other["last"][0]["repairs"] == 1
 
 
+async def _scan_and_plan(client, patient) -> tuple[dict, dict]:
+    r = await client.post(
+        "/api/scans",
+        headers=patient,
+        data={"clinic": "demo-bandra"},
+        files={"image": ("smile.jpg", _jpeg(), "image/jpeg")},
+    )
+    scan = next(d for e, d in _sse(r.text) if e == "scan")
+    plan = (await client.post(f"/api/scans/{scan['id']}/plan", headers=patient)).json()
+    return scan, plan
+
+
+async def test_a_refused_edit_leaves_the_review_open(client):
+    patient = await _login(client, "edit@example.com")
+    dentist = await _login(client, "doc@example.com", "dentist", "demo-bandra")
+    scan, plan = await _scan_and_plan(client, patient)
+    url = f"/api/clinic/plans/{plan['id']}/review"
+
+    def body(code):
+        step = {"code": code, "quantity": 2, "rationale": "Agreed in the chair.", "citations": [1]}
+        return {"action": "approve", "draft": {"steps": [step], "patient_summary": "Your plan."}}
+
+    r = await client.post(url, headers=dentist, json=body("IMPLANT"))
+    assert r.status_code == 400
+    assert "IMPLANT" in r.json()["error"]["message"]
+
+    r = await client.post(url, headers=dentist, json=body("BONDING"))
+    assert r.status_code == 200, r.text
+    saved = (await client.get(f"/api/scans/{scan['id']}", headers=patient)).json()["plan"]
+    assert saved["status"] == "approved"
+    assert [s["code"] for s in saved["draft"]["steps"]] == ["EXAM", "BONDING"]
+    assert saved["estimate"]["total_low"] == 1000 + 2 * 10000
+
+
+async def test_an_escalated_scan_shows_no_preview_score_or_price(client, monkeypatch):
+    lesion = make_findings(("soft_tissue_lesion", "mild", 0.4), ("discoloration", "marked", 0.9))
+    monkeypatch.setitem(client.llm.responses, "Findings", lesion)
+    patient = await _login(client, "lesion@example.com")
+    scan, plan = await _scan_and_plan(client, patient)
+    url = f"/api/scans/{scan['id']}"
+
+    assert scan["triage"]["level"] == "see_dentist"
+    assert (scan["scores"], scan["preview_available"]) == (None, False)
+    assert (plan["status"], plan["estimate"]) == ("escalated", None)
+    assert (await client.get(f"{url}/image/preview", headers=patient)).status_code == 404
+    r = await client.put(f"{url}/share", headers=patient, json={"enabled": True, "consent": True})
+    assert r.status_code == 400
+
+
 async def test_auth_is_required(client):
     assert (await client.get("/api/scans")).status_code == 401
     assert (await client.get("/api/scans", headers={"Authorization": "Bearer nope"})).status_code == 401
@@ -279,7 +329,11 @@ async def test_a_dentist_can_change_the_draft_before_approving(client):
     assert (await approve(plan, {**changed, "steps": []})).status_code == 422
 
     done = (await approve(plan, changed)).json()
-    assert done["edited"] is True and done["draft"] == changed
+    # The step came without a source, so the library's article on it became one.
+    [source] = [
+        e["n"] for e in done["evidence"] if e["title"] == "Composite bonding" and e["heading"] == "Who it suits"
+    ]
+    assert done["edited"] is True and done["draft"] == {**changed, "steps": [exam, {**bonding, "citations": [source]}]}
     prices = {t["code"]: t for t in (await client.get("/api/treatments", params={"clinic": "demo-andheri"})).json()}
     assert done["estimate"]["total_low"] == prices["EXAM"]["low"] + 2 * prices["BONDING"]["low"]
     seen = (await client.get(f"/api/scans/{plan['scan_id']}", headers=patient)).json()

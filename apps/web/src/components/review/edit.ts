@@ -1,4 +1,4 @@
-import type { PlanDraft, PlanStep, Treatment } from "@/lib/api";
+import type { PlanDraft, PlanStep, Scan, Treatment } from "@/lib/api";
 import { formatMoney } from "@/lib/labels";
 
 /** What the API accepts in a plan. */
@@ -27,6 +27,17 @@ export const totalOf = (steps: PlanStep[], treatments: Treatment[]): Range =>
   }, [0, 0]);
 
 export const money = ([low, high]: Range, currency: string) => `${formatMoney(low, currency)} to ${formatMoney(high, currency)}`;
+
+/**
+ * What can be in this patient's plan: whatever a note calls for, or only the visit when that comes first.
+ * The API holds every plan to the same menu (services/api/src/smileos/agents/care_plan.py, `check_edit`).
+ */
+export function menuFor(scan: Scan, treatments: Treatment[]): Treatment[] {
+  if (scan.triage.level === "see_dentist") return treatments.filter((t) => ["EXAM", "SPECIALIST_REFERRAL"].includes(t.code));
+  const seen = new Set((scan.findings.observations ?? []).filter((o) => o.confidence >= 0.4).map((o) => o.category));
+  const always = (t: Treatment) => ["EXAM", "CLEAN"].includes(t.code);
+  return treatments.filter((t) => t.code !== "SPECIALIST_REFERRAL" && (always(t) || t.addresses.some((c) => seen.has(c))));
+}
 
 /** Puts a treatment where it belongs in the clinical order. One that the AI had thought of keeps its reason and sources. */
 export function addStep(draft: PlanDraft, treatment: Treatment, treatments: Treatment[], original: PlanDraft): PlanDraft {

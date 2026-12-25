@@ -77,6 +77,8 @@ describe("ReviewPage", () => {
     expect(onTop()).toBe("Summary three");
     expect(screen.getByRole("alert")).toHaveTextContent("Possible decay (lower left) should be checked before cosmetic work");
     expect(useStage.getState()).toMatchObject({ act: "map", serious: true });
+    expect(screen.getByText("No prices before the visit")).toBeInTheDocument();
+    expect(screen.queryByText(/₹/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByTestId("queue-one"));
     expect(onTop()).toBe("Summary one");
     expect(useStage.getState().serious).toBe(false);

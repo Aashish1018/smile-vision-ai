@@ -1,7 +1,7 @@
 """Care-plan agent: a LangGraph state machine with a human-in-the-loop approval step.
 
     START → gate ─┬─ retake ─────────────────────────────────────────→ END
-                  ├─ see_dentist → escalate ──────────────┐
+                  ├─ see_dentist → escalate ──────────────────────────────┐
                   └─ routine → retrieve → draft ⇄ validate → estimate → review (interrupt) → END
                                                           └──────────┘
 
@@ -10,7 +10,8 @@ can't override: triage gating, allowed treatment codes, citation checks, clinica
 (stabilise → restore → align → whiten → cosmetic), least-invasive pruning
 and costs.
 `validate` sends the draft back to `draft` with concrete errors, up to `MAX_DRAFTS` attempts.
-`review` pauses the graph until a dentist approves, edits or rejects the plan.
+`review` pauses the graph until a dentist approves, edits or rejects the plan. An edit is held to
+the same rules as a draft by `check_edit`. An escalated plan carries no prices.
 """
 
 from __future__ import annotations
@@ -24,8 +25,10 @@ from langgraph.types import interrupt
 from pydantic import BaseModel, Field
 
 from smileos.agents.catalog import Catalog, Treatment
-from smileos.guardrails.safety import enforce_screening_language
+from smileos.core.errors import BadRequest
+from smileos.guardrails.safety import screening_text
 from smileos.llm.client import ChatModel
+from smileos.rag.documents import Chunk
 from smileos.rag.retriever import HybridRetriever
 from smileos.vision.schemas import Category, Findings
 from smileos.vision.triage import Triage, TriageLevel
@@ -33,6 +36,8 @@ from smileos.vision.triage import Triage, TriageLevel
 PLAN_PROMPT_VERSION = "care-plan-v4"
 MAX_DRAFTS = 2
 MIN_CONFIDENCE = 0.4
+RATIONALE_MAX = 300
+PATIENT_SUMMARY_MAX = 900
 
 # Clinical sequencing: disease control before cosmetics; whitening before bonding/veneers so
 # restorations can be shade-matched to the final tooth colour.
@@ -50,6 +55,8 @@ PHASE: dict[str, int] = {
 INVASIVENESS: list[str] = [
     "WHITEN_HOME", "WHITEN_OFFICE", "BONDING", "ALIGNERS", "BRACES", "VENEER", "CROWN", "BRIDGE", "IMPLANT",
 ]  # fmt: skip
+# All a plan may contain until a clinician has looked in person.
+ESCALATED_CODES = {"EXAM", "SPECIALIST_REFERRAL"}
 # Diagnostic and disease-control steps are never pruned as "redundant".
 NEVER_PRUNED = {"EXAM", "SPECIALIST_REFERRAL", "CLEAN", "SRP", "FILLING", "RCT"}
 
@@ -57,14 +64,26 @@ NEVER_PRUNED = {"EXAM", "SPECIALIST_REFERRAL", "CLEAN", "SRP", "FILLING", "RCT"}
 class PlanStep(BaseModel):
     code: str = Field(description="Treatment code from the allowed list.")
     quantity: int = Field(ge=1, le=32, description="Teeth, quadrants or courses, depending on the unit.")
-    rationale: str = Field(max_length=300, description="Why, tied to a specific observation.")
+    rationale: str = Field(max_length=RATIONALE_MAX, description="Why, tied to a specific observation.")
     citations: list[int] = Field(description="Evidence numbers that support this step.")
 
 
 class PlanDraft(BaseModel):
     steps: list[PlanStep] = Field(min_length=1, max_length=6)
     alternatives: list[PlanStep] = Field(default_factory=list, max_length=3)
-    patient_summary: str = Field(max_length=900, description="Plain-language explanation for the patient.")
+    patient_summary: str = Field(
+        max_length=PATIENT_SUMMARY_MAX, description="Plain-language explanation for the patient."
+    )
+
+    def in_screening_language(self) -> PlanDraft:
+        def _reword(steps: list[PlanStep]) -> list[PlanStep]:
+            return [s.model_copy(update={"rationale": screening_text(s.rationale, limit=RATIONALE_MAX)}) for s in steps]
+
+        return PlanDraft(
+            steps=_reword(self.steps),
+            alternatives=_reword(self.alternatives),
+            patient_summary=screening_text(self.patient_summary, limit=PATIENT_SUMMARY_MAX, notice=True),
+        )
 
 
 class CarePlanState(TypedDict, total=False):
@@ -134,6 +153,51 @@ def _allowed_codes(catalog: Catalog, findings: Findings) -> list[str]:
     return sorted(codes, key=lambda c: (PHASE.get(c, 9), c))
 
 
+def _exam_step(valid_refs: set[int]) -> PlanStep:
+    return PlanStep(
+        code="EXAM", quantity=1, rationale="Confirm screening findings in person.", citations=[min(valid_refs)]
+    )
+
+
+def check_edit(
+    edited: dict[str, Any],
+    *,
+    findings: dict[str, Any],
+    triage: dict[str, Any],
+    evidence: list[dict[str, Any]],
+    catalog: Catalog,
+) -> PlanDraft:
+    """Hold a dentist's edit to the rules a draft follows: the same menu, sources, order and wording.
+
+    A person can act on an error message, so a broken rule is reported instead of quietly fixed.
+    Overlapping treatments are allowed here: choosing both is the dentist's call.
+    """
+    plan = PlanDraft.model_validate(edited)
+    escalated = Triage.model_validate(triage).level == TriageLevel.SEE_DENTIST
+    allowed = ESCALATED_CODES if escalated else set(_allowed_codes(catalog, Findings.model_validate(findings)))
+    valid_refs = {e["n"] for e in evidence}
+    reason = "until the patient has been examined" if escalated else "because nothing noted in the photo calls for it"
+
+    errors: list[str] = []
+    seen: set[str] = set()
+    for step in [*plan.steps, *plan.alternatives]:
+        if step.code not in allowed:
+            errors.append(f"{step.code} can't be in this plan {reason}.")
+        if step.code in seen:
+            errors.append(f"{step.code} is listed twice.")
+        if not step.citations or not set(step.citations) <= valid_refs:
+            errors.append(f"{step.code} needs a source from this plan's list.")
+        seen.add(step.code)
+    if errors:
+        raise BadRequest(" ".join(errors))
+
+    if not any(s.code == "EXAM" for s in plan.steps):
+        plan.alternatives = [a for a in plan.alternatives if a.code != "EXAM"]
+        plan.steps.insert(0, _exam_step(valid_refs))
+    plan.steps.sort(key=lambda s: PHASE.get(s.code, 9))
+    return plan.in_screening_language()
+
+
 def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
     catalog = deps.catalog
 
@@ -153,7 +217,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         triage = Triage.model_validate(state["triage"])
         findings = Findings.model_validate(state["findings"])
         hits = await deps.retriever.retrieve("warning signs that need an in-person dental examination", k=3)
-        evidence = [_evidence(n, h) for n, h in enumerate(hits, 1)]
+        evidence = [evidence_from(n, h.chunk) for n, h in enumerate(hits, 1)]
         lesion = Category.SOFT_TISSUE_LESION in {o.category for o in findings.observations}
         steps = [PlanStep(code="EXAM", quantity=1, rationale=" ".join(triage.reasons), citations=[1])]
         if lesion:
@@ -171,7 +235,13 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
                 "Before discussing cosmetic options, we recommend an in-person examination. " + " ".join(triage.reasons)
             ),
         )
-        return {"path": ["escalate"], "evidence": evidence, "draft": draft.model_dump(), "status": "escalated"}
+        return {
+            "path": ["escalate"],
+            "evidence": evidence,
+            "draft": draft.in_screening_language().model_dump(),
+            "estimate": None,
+            "status": "escalated",
+        }
 
     async def retrieve(state: CarePlanState) -> CarePlanState:
         findings = Findings.model_validate(state["findings"])
@@ -184,7 +254,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         for q in queries:
             for h in await deps.retriever.retrieve(q, k=3):
                 seen.setdefault(h.chunk.id, h)
-        evidence = [_evidence(n, h) for n, h in enumerate(list(seen.values())[:8], 1)]
+        evidence = [evidence_from(n, h.chunk) for n, h in enumerate(list(seen.values())[:8], 1)]
         return {"path": ["retrieve"], "evidence": evidence}
 
     async def draft(state: CarePlanState) -> CarePlanState:
@@ -233,16 +303,8 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
             if a.code not in {s.code for s in plan.steps}
         ][:3]
         if not any(s.code == "EXAM" for s in plan.steps):
-            plan.steps.insert(
-                0,
-                PlanStep(
-                    code="EXAM",
-                    quantity=1,
-                    rationale="Confirm screening findings in person.",
-                    citations=[min(valid_refs)],
-                ),
-            )
-        plan.patient_summary, _ = enforce_screening_language(plan.patient_summary)
+            plan.steps.insert(0, _exam_step(valid_refs))
+        plan = plan.in_screening_language()
 
         # Ask for a redraft only if the errors removed every real treatment step.
         retry = len(plan.steps) <= 1 and errors and state.get("attempts", 0) < MAX_DRAFTS
@@ -262,11 +324,19 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         if decision.get("action") == "approve":
             out["status"] = "approved"
             if edited := decision.get("draft"):
-                plan = PlanDraft.model_validate(edited)
+                out["evidence"] = decision.get("evidence") or state["evidence"]
+                plan = check_edit(
+                    edited,
+                    findings=state["findings"],
+                    triage=state["triage"],
+                    evidence=out["evidence"],
+                    catalog=catalog,
+                )
                 out["draft"] = plan.model_dump()
-                out["estimate"] = catalog.estimate(
-                    state["clinic"], [(s.code, s.quantity) for s in plan.steps]
-                ).model_dump()
+                if Triage.model_validate(state["triage"]).level != TriageLevel.SEE_DENTIST:
+                    out["estimate"] = catalog.estimate(
+                        state["clinic"], [(s.code, s.quantity) for s in plan.steps]
+                    ).model_dump()
         else:
             out["status"] = "rejected"
         return out
@@ -280,7 +350,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
     g.add_edge(START, "gate")
     g.add_conditional_edges("gate", route)
     g.add_edge("retake", END)
-    g.add_edge("escalate", "estimate")
+    g.add_edge("escalate", "review")
     g.add_edge("retrieve", "draft")
     g.add_edge("draft", "validate")
     g.add_conditional_edges("validate", after_validate)
@@ -289,8 +359,7 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
     return g.compile(checkpointer=checkpointer)
 
 
-def _evidence(n: int, h) -> dict[str, Any]:
-    c = h.chunk
+def evidence_from(n: int, c: Chunk) -> dict[str, Any]:
     return {
         "n": n,
         "chunk_id": c.id,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { PlanDraft, PlanStep, Treatment } from "@/lib/api";
-import { addStep, amount, changeStep, costOf, isEdited, money, removeStep, totalOf } from "./edit";
+import type { PlanDraft, PlanStep, Scan, Treatment } from "@/lib/api";
+import { addStep, amount, changeStep, costOf, isEdited, menuFor, money, removeStep, totalOf } from "./edit";
 
 const treatment = (code: string, phase: number, low: number | null = 1000, high: number | null = 2000) => ({ code, phase, low, high }) as Treatment;
 const CATALOG = [
@@ -40,6 +40,28 @@ describe("changing a draft", () => {
     const now = changeStep(draft, "BONDING", { quantity: 3 });
     expect(now.steps.map((s) => s.quantity)).toEqual([1, 1, 3]);
     expect(draft.steps[2].quantity).toBe(2);
+  });
+});
+
+describe("what can be added", () => {
+  const all = [
+    { code: "EXAM", addresses: [] },
+    { code: "CLEAN", addresses: ["plaque_or_calculus"] },
+    { code: "WHITEN_HOME", addresses: ["discoloration"] },
+    { code: "IMPLANT", addresses: ["missing_tooth"] },
+    { code: "SPECIALIST_REFERRAL", addresses: ["soft_tissue_lesion"] },
+  ] as unknown as Treatment[];
+  const scan = (level: string, ...seen: [string, number][]) =>
+    ({ triage: { level, reasons: [] }, findings: { observations: seen.map(([category, confidence]) => ({ category, confidence })) } }) as unknown as Scan;
+  const menu = (s: Scan) => menuFor(s, all).map((t) => t.code);
+
+  it("is what a note calls for, next to a check and a cleaning", () => {
+    expect(menu(scan("routine", ["discoloration", 0.8]))).toEqual(["EXAM", "CLEAN", "WHITEN_HOME"]);
+    expect(menu(scan("routine", ["discoloration", 0.8], ["missing_tooth", 0.3]))).not.toContain("IMPLANT"); // too unsure to act on
+  });
+
+  it("is only the visit when that comes first", () => {
+    expect(menu(scan("see_dentist", ["soft_tissue_lesion", 0.8], ["discoloration", 0.9]))).toEqual(["EXAM", "SPECIALIST_REFERRAL"]);
   });
 });
 

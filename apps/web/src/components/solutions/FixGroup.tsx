@@ -14,7 +14,8 @@ import { Sources } from "./Sources";
 /** What the page knows and every row needs. */
 export interface Shelf {
   articles: Article[];
-  currency: string;
+  /** Null when prices have to wait, because a dentist should look first. */
+  currency: string | null;
   /** Codes in this patient's plan, and what to call that plan. */
   planned: { codes: string[]; label: string } | null;
 }
@@ -120,7 +121,7 @@ function FixRow({ option: { treatment, fix }, shelf, on, open, onPress, onPoint 
   onPoint: () => void;
 }) {
   const id = useId();
-  const price = priceOf(treatment, shelf.currency);
+  const price = shelf.currency && priceOf(treatment, shelf.currency);
   const tags = [shelf.planned?.codes.includes(treatment.code) && shelf.planned.label, treatment.requires_exam && "Exam first"].filter(Boolean);
   return (
     <li className="fix" data-on={on || undefined}>

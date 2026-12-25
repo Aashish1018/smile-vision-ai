@@ -80,7 +80,7 @@ async def test_lesion_escalates_without_calling_the_llm(retriever, catalog, find
     llm = FakeChatModel()
     _, _, state = await _run(retriever, catalog, findings, llm)
 
-    assert state["path"] == ["gate", "escalate", "estimate"]
+    assert state["path"] == ["gate", "escalate"]
     assert [s["code"] for s in state["draft"]["steps"]] == ["EXAM", "SPECIALIST_REFERRAL"]
     assert not any(s["code"].startswith("WHITEN") for s in state["draft"]["steps"])
     assert state["status"] == "escalated"

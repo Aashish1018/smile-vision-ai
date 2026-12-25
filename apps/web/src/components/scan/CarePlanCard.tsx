@@ -32,6 +32,7 @@ export function CarePlanCard({ plan }: { plan: Plan }) {
   const { data: treatments } = useQuery({ queryKey: ["treatments"], queryFn: () => api.treatments(), staleTime: Infinity });
   const nameOf = (code: string) => treatments?.find((t) => t.code === code)?.name ?? code;
   const { estimate } = plan;
+  const unpriced = estimate?.unpriced ?? [];
   const range = (low: number, high: number) => `${formatMoney(low, estimate!.currency)} – ${formatMoney(high, estimate!.currency)}`;
 
   return (
@@ -60,7 +61,7 @@ export function CarePlanCard({ plan }: { plan: Plan }) {
         </ol>
       )}
 
-      {estimate && estimate.lines.length > 0 && (
+      {estimate && estimate.lines.length + unpriced.length > 0 && (
         <div className="rounded-3xl bg-secondary/60 p-6">
           <h3 className="font-bold tracking-[-0.02em]">Indicative cost at {estimate.clinic}</h3>
           <table className="mt-3 w-full">
@@ -74,12 +75,22 @@ export function CarePlanCard({ plan }: { plan: Plan }) {
                   <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{range(l.low, l.high)}</td>
                 </tr>
               ))}
+              {unpriced.map((u) => (
+                <tr key={u.code} className="border-b">
+                  <td className="py-2">
+                    {u.name}
+                    {u.quantity > 1 && <span className="text-muted-foreground"> × {u.quantity}</span>}
+                  </td>
+                  <td className="py-2 pl-3 text-right">Price not listed</td>
+                </tr>
+              ))}
               <tr className="text-lg font-bold">
-                <td className="pt-3">Total</td>
+                <td className="pt-3">{unpriced.length ? "Total without unlisted prices" : "Total"}</td>
                 <td className="whitespace-nowrap pl-3 pt-3 text-right tabular-nums">{range(estimate.total_low, estimate.total_high)}</td>
               </tr>
             </tbody>
           </table>
+          {unpriced.length > 0 && <p className="mt-2">Ask the clinic what the unlisted treatments cost, because the real total will be higher</p>}
           <p className="mt-2 text-sm text-muted-foreground">{estimate.note}</p>
         </div>
       )}

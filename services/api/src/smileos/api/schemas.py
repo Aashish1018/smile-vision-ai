@@ -11,6 +11,7 @@ from pydantic import BaseModel, EmailStr, Field
 from smileos.agents.care_plan import PlanDraft
 from smileos.agents.catalog import CostEstimate
 from smileos.db.models import CarePlan, Scan
+from smileos.guardrails.safety import screening_text
 from smileos.rag.documents import Document
 from smileos.vision.schemas import Category, Findings
 from smileos.vision.scoring import Deduction, Scores, deductions
@@ -44,8 +45,8 @@ class PlanOut(BaseModel):
             id=p.id,
             scan_id=p.scan_id,
             status=p.status,  # type: ignore[arg-type]
-            draft=PlanDraft.model_validate(p.draft) if p.draft else None,
-            estimate=CostEstimate.model_validate(p.estimate) if p.estimate else None,
+            draft=PlanDraft.model_validate(p.draft).in_screening_language() if p.draft else None,
+            estimate=CostEstimate.model_validate(p.estimate) if p.estimate and p.status != "escalated" else None,
             evidence=[Evidence.model_validate(e) for e in p.evidence],
             path=p.path,
             review_notes=p.review_notes,
@@ -69,19 +70,24 @@ class ScanOut(BaseModel):
 
     @classmethod
     def of(cls, s: Scan, *, include_plan: bool = True) -> ScanOut:
-        findings = Findings.model_validate(s.findings)
+        # Rules are applied on the way out as well, so scans saved before a rule existed follow it too.
+        findings = Findings.model_validate(s.findings).in_screening_language()
+        scores = Scores.model_validate(s.scores) if s.scores and not s.escalated else None
+        plan = PlanOut.of(s.plan) if include_plan and s.plan else None
+        if plan and s.escalated:
+            plan.estimate = None
         return cls(
             id=s.id,
             created_at=s.created_at,
             clinic=s.clinic_slug,
             findings=findings,
-            scores=Scores.model_validate(s.scores) if s.scores else None,
-            deductions=deductions(findings) if s.scores else [],
-            triage=Triage.model_validate(s.triage),
-            preview_available=s.preview_applied,
-            share_token=s.share_token,
+            scores=scores,
+            deductions=deductions(findings) if scores else [],
+            triage=Triage(level=s.triage["level"], reasons=[screening_text(r) for r in s.triage["reasons"]]),
+            preview_available=s.preview_applied and not s.escalated,
+            share_token=None if s.escalated else s.share_token,
             model_meta=s.model_meta,
-            plan=PlanOut.of(s.plan) if include_plan and s.plan else None,
+            plan=plan,
         )
 
 

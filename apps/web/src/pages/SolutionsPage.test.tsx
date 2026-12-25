@@ -98,6 +98,8 @@ describe("SolutionsPage", () => {
     expect(screen.queryByRole("button", { name: /Home whitening/ })).not.toBeInTheDocument();
     await userEvent.click(row(/See the other treatments/));
     expect(row(/Home whitening/)).toBeInTheDocument();
+    expect(screen.queryByText(/₹/)).not.toBeInTheDocument(); // prices wait for the dentist too
+    expect(screen.queryByLabelText("Prices at")).not.toBeInTheDocument();
     unmount();
     expect(useStage.getState().serious).toBe(false);
   });

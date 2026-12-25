@@ -15,7 +15,7 @@ import { formatDate, unstopped } from "@/lib/labels";
 import { reducedMotion } from "@/lib/motion";
 import { scene, setStage } from "@/stage/store";
 import { DraftEditor } from "./DraftEditor";
-import { isEdited, money, MOST, totalOf } from "./edit";
+import { isEdited, menuFor, money, MOST, totalOf } from "./edit";
 import { Stamp, type Answer } from "./Stamp";
 
 /** How long a key has to be held before the stamp lands, how long it lies there, and how long the paper takes to leave. */
@@ -145,7 +145,8 @@ export function Case({ scan, clinic, treatments, onBusy, onDone }: {
           draft={draft}
           original={original}
           treatments={treatments}
-          currency={clinic.currency}
+          menu={menuFor(scan, treatments)}
+          currency={serious ? null : clinic.currency}
           onChange={setDraft}
           noteFor={(t) => notes.find((_, i) => t?.addresses.includes(observations[i].category))?.n ?? null}
         />
@@ -175,7 +176,7 @@ export function Case({ scan, clinic, treatments, onBusy, onDone }: {
 
         <div className="case-bar">
           <p aria-live="polite">
-            <strong>{money(totalOf(draft.steps, treatments), clinic.currency)}</strong>
+            <strong>{serious ? "No prices before the visit" : money(totalOf(draft.steps, treatments), clinic.currency)}</strong>
             <span>
               {draft.steps.length} {draft.steps.length === 1 ? "step" : "steps"}
               {edited && ", changed by you"}

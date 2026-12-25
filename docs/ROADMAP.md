@@ -1,120 +1,130 @@
-# SmileOS Rebuild Roadmap
+# SmileOS: the plan
 
-This file tracks the rebuild from the original "DentalVision" prototype into **SmileOS**, an agentic RAG copilot for dental clinics. It records what was wrong, what changes, and why.
+> **Try on your next smile.** Take a photo and see treatments on your own face, the way Lenskart does it with frames.
+> Each one shows its price, how long it takes and your score out of 10. A dentist then says what's realistic.
 
-## Why a rebuild
+What was built before this is in [`history/`](history/): the [rebuild](history/2026-rebuild-log.md), and
+[an earlier plan](history/2026-record-plan.md) that this one replaces.
 
-The prototype looked finished but its core was fake:
+## Where there's room
 
-| Where | What it actually did |
-|---|---|
-| `server/services/teethPipeline.js` | The "AI simulation" applied a global brightness/saturation filter to the whole photo, face included. The report was one of six hard-coded scenarios picked with `Math.random()`. `segmentConfidence: 0.95` was a constant. |
-| `src/lib/scanStorage.ts` | "Scores" came from a hash of the file size and pixel dimensions. |
-| `src/data/mock*.ts` | Dashboard, analysis and share pages rendered static mock data. |
+[SmileView][smileview], [makeO][makeo] and [Banuba][banuba] already show people a nicer smile. None of the pages we read
+mentions a price beside it, the months in between, or a score.
 
-The same photo uploaded twice gave different diagnoses. The rebuild replaces this with a real, inspectable pipeline that admits uncertainty.
+## Steps, one pull request each
 
-## Code review findings
+- [x] **1. Everything so far, online.** The new landing page and app, on Vercel
+- [ ] **2. Landing page fixes.** Bigger menu and logo, the hero text higher, two new lines
+- [ ] **3. Example mouths.** Photographed from the 3D jaw, so every page works online without a server
+- [ ] **4. Try-on from a photo.** Cleaned, whiter, straight and metal braces, each with its price
+- [ ] **5. A score out of 10.** For now and for after, with stricter rules
+- [x] **6. Six safety gaps closed.** See below
+- [ ] **7. The other looks.** Gap closed, chip fixed, veneers, aligners, ceramic braces. Two side by side, favourites
+- [ ] **8. Slide through time.** Braces go on, teeth move, braces come off, the cost adds up. Then 15 years of upkeep
+- [ ] **9. A live mirror** to talk and laugh in
+- [ ] **10. Is it worth it?** Cost per month, a budget slider, the friend test, the big day
+- [ ] **11. Jaw lab.** Push the 3D jaw out of line, then watch what puts it right. Needs a library article on bites
+- [ ] **12. Lines on your photo.** Midline, eyes, smile and chin in millimetres. Even it out. Two halves
+- [ ] **13. The jaw becomes yours.** Your colour, gaps and tilt, on every page
+- [ ] **14. The dentist's version and the smile card**
+- [ ] **15. A tooth finder** trained on pictures that the 3D jaw takes of itself, with its results on the metrics page
+- [ ] **16. A try-on scene on the landing page**, new hero words, and a README with a moving picture
 
-### Integrity
-- [x] Fake random pipeline → real vision-LLM findings with structured output (`services/api/app/vision/`)
-- [x] Seeded-random scores, plus score logic duplicated across client and server → a single deterministic, documented scoring module in the API
-- [x] Mock data on Dashboard / Analysis / Share → real API data
+For clinics and for everybody (see [who gets what](#who-gets-what)):
 
-### Security and privacy (this is health data)
-- [x] Face photos went to a **public** bucket (`getPublicUrl`) → stored server-side and served only to their owner
-- [x] Face images cached in `localStorage` → removed
-- [x] `cors()` open to any origin → allow-list from settings
-- [x] `debugMessage` leaked in production error payloads → typed error responses, details only in logs
-- [x] No route guards and no backend auth → `<RequireAuth>` on the web side, JWT verification in FastAPI
-- [x] API URL hard-coded to an HF Space → `VITE_API_URL`
-- [x] PII sent to the LLM and traces → redaction guardrail before any model call
+- [ ] **17. Clinics join.** A profile with a dental council number and their own price list, which they can change any day.
+  Only clinics that joined are recommended
+- [ ] **18. Ask once, clinics answer.** You post a look, an area and a budget, without a name or photo. Clinics answer with
+  a price and a date. You pick one, and only then does it get your photo and contact. You can take that back
+- [ ] **19. The clinic's view of its area.** What people nearby try on, where a price stands, and which hours are empty
+- [ ] **20. Promise kept.** The bill next to the price you were shown, which counts in public. The result next to the
+  picture that the dentist stamped, which stays between the two of you
+- [ ] **21. Smile stories.** Short posts about people in public life who fixed their teeth, or proudly didn't
 
-### Correctness
-- [x] `deleteScan` never deleted (save only inserted missing rows) → a real `DELETE` endpoint
-- [x] `saveScans` re-fetched every id on each save and swallowed insert errors → server-side persistence
-- [x] `create policy if not exists` (invalid Postgres) in `supabase/schema.sql` → Alembic migrations
-- [x] Duplicate `HF_API_TOKEN` in `.env.example`; Supabase silently fell back to placeholder credentials → validated settings
+## How the try-on works
 
-### Hygiene
-- [x] Dead code removed: old landing page (`Index.tsx`, `Hero`, `Services`, `Technology`, `CTA`, root `Navbar`/`Footer`), `DashboardPage.tsx.orig`, `test_imports.py`, `capture.py`, `verify-hf.js`, `test-pipeline.js`, committed screenshot, duplicate `.Jules/` and `.jules/` folders, ~35 unused shadcn components, unused deps
-- [x] Node 18 single-stage root Dockerfile using `npm install` against a pnpm lockfile → multi-stage, non-root, pinned images
-- [x] Placeholder test only, Playwright pointed at a missing `e2e/` → real unit, integration, eval and e2e suites
-- [x] Package named `vite_react_shadcn_ts@0.0.0` → `@smileos/web`
+The phone finds 478 points on the face with [MediaPipe][mediapipe], cuts out the mouth, and either recolours the
+person's own teeth (cleaned, whiter) or draws our 3D teeth in their place, at the same angle, in the same light and in
+the person's own colour (straight, braces, veneers). **The photo never leaves the phone.**
 
-## Target architecture
+An AI-generated picture could look more like a real photograph. But it makes teeth up, and it usually needs the photo on
+a server. Ours looks like a very good filter, and every part of it can be explained.
 
-```
-apps/web/          React 18 + Vite + TS + shadcn/ui, TanStack Query
-services/api/      FastAPI · Python 3.12 · uv · Pydantic v2 · SQLAlchemy 2 + Alembic
-  app/llm/         provider layer: Ollama (default, local) → any OpenAI-compatible host as fallback
-  app/vision/      structured screening findings from a vision LLM + deterministic scoring
-  app/imaging/     smile preview: whitening restricted to a detected tooth mask
-  app/rag/         ingestion → chunking → fastembed embeddings → pgvector + Postgres FTS → RRF fusion → cross-encoder rerank → citations
-  app/agents/      LangGraph care-plan graph with a dentist-approval interrupt
-  app/guardrails/  PII redaction, red-flag escalation, medical-claim filter, injection screening
-  app/mcp/         MCP server exposing the clinic tools
-evals/             golden datasets + metrics; gates CI
-infra/             docker compose (postgres+pgvector, api, web, optional langfuse)
-.github/workflows/ ci, evals, release
-```
+## The score
 
-## Phases
+10 means that nobody would notice anything, not perfect symmetry. In studies, laypeople noticed a tilted smile
+[from 4°][tilt], an off-centre chin [from 4 mm][chin], and off-centre front teeth from [1 mm][midline1] or
+[3 mm][midline3], depending on the study.
 
-- [x] **0. Scaffold:** `CLAUDE.md`, this roadmap, monorepo layout, dead-code purge
-- [x] **1. Honest baseline:** remove the fake pipeline and mocks; fix the security and correctness findings
-- [x] **2. FastAPI service:** settings, LLM provider layer, JWT auth, SSE, Alembic, compose
-- [x] **3. Vision + preview:** structured findings, red-flag guard, masked whitening
-- [x] **4. RAG:** ingestion CLI, hybrid retrieval + rerank, cited chat
-- [x] **5. Agents:** LangGraph care-plan graph, human-in-the-loop approval, MCP server
-- [x] **6. LLMOps:** eval harness, tracing, guardrails
-- [x] **7. CI/CD:** workflows, hardened images
-- [x] **8. Polish:** frontend on the real API, README, ADRs
+Today's rules in `vision/scoring.py` are too kind: marked crookedness alone still gets 9.3, and five marked problems
+together get 6.6.
 
-## Landing page and new look (December 2026)
+## Who gets what
 
-- [x] New landing page around a 3D jaw made in code ([how it works, sources, competitors](landing-page.md))
-- [x] Sign-up and sign-in removed, so every page opens directly. Supabase is gone from the web app
-- [x] Demo clinics moved to Mumbai, with prices in rupees that follow published starting prices
-- [x] App screens in the same look: light pink by default, dark plum as the other theme
-- [x] React 19; browser tests for the landing page; no requests to other sites
-- [x] App screens rebuilt to the landing page's standard, reusing its bubblegum and two-minute brushing timer
-  - [x] One 3D jaw stays on screen for every patient page and does that page's job
-  - [x] Results: numbered notes on the jaw, close-ups, whitening slider, score with its reasons
-  - [x] New scan: camera with a smile outline, light and sharpness checked on the device, bubble gum while it waits
-  - [x] My scans: every score is a tooth in a row, and each scan's own map while you point at it
-  - [x] Solutions: every treatment acted out on the jaw, sorted by the photo's notes, gentlest first, with the clinic's
-        prices, and two minutes of brushing together. A photo that needs a dentist only gets the visit
-  - [x] Clinic review: a pile of cases, each with the photo, its notes and a draft the dentist can change line by line,
-        with live costs, before a stamp signs it off. Shortcuts for the whole desk
-  - [x] AI metrics: how many drafts went out as written, every call as a bar, a typical wait acted out by the jaw for
-        exactly as long, and the published results of the evals that gate a release
-  - [x] Shared links: the jaw slides out the photo like an instant camera. Wrong addresses and switched-off links: a
-        front tooth has fallen out, and can be put back
-- [ ] The care-plan prompt has no eval suite. Version 4 no longer asks the model to call its text a draft, because the
-  app shows the plan's status itself and an approved plan still said "draft". Only checked with the stand-in model
-- [ ] The screening prompt never says whose left and right it means. `vision/teeth.py` assumes the patient's own, so
-  a mirrored answer lands on the wrong side of the map. Needs a new prompt version and an eval run on a real vision model
-- [ ] Sign-in, before the app is hosted with real photos
-
-## Deviations from the original plan
-| Planned | Built | Why |
+| Who | Today | With SmileOS |
 |---|---|---|
-| LiteLLM router | Own OpenAI-compatible client with fallback + schema repair | Every target speaks the OpenAI protocol; fewer dependencies, smaller supply-chain surface (ADR 2) |
-| Presidio PII redaction | Pattern-based redactor with the same interface | Deterministic, no spaCy model download; Presidio can be swapped in |
-| Self-hosted Langfuse | Generic OTLP export (Jaeger profile in compose) + in-app metrics | Langfuse v3 needs ClickHouse/Redis/MinIO; OTLP works with Langfuse, Jaeger or Honeycomb unchanged |
-| MediaPipe mouth landmarks | Lab-colour segmentation + lip connected components | No heavy CV dependency; declines when unsure. Limitations documented in the README |
-| Supabase Storage for photos | Private local/volume object store behind an `ObjectStore` protocol | Works offline; an S3/Supabase implementation would use signed URLs |
+| **Patient** | One opinion, one price, and a leap of faith | Sees it first, on their own face. Knows the price, the time and what can't be undone. Shares nothing until they say so |
+| **Dentist** | Pays for adverts, and explains the same thing ten times a day | Meets people who already know what they want and what it costs. Stamps what's realistic |
+| **Clinic** | Empty chairs, and no idea what people nearby want | An open price list that competes, requests from people nearby, and proof that its prices hold |
+| **Dental lab** | A paper form that says "A2, natural" | The look that the patient and the dentist agreed on |
+| **Everybody** | Fear and guesswork | Two minutes of brushing together, and honest answers with sources |
 
-## Found and fixed by testing against reality
-- The safety eval caught the diagnostic filter flagging hedged text ("...whether this is an infection").
-- A real 3.8B model proposed two treatments for one gap; added least-invasive pruning (ADR 5).
-- The Playwright journey exposed a sign-in race (navigating before the token was stored) in the test harness.
-- nginx `add_header` inheritance would have dropped the CSP on every route; switched caching to `expires`.
+## What clinics may and may not do
 
-## Decisions (see `docs/adr/`)
-1. Python for the AI service, TypeScript for the web app.
-2. Local-first models behind one OpenAI-compatible client.
-3. Postgres + pgvector with hybrid retrieval instead of a dedicated vector DB.
-4. Screening, not diagnosis.
-5. Deterministic rails around the care-plan agent.
+India's [ethics rules for dentists][ethics] (2014) decide most of the design. This is our reading of them, not legal
+advice, and a lawyer should check it before a real clinic joins.
+
+| The rules say | So SmileOS |
+|---|---|
+| Factual websites are fine, and "can also carry details of treatment facilities available and the fees for the same. This will in fact help patients to make informed choices through a transparent system" (8.2.9) | Shows every clinic's price list, side by side |
+| No "commission or bonus in consideration of or return for the referring, recommending or procuring of any patient" (8.6.1) | Never charges for a patient, and never ranks a clinic by what it pays |
+| No "claim vouchers" (8.1.2), and no advertisements that "promise inducements, rebates and false benefits" (8.1.3) | Has prices, never "50% off". A clinic competes by changing its price |
+| "Any claim to superiority or special skills over others" is unethical (8.2.8) | Has no "best dentist" badge and no stars |
+| No boasting "of cases, operations, cures" (8.2) | Shows no clinic's before and after pictures |
+| "Announce his fees before rendering service" (3.8), and justify any later increase (5.7.1) | Keeps the price you were shown, and compares the bill with it |
+| Show the registration number (3.4.1) | Shows it on every profile |
+
+## Six safety gaps, closed
+
+Each has a test in `services/api/tests/test_safety_laws.py` that failed before its fix.
+
+| # | What used to happen | What happens now |
+|---|---|---|
+| 1 | An edited plan skipped validation. A possible-lesion case was edited to eight uncited veneers with the summary "You have oral cancer", and was approved | An edit follows the draft's rules: same menu, sources, order and wording. A step that the dentist adds gets its source from our library |
+| 2 | Any MCP client could approve a care plan as "the dentist" | The approval tool is gone, and the review service refuses any agent. HTTP mode has no sign-in, so it is pinned to the local machine |
+| 3 | The vision model's own text reached the patient without the wording filter | Every text field of a scan and a plan is reworded, and stays within its length limit |
+| 4 | A possible-lesion scan still got a whitening preview and a score | An escalated scan has no preview, score, share link or price, on any page |
+| 5 | Only the latest chat question was stripped of personal details | Earlier turns are stripped too |
+| 6 | A treatment missing from a clinic's price sheet silently dropped out of the total | It is listed as "Price not listed", and the total says it is incomplete |
+
+One limit is deliberate: an edit can only use treatments that match something noted in the photo.
+
+## Before any real patient uses it
+
+- **Sign-in.** Anyone can open the clinic side today, so the online version must not take real photos.
+- **It would probably be regulated.** FDA guidance from January 2026 leaves software that analyses a medical image to
+  produce findings [as a device][fda], and India's regulator [finalised its own software guidance in 2026][cdsco].
+  Calling it "screening" does not settle this.
+- **Privacy duties have a date.** India's data protection rules bring consent notices, breach reporting, erasure and
+  children's data duties into force in [May 2027][dpdp].
+- **Clinical content needs a clinician.** How long things last, what can't be undone and when to send someone to a
+  dentist are the repository's own summaries until a dentist signs them.
+
+## Known gaps in what's built
+
+- The care-plan prompt has no eval suite. Version 4 was only checked with the stand-in model.
+- The screening prompt never says whose left and right it means. `vision/teeth.py` assumes the patient's own, so a
+  mirrored answer lands on the wrong side of the map. Needs a new prompt version and an eval run on a real vision model.
+
+[smileview]: https://www.invisalign.eu/smile-view
+[makeo]: https://makeo.app/blog/ai-in-healthcare/ai-in-skin-and-orthodontics
+[banuba]: https://www.banuba.com/blog/patients-try-on-a-new-smile-before-they-decide
+[mediapipe]: https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
+[tilt]: https://pmc.ncbi.nlm.nih.gov/articles/PMC9013076
+[chin]: https://pmc.ncbi.nlm.nih.gov/articles/PMC7603600/
+[midline1]: https://pmc.ncbi.nlm.nih.gov/articles/PMC5278933/
+[midline3]: https://pubmed.ncbi.nlm.nih.gov/40405774/
+[ethics]: https://tndentalcouncil.com/source/dentists_code_of_ethics_regulations_2014.pdf
+[fda]: https://www.dlapiper.com/en-am/insights/publications/2026/01/fda-updates-its-clinical-decision-support-and-general-wellness-guidances-key-points
+[cdsco]: https://www.emergobyul.com/news/india-cdsco-finalizes-guidance-medical-device-software
+[dpdp]: https://www.taxmann.com/post/blog/analysis-indias-dpdp-act-and-rules/

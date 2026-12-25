@@ -61,10 +61,10 @@ function Solutions({ scan, treatments, articles, clinics, clinic, onClinic }: {
     const steps = scan?.plan?.draft?.steps;
     return {
       articles,
-      currency: clinic.currency,
+      currency: serious ? null : clinic.currency,
       planned: steps ? { codes: steps.map((s) => s.code), label: scan.plan!.status === "approved" ? "In your plan" : "In your draft plan" } : null,
     };
-  }, [articles, clinic.currency, scan]);
+  }, [articles, clinic.currency, scan, serious]);
   const care = articles.find((a) => a.slug === "prevention-and-aftercare");
   useEffect(() => setStage({ serious }), [serious]);
 
@@ -111,16 +111,18 @@ function Solutions({ scan, treatments, articles, clinics, clinic, onClinic }: {
               <Button size="lg" variant="secondary" onClick={brush}>
                 Brush with me, 2:00
               </Button>
-              <label className="pick">
-                Prices at
-                <select value={clinic.slug} onChange={(e) => onClinic(e.target.value)}>
-                  {clinics.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {!serious && (
+                <label className="pick">
+                  Prices at
+                  <select value={clinic.slug} onChange={(e) => onClinic(e.target.value)}>
+                    {clinics.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
             <p className="mt-4 text-sm text-muted-foreground">An example, not a prediction of your result. A dentist decides what fits</p>
           </header>
@@ -130,7 +132,7 @@ function Solutions({ scan, treatments, articles, clinics, clinic, onClinic }: {
         <FixGroup key={group.key} group={group} shelf={shelf} />
       ))}
       {serious && (
-        <Part id="later" act="hello" title={["On hold for now"]} lead="We suggest nothing cosmetic until a dentist has had a look. You can still read up on it">
+        <Part id="later" act="hello" title={["On hold for now"]} lead="We suggest nothing cosmetic and show no prices until a dentist has had a look. You can still read up on it">
           {!browsing && (
             <Button size="lg" variant="secondary" className="mt-6" onClick={() => setBrowsing(true)}>
               See the other treatments

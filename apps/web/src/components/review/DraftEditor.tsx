@@ -6,11 +6,14 @@ import { setStage } from "@/stage/store";
 import { addStep, amount, changeStep, costOf, money, MOST, removeStep } from "./edit";
 
 /** The AI's draft, for the dentist to change: every word, every number, and what's in it at all. */
-export function DraftEditor({ draft, original, treatments, currency, onChange, noteFor }: {
+export function DraftEditor({ draft, original, treatments, menu, currency, onChange, noteFor }: {
   draft: PlanDraft;
   original: PlanDraft;
   treatments: Treatment[];
-  currency: string;
+  /** The treatments that can be added. */
+  menu: Treatment[];
+  /** Null when there are no prices yet, because a visit comes first. */
+  currency: string | null;
   onChange: (draft: PlanDraft) => void;
   /** The number of the note that a treatment is for. */
   noteFor: (treatment?: Treatment) => number | null;
@@ -48,7 +51,7 @@ export function DraftEditor({ draft, original, treatments, currency, onChange, n
                       <Plus />
                     </button>
                   </span>
-                  <span>{cost ? money(cost, currency) : "No price on your sheet"}</span>
+                  {currency && <span>{cost ? money(cost, currency) : "No price on your sheet"}</span>}
                   {step.citations.length > 0 && (
                     <span>
                       <Cites numbers={step.citations} />
@@ -87,7 +90,7 @@ export function DraftEditor({ draft, original, treatments, currency, onChange, n
         <span className="sr-only">Add a step</span>
         <select value="" disabled={full} onChange={(e) => add(e.target.value)}>
           <option value="">{full ? "Six steps are the most" : "Add a step"}</option>
-          {treatments
+          {menu
             .filter((t) => !inUse.includes(t.code))
             .map((t) => (
               <option key={t.code} value={t.code}>
