@@ -24,7 +24,8 @@ mentions a price beside it, the months in between, or a score.
 - [x] **5. A score out of 10.** For now and for after, with stricter rules, and a list where ticking treatments adds up the
   score and the price
 - [x] **6. Six safety gaps closed.** See below
-- [ ] **7. The other looks.** Gap closed, chip fixed, veneers, aligners, ceramic braces. Two side by side, favourites
+- [ ] **7. The other looks.** Gap closed, chip fixed, veneers, aligners, ceramic braces. Two side by side, favourites. (A
+  closed gap and veneers can be painted by AI already)
 - [ ] **8. Slide through time.** Braces go on, teeth move, braces come off, the cost adds up. Then 15 years of upkeep
 - [ ] **9. A live mirror** to talk and laugh in
 - [ ] **10. Is it worth it?** Cost per month, a budget slider, the friend test, the big day
@@ -52,12 +53,13 @@ For clinics and for everybody (see [who gets what](#who-gets-what)):
 
 The phone finds 478 points on the face with [MediaPipe][mediapipe], cuts out the mouth and finds the lines between the
 upper teeth. Then it recolours the person's own teeth (cleaned, whiter) or moves them (straight). For what isn't in the
-photo, such as veneers, our 3D teeth will be drawn at the same angle and in the same light. **The photo never leaves the
-phone.**
+photo, such as veneers, our 3D teeth will be drawn at the same angle and in the same light. **The photo stays on the phone
+unless you press the button that sends it.**
 
-An AI-generated picture could look more like a real photograph. But it makes teeth up, and it usually needs the photo on
-a server. Ours looks like a very good filter, and every part of it can be explained
-([decision](adr/0006-a-try-on-changes-your-own-teeth.md)).
+An AI-generated picture looks more like a real photograph. But it makes teeth up, and it needs the photo on a server. Ours
+looks like a very good filter, and every part of it can be explained ([decision](adr/0006-a-try-on-changes-your-own-teeth.md)).
+Whoever wants the other kind can press for it: Google's Gemini paints the teeth, with your own key and for about ₹4, and our
+code checks that nothing else changed ([decision](adr/0010-a-model-paints-only-when-you-press.md)).
 
 ## The score
 
