@@ -3,7 +3,7 @@ import { ZoomIn, ZoomOut } from "lucide-react";
 import { reducedMotion } from "@/lib/motion";
 import { OnStage } from "@/stage/OnStage";
 import type { Opening, Person } from "./person";
-import type { Way } from "./way";
+import { lookOf, type Way } from "./way";
 
 const NAMES = ["Today", "Cleaned", "Straight", "Whiter"];
 const LAST = NAMES.length - 1;
@@ -117,7 +117,7 @@ function Glass({ person, way }: { person: Person; way: Way }) {
     };
     draw.current = ask;
     way.moved = () => {
-      setLook(Math.round(way.at));
+      setLook(lookOf(way.at));
       slider.current!.value = String(way.at);
       ask();
     };

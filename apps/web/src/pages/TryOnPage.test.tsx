@@ -85,6 +85,17 @@ describe("somebody who needs a dentist gets nothing to try on and no price, only
     expect(screen.getByRole("link", { name: "See what was noticed" })).toHaveAttribute("href", "/app/scans/s");
   });
 
+  it("even if we can't find out whether a scan was flagged", async () => {
+    const works = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string) => (url.endsWith("/api/scans") ? new Response("", { status: 502 }) : works(url)));
+    await open();
+    expect(screen.queryByTestId("own-photo")).toBeNull();
+    scans = [{ id: "s", triage: { level: "see_dentist", reasons: ["Something should be looked at."] }, findings: { observations: [] } }];
+    vi.stubGlobal("fetch", works);
+    await answer("Try again");
+    await onlyTheWayThere();
+  });
+
   it("with the borrowed smile that needs one", async () => {
     await open();
     await userEvent.click(screen.getByRole("button", { name: "Dentist first" }));
@@ -120,6 +131,23 @@ describe("the looks", () => {
     expect(screen.queryByText(/for all three/)).toBeNull();
   });
 
+  it("never show one clinic's prices under another one's name", async () => {
+    const works = globalThis.fetch;
+    let answerB = () => {};
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.endsWith("/api/clinics")) return json([{ slug: "a", name: "Clinic A", currency: "INR" }, { slug: "b", name: "Clinic B", currency: "INR" }]);
+      if (url.endsWith("=b")) return new Promise((done) => (answerB = () => done(json(TREATMENTS.map((t) => ({ ...t, low: 5000, high: 6000 }))))));
+      return works(url);
+    });
+    await choose(person());
+    await answer("No, all fine");
+    await screen.findByText(/for all three at Clinic A/);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Prices at" }), "Clinic B");
+    expect(document.body.textContent).not.toMatch(/₹|Price not listed/);
+    answerB();
+    expect(await screen.findByText(/₹15,000 to ₹18,000 for all three at Clinic B/)).toBeVisible();
+  });
+
   it("work without prices, and say that they're missing", async () => {
     const works = globalThis.fetch;
     vi.stubGlobal("fetch", async (url: string) => (url.endsWith("/api/clinics") ? new Response("", { status: 502 }) : works(url)));
@@ -148,6 +176,7 @@ describe("the looks", () => {
 it.each([
   ["offline", "Check your connection"],
   ["broken", "Another one may"],
+  ["failed", "Try once more"],
   ["no-face", "Your whole face"],
   ["turned", "Turn to the camera"],
   ["no-teeth", "A wide smile"],

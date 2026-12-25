@@ -34,6 +34,8 @@ interface Props {
   articles: Article[];
   clinics: Clinic[];
   clinic?: Clinic;
+  /** The prices are still those of the clinic before. */
+  waiting: boolean;
   /** The prices didn't arrive. The looks don't need them. */
   failed: boolean;
   onRetry: () => void;
@@ -42,9 +44,9 @@ interface Props {
 }
 
 /** What you're looking at, one look after the other. Scrolling through this is what changes the picture. */
-export function Looks({ change, own, treatments, articles, clinics, clinic, failed, onRetry, onClinic, onAgain }: Props) {
+export function Looks({ change, own, treatments, articles, clinics, clinic, waiting, failed, onRetry, onClinic, onAgain }: Props) {
   const of = (code: string) => treatments.find((t) => t.code === code);
-  const total = clinic && sum(Object.values(WAYS).map((codes) => codes.flatMap((c) => of(c) ?? [])));
+  const total = clinic && !waiting && sum(Object.values(WAYS).map((codes) => codes.flatMap((c) => of(c) ?? [])));
   const look = (key: keyof typeof WAYS, title: string, lead: string, cannot: string) => {
     const ways = WAYS[key].flatMap((code) => of(code) ?? []);
     const about = articles.filter((a) => ways.some((t) => t.article === a.slug));
@@ -53,7 +55,7 @@ export function Looks({ change, own, treatments, articles, clinics, clinic, fail
         {failed && <p className="look-cannot font-semibold">The price didn't load</p>}
         <ul className="look-ways">
           {ways.map((t) => (
-            <Way key={t.code} treatment={t} currency={clinic?.currency} />
+            <Way key={t.code} treatment={t} currency={clinic?.currency} waiting={waiting} />
           ))}
         </ul>
         <p className="look-cannot">{cannot}</p>
@@ -139,13 +141,13 @@ function Look({ as, title, lead, children }: { as?: "h1"; title: string; lead: s
   );
 }
 
-function Way({ treatment, currency }: { treatment: Treatment; currency?: string }) {
+function Way({ treatment, currency, waiting }: { treatment: Treatment; currency?: string; waiting: boolean }) {
   const price = currency && priceOf(treatment, currency);
   return (
     <li>
       <strong>{SHORT[treatment.code] ?? treatment.name}</strong>
       <span>{inWords(treatment.duration)}</span>
-      <b>{price ? price.range : "Price not listed"}</b>
+      <b aria-busy={waiting}>{waiting ? "…" : price ? price.range : "Price not listed"}</b>
     </li>
   );
 }

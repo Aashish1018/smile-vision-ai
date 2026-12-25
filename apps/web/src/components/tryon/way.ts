@@ -20,6 +20,9 @@ const eye = () => {
   return (covered + window.innerHeight) / 2;
 };
 
+/** The look that a picture shows this far along. As soon as anything in it has changed, it isn't today any more. */
+export const lookOf = (at: number) => (at > 0 ? Math.max(1, Math.round(at)) : 0);
+
 /** Which look belongs to a height on the page, if the parts have their middles at these heights. */
 export function wayAt(middles: number[], height: number): number {
   const next = middles.findIndex((m) => m > height);

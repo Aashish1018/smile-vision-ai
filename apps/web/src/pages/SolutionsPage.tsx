@@ -41,16 +41,27 @@ export default function SolutionsPage() {
   if (failed) return <PageError error={failed.error} onRetry={failed.refetch} />;
   if (!scans.data || !clinics.data || !clinic || !articles.data || !treatments.data) return <Skeleton className="h-[60svh] rounded-[2rem]" />;
   return (
-    <Solutions key={scan?.id} scan={scan} treatments={treatments.data} articles={articles.data} clinics={clinics.data} clinic={clinic} onClinic={setChosen} />
+    <Solutions
+      key={scan?.id}
+      scan={scan}
+      treatments={treatments.data}
+      articles={articles.data}
+      clinics={clinics.data}
+      clinic={clinic}
+      waiting={treatments.isPlaceholderData}
+      onClinic={setChosen}
+    />
   );
 }
 
-function Solutions({ scan, treatments, articles, clinics, clinic, onClinic }: {
+function Solutions({ scan, treatments, articles, clinics, clinic, waiting, onClinic }: {
   scan?: Scan;
   treatments: Treatment[];
   articles: Article[];
   clinics: Clinic[];
   clinic: Clinic;
+  /** The prices are still those of the clinic before. */
+  waiting: boolean;
   onClinic: (slug: string) => void;
 }) {
   const timer = useBrushTimer();
@@ -61,10 +72,10 @@ function Solutions({ scan, treatments, articles, clinics, clinic, onClinic }: {
     const steps = scan?.plan?.draft?.steps;
     return {
       articles,
-      currency: serious ? null : clinic.currency,
+      currency: serious || waiting ? null : clinic.currency,
       planned: steps ? { codes: steps.map((s) => s.code), label: scan.plan!.status === "approved" ? "In your plan" : "In your draft plan" } : null,
     };
-  }, [articles, clinic.currency, scan, serious]);
+  }, [articles, clinic.currency, scan, serious, waiting]);
   const care = articles.find((a) => a.slug === "prevention-and-aftercare");
   useEffect(() => setStage({ serious }), [serious]);
 

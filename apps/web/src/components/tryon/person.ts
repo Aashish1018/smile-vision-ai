@@ -20,8 +20,8 @@ export interface Person {
   lines: [x: number, y: number][][];
 }
 
-/** Why there's nothing to show. All but the first two can be helped with another photo. */
-export type Trouble = "offline" | "broken" | "no-face" | "turned" | "no-teeth";
+/** Why there's nothing to show. */
+export type Trouble = "offline" | "broken" | "no-face" | "turned" | "no-teeth" | "failed";
 
 /** Looking at a photo from further to the side than this, the teeth on the far side are out of sight. */
 const STRAIGHT_ON = Math.cos((32 * Math.PI) / 180);
@@ -36,8 +36,19 @@ const pictureOf = (canvas: HTMLCanvasElement): Picture => canvas.getContext("2d"
 export type Opening = Promise<HTMLCanvasElement | null>;
 export const open = (photo: Blob): Opening => upright(photo).catch(() => null);
 
+/** A phone can run out of memory half way. That shouldn't leave anybody waiting. */
+const orTrouble = (work: Promise<Person | Trouble>) =>
+  work.catch((error: unknown): Trouble => {
+    console.error(error);
+    return "failed";
+  });
+
 /** Everything happens right here, on the person's own device: the photo goes nowhere. */
-export async function meet(photo: Opening): Promise<Person | Trouble> {
+export const meet = (photo: Opening) => orTrouble(find(photo));
+/** One of the people we made up. We know where their lips are, so nothing has to be looked for. */
+export const borrow = (name: keyof typeof borrowed) => orTrouble(fetchOne(name));
+
+async function find(photo: Opening): Promise<Person | Trouble> {
   const canvas = await photo;
   if (!canvas) return "broken";
   const findFace = await import("@/tryon/finder").then(async (finder) => (await finder.getReady(), finder.findFace)).catch(() => null);
@@ -50,8 +61,7 @@ export async function meet(photo: Opening): Promise<Person | Trouble> {
   return dress(found.photo, found.face);
 }
 
-/** One of the people we made up. We know where their lips are, so nothing has to be looked for. */
-export async function borrow(name: keyof typeof borrowed): Promise<Person | Trouble> {
+async function fetchOne(name: keyof typeof borrowed): Promise<Person | Trouble> {
   const photo = await fetch(photoOf(name)!).then(async (res) => upright(await res.blob())).catch(() => null);
   return photo ? dress(photo, borrowed[name] as unknown as Face) : "offline";
 }

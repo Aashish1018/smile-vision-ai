@@ -13,6 +13,7 @@ const hasCamera = () => Boolean(navigator.mediaDevices?.getUserMedia);
 
 const ADVICE: Record<Trouble, [what: string, how: string]> = {
   offline: ["We couldn't load what finds your smile", "Check your connection, then try again"],
+  failed: ["That didn't work", "Try once more, or with another photo"],
   broken: ["That photo doesn't open", "Another one may, as JPEG, PNG or WebP"],
   "no-face": ["We couldn't find a face", "Your whole face, from the front and the right way up"],
   turned: ["You're looking away", "Turn to the camera, so that we see both sides of your smile"],

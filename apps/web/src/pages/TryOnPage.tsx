@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Gummy } from "@/components/Gummy";
+import { PageError } from "@/components/PageError";
 import { newestReadable } from "@/components/solutions/options";
 import { DentistFirst } from "@/components/tryon/DentistFirst";
 import { Looks } from "@/components/tryon/Looks";
@@ -9,6 +10,7 @@ import { borrow, meet, open, type Opening, type Person, type Trouble } from "@/c
 import { Start } from "@/components/tryon/Start";
 import { useWay } from "@/components/tryon/way";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api, EXAMPLE } from "@/lib/api";
 import { clearStage, setStage } from "@/stage/store";
 import "@/components/tryon/tryon.css";
@@ -24,9 +26,9 @@ type Step =
 /** See treatments on your own smile. The photo never leaves the device: everything on this page happens in the browser. */
 export default function TryOnPage() {
   const [step, setStep] = useState<Step>({ name: "start" });
-  const scans = useQuery({ queryKey: ["scans"], queryFn: api.scans });
+  const scans = useQuery({ queryKey: ["scans"], queryFn: api.scans, enabled: !EXAMPLE });
   // Online, every scan is of somebody we made up, so it says nothing about the person who's here.
-  const newest = !EXAMPLE && scans.data ? newestReadable(scans.data) : undefined;
+  const newest = scans.data && newestReadable(scans.data);
   const serious = newest?.triage.level === "see_dentist" ? newest : undefined;
   const current = useRef(0);
 
@@ -49,6 +51,9 @@ export default function TryOnPage() {
     setStep(typeof who === "string" ? { name: "start", trouble: who } : { name: "mirror", person: who, own });
   };
 
+  // Until we know that no scan was flagged, there's nothing to try on.
+  if (scans.error && !scans.data) return <PageError error={scans.error} onRetry={scans.refetch} />;
+  if (!EXAMPLE && !scans.data) return <Skeleton className="h-[60svh] rounded-[2rem]" />;
   if (serious) return <DentistFirst scan={serious} />;
   switch (step.name) {
     case "start":
@@ -117,6 +122,7 @@ function InTheMirror({ person, own, onAgain }: { person: Person; own: boolean; o
   const treatments = useQuery({
     queryKey: ["treatments", clinic?.slug],
     queryFn: () => api.treatments(clinic?.slug),
+    enabled: Boolean(clinic),
     staleTime: Infinity,
     placeholderData: keepPreviousData,
   });
@@ -131,6 +137,7 @@ function InTheMirror({ person, own, onAgain }: { person: Person; own: boolean; o
         articles={articles.data ?? []}
         clinics={clinics.data ?? []}
         clinic={clinic}
+        waiting={treatments.isPlaceholderData}
         failed={failed.length > 0}
         onRetry={() => failed.forEach((q) => void q.refetch())}
         onClinic={setChosen}
