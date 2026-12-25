@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, Response, UploadFile
+from pydantic import ValidationError
 from sse_starlette import EventSourceResponse
 
 from smileos.api.deps import ContainerDep, PrincipalDep, RateLimiter
@@ -13,30 +15,22 @@ from smileos.api.schemas import PlanOut, ScanOut, ShareIn
 from smileos.core.errors import AppError, BadRequest, NotFound
 from smileos.core.logging import log
 from smileos.core.security import Principal
+from smileos.db.models import Scan
 from smileos.services import plans, scans
+from smileos.vision.measured import Measured
+from smileos.vision.screening import StageCallback
 
 router = APIRouter(prefix="/api/scans", tags=["scans"])
 scan_limit = RateLimiter(limit=20, window_s=3600)
 
 
-@router.post(
-    "",
-    summary="Upload a smile photo and stream screening progress",
-    description=(
-        "Server-sent events: `stage` (normalizing → screening → scoring → preview → saving), "
-        "then `scan` with the result, or `error`."
-    ),
+_EVENTS = (
+    "Server-sent events: `stage` (normalizing → screening → scoring → preview → saving), "
+    "then `scan` with the result, or `error`."
 )
-async def create_scan(
-    c: ContainerDep,
-    principal: Annotated[Principal, Depends(scan_limit)],
-    image: UploadFile,
-    clinic: Annotated[str, Form()],
-) -> EventSourceResponse:
-    raw = await image.read(c.settings.max_upload_bytes + 1)
-    if len(raw) > c.settings.max_upload_bytes:
-        raise BadRequest(f"Photos must be under {c.settings.max_upload_bytes // (1024 * 1024)} MB.")
 
+
+def _stream(work: Callable[[StageCallback], Awaitable[Scan]]) -> EventSourceResponse:
     queue: asyncio.Queue[tuple[str, str]] = asyncio.Queue()
 
     async def on_stage(stage: str) -> None:
@@ -44,7 +38,7 @@ async def create_scan(
 
     async def run() -> None:
         try:
-            scan = await scans.create_scan(c, principal, clinic, raw, on_stage)
+            scan = await work(on_stage)
             await queue.put(("scan", ScanOut.of(scan, include_plan=False).model_dump_json()))
         except AppError as exc:
             log.info("scan_failed", code=exc.code, detail=str(exc))
@@ -64,6 +58,33 @@ async def create_scan(
             task.cancel()
 
     return EventSourceResponse(events(), ping=15)
+
+
+@router.post("", summary="Upload a smile photo and stream screening progress", description=_EVENTS)
+async def create_scan(
+    c: ContainerDep,
+    principal: Annotated[Principal, Depends(scan_limit)],
+    image: UploadFile,
+    clinic: Annotated[str, Form()],
+    teeth: Annotated[
+        str | None, Form(max_length=60_000, description="What the phone measured, as JSON. See `Measured`.")
+    ] = None,
+) -> EventSourceResponse:
+    raw = await image.read(c.settings.max_upload_bytes + 1)
+    if len(raw) > c.settings.max_upload_bytes:
+        raise BadRequest(f"Photos must be under {c.settings.max_upload_bytes // (1024 * 1024)} MB.")
+    try:
+        measured = Measured.model_validate_json(teeth) if teeth else None
+    except ValidationError as exc:
+        raise BadRequest("The measured teeth don't make sense.", detail=str(exc)) from exc
+    return _stream(lambda on_stage: scans.create_scan(c, principal, clinic, raw, on_stage, measured))
+
+
+@router.post("/{scan_id}/look", summary="Look again at a photo that the model didn't answer about", description=_EVENTS)
+async def look_again(
+    scan_id: uuid.UUID, c: ContainerDep, principal: Annotated[Principal, Depends(scan_limit)]
+) -> EventSourceResponse:
+    return _stream(lambda on_stage: scans.look_again(c, principal, scan_id, on_stage))
 
 
 @router.get("", response_model=list[ScanOut])

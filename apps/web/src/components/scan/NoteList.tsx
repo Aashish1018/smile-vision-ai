@@ -37,9 +37,13 @@ export function NoteList({ notes, observations, small }: { notes: Note[]; observ
               </span>
               {!small && (
                 <span className="note-sure" aria-label={note.sure}>
-                  <span className="note-meter">
-                    <i style={{ width: `${o.confidence * 100}%` }} />
-                  </span>
+                  {o.measured ? (
+                    <span className="note-ruler" />
+                  ) : (
+                    <span className="note-meter">
+                      <i style={{ width: `${o.confidence * 100}%` }} />
+                    </span>
+                  )}
                   {note.sure}
                 </span>
               )}

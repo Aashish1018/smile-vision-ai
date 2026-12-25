@@ -5,6 +5,8 @@ rules read the words in order and return FDI tooth numbers: the first digit is t
 (1 upper right, 2 upper left, 3 lower left, 4 lower right), the second counts back from the middle. Left
 and right are the patient's own, as on any dental chart.
 
+A place that ends in numbers, such as "upper right canine (13)", means just those teeth.
+
 A place that isn't on the teeth or gums, or that the rules can't read, gives an empty list. The UI then
 says the note isn't on the map instead of guessing.
 """
@@ -90,7 +92,12 @@ class _Place:
         }
 
 
+_NUMBERS = re.compile(r"\((?P<numbers>[1-4][1-8](?:, ?[1-4][1-8])*)\)\W*$")
+
+
 def teeth_at(location: str) -> list[int]:
+    if numbers := _NUMBERS.search(location):
+        return sorted({int(n) for n in numbers["numbers"].split(",")})
     text = location.lower()
     if _ELSEWHERE.search(text):
         return []

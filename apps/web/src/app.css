@@ -167,6 +167,9 @@ html.dark:has(.app) {
   font-weight: 600;
   white-space: nowrap;
 }
+.note-sure::first-letter {
+  text-transform: uppercase;
+}
 .note-meter {
   width: 4.5rem;
   height: 0.3rem;
@@ -182,6 +185,15 @@ html.dark:has(.app) {
   height: 100%;
   border-radius: inherit;
   background: currentColor;
+}
+/* Not guessed but measured: a ruler, with a long mark every fifth. */
+.note-ruler {
+  width: 4.5rem;
+  height: 0.6rem;
+  opacity: 0.75;
+  background:
+    repeating-linear-gradient(90deg, currentColor 0 1.5px, transparent 1.5px calc((100% - 1.5px) / 3)) 0 0 / 100% 100% no-repeat,
+    repeating-linear-gradient(90deg, currentColor 0 1.5px, transparent 1.5px calc((100% - 1.5px) / 15)) 0 100% / 100% 50% no-repeat;
 }
 /* The one the jaw is showing. */
 .note.note-on,

@@ -23,7 +23,7 @@ export function Verdict({ scan }: { scan: Scan }) {
           ))}
         </ul>
       )}
-      {triage.level !== "retake" && <p className="part-lead">{unstopped(findings.summary)}</p>}
+      {triage.level !== "retake" && findings.summary && <p className="part-lead">{unstopped(findings.summary)}</p>}
       <p className="mt-4 max-w-[58ch] text-sm text-muted-foreground">{DISCLAIMER}</p>
     </header>
   );

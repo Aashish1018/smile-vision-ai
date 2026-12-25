@@ -15,9 +15,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from smileos.container import Container
-from smileos.core.errors import BadRequest, Forbidden, NotFound
+from smileos.core.errors import BadRequest, Conflict, Forbidden, NotFound
 from smileos.core.security import Principal
 from smileos.db.models import Scan
+from smileos.vision.measured import Measured
 from smileos.vision.screening import StageCallback, screen_photo
 
 
@@ -28,38 +29,58 @@ def _can_read(principal: Principal, scan: Scan) -> bool:
 
 
 async def create_scan(
-    c: Container, principal: Principal, clinic_slug: str, raw: bytes, on_stage: StageCallback
+    c: Container,
+    principal: Principal,
+    clinic_slug: str,
+    raw: bytes,
+    on_stage: StageCallback,
+    measured: Measured | None = None,
 ) -> Scan:
     if clinic_slug not in c.catalog.clinics:
         raise BadRequest("Unknown clinic.")
-    result = await screen_photo(raw, llm=c.llm, max_side=c.settings.max_image_side, on_stage=on_stage)
+    scan = Scan(id=uuid.uuid4(), owner_id=principal.sub, clinic_slug=clinic_slug)
+    scan.teeth = measured.model_dump(mode="json") if measured else None
+    return await _screen(c, scan, raw, measured, on_stage)
+
+
+async def look_again(c: Container, principal: Principal, scan_id: uuid.UUID, on_stage: StageCallback) -> Scan:
+    """For a scan that ended without the model. The photo and what was measured on it are still there."""
+    scan = await get_scan(c, principal, scan_id)
+    if scan.owner_id != principal.sub:
+        raise NotFound()
+    if not scan.unseen:
+        raise Conflict("This photo has already been looked at.")
+    measured = Measured.model_validate(scan.teeth) if scan.teeth else None
+    return await _screen(c, scan, await c.objects.get(scan.original_key), measured, on_stage)
+
+
+async def _screen(c: Container, scan: Scan, raw: bytes, measured: Measured | None, on_stage: StageCallback) -> Scan:
+    result = await screen_photo(
+        raw,
+        llm=c.llm,
+        max_side=c.settings.max_image_side,
+        measured=measured,
+        patience_s=c.settings.scan_patience_s,
+        on_stage=on_stage,
+    )
 
     await on_stage("saving")
-    scan_id = uuid.uuid4()
-    original_key = f"scans/{scan_id}/original.jpg"
+    original_key = f"scans/{scan.id}/original.jpg"
     await c.objects.put(original_key, result.photo)
     preview_key = None
     if result.preview and result.preview.applied:
-        preview_key = f"scans/{scan_id}/preview.jpg"
+        preview_key = f"scans/{scan.id}/preview.jpg"
         await c.objects.put(preview_key, result.preview.image)
-
-    scan = Scan(
-        id=scan_id,
-        owner_id=principal.sub,
-        clinic_slug=clinic_slug,
-        original_key=original_key,
-        preview_key=preview_key,
-        preview_applied=bool(preview_key),
-        findings=result.findings.model_dump(mode="json"),
-        scores=result.scores.model_dump() if result.scores else None,
-        triage=result.triage.model_dump(mode="json"),
-        model_meta={
-            "prompt_version": result.prompt_version,
-            "latency_ms": result.latency_ms,
-            "preview_method": result.preview.method if result.preview else None,
-            "mask_coverage": result.preview.mask_coverage if result.preview else None,
-        },
-    )
+    scan.original_key, scan.preview_key, scan.preview_applied = original_key, preview_key, bool(preview_key)
+    scan.findings = result.findings.model_dump(mode="json")
+    scan.scores = result.scores.model_dump() if result.scores else None
+    scan.triage = result.triage.model_dump(mode="json")
+    scan.model_meta = {
+        "prompt_version": result.prompt_version,
+        "latency_ms": result.latency_ms,
+        "preview_method": result.preview.method if result.preview else None,
+        "mask_coverage": result.preview.mask_coverage if result.preview else None,
+    }
     async with c.sessionmaker.begin() as session:
         session.add(scan)
     return scan

@@ -1,8 +1,10 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { useScreening } from "@/components/capture/screening";
+import { Waiting } from "@/components/capture/Waiting";
 import { Missing } from "@/components/Missing";
 import { PageError } from "@/components/PageError";
 import { BeforeAfter } from "@/components/scan/BeforeAfter";
@@ -29,6 +31,8 @@ import { useAct } from "@/stage/useAct";
 export default function ScanDetailPage() {
   const { id = "" } = useParams();
   const { data: scan, error, refetch } = useQuery({ queryKey: ["scan", id], queryFn: () => api.scan(id) });
+  const { step, failed, screen, stop, rest } = useScreening();
+  const lookAgain = async () => (await screen(`/api/scans/${id}/look`, {})) && rest();
 
   if (error instanceof ApiError && [403, 404].includes(error.status))
     return (
@@ -40,14 +44,26 @@ export default function ScanDetailPage() {
     );
   if (error) return <PageError error={error} onRetry={refetch} />;
   if (!scan) return <Skeleton className="h-[60svh] rounded-[2rem]" />;
-  return <Results scan={scan} />;
+  if (step) return <Waiting step={step} onStop={stop} />;
+  return (
+    <Results scan={scan}>
+      <Button size="lg" className="mt-8" onClick={lookAgain}>
+        Look again
+      </Button>
+      <p className="mt-3 max-w-[44ch] text-sm text-muted-foreground" role={failed ? "alert" : undefined}>
+        {failed ?? "Your photo is saved, so there's no need for a new one"}
+      </p>
+    </Results>
+  );
 }
 
-function Results({ scan }: { scan: Scan }) {
+/** What came of a photo. `children` is what to do when nobody has looked at it. */
+function Results({ scan, children }: { scan: Scan; children: ReactNode }) {
   const notes = useMemo(() => toNotes(scan.findings), [scan.findings]);
   const clinics = useQuery({ queryKey: ["clinics"], queryFn: api.clinics, staleTime: Infinity });
   const clinic = clinics.data?.find((c) => c.slug === scan.clinic)?.name;
   const retake = scan.triage.level === "retake";
+  const unseen = scan.triage.level === "unseen";
   const serious = scan.triage.level === "see_dentist";
   const before = useApiImage(`/api/scans/${scan.id}/image/original`);
   const after = useApiImage(scan.preview_available ? `/api/scans/${scan.id}/image/preview` : null);
@@ -65,7 +81,7 @@ function Results({ scan }: { scan: Scan }) {
 
   return (
     <>
-      <div ref={top}>
+      <div ref={top} className={notes.length ? undefined : "steady"}>
         <p className="mb-6 text-sm font-semibold text-muted-foreground">
           {formatDate(scan.created_at)}
           {clinic && `, ${clinic}`}
@@ -76,9 +92,10 @@ function Results({ scan }: { scan: Scan }) {
             <Link to="/app/scan">Take another photo</Link>
           </Button>
         )}
+        {unseen && children}
         {notes.length > 0 && (
           <section className="mt-12">
-            <h2 className="mb-4 text-2xl font-bold">What the screening noticed</h2>
+            <h2 className="mb-4 text-2xl font-bold">{unseen ? "What we measured without it" : "What the screening noticed"}</h2>
             <NoteList notes={notes} observations={scan.findings.observations ?? []} />
             <MouthMap marks={notes} label="Mouth map with the numbered notes" className="mx-auto hidden h-[11cm] print:block" />
           </section>
@@ -94,7 +111,7 @@ function Results({ scan }: { scan: Scan }) {
             ? "Drag the line and only the teeth change, as a preview and not a promise"
             : serious
               ? "No whitening preview, because something in this photo should be looked at in person first"
-              : !retake && "No whitening preview, because the teeth couldn't be separated cleanly and we don't guess"
+              : !retake && !unseen && "No whitening preview, because the teeth couldn't be separated cleanly and we don't guess"
         }
       >
         <div className="mt-8">
@@ -113,7 +130,7 @@ function Results({ scan }: { scan: Scan }) {
         </Part>
       )}
 
-      {!retake && <PlanPart scan={scan} />}
+      {!retake && !unseen && <PlanPart scan={scan} />}
 
       <Part
         id="ask"

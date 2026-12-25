@@ -1,4 +1,4 @@
-import { count } from "@/components/scan/notes";
+import { count, lastWord } from "@/components/scan/notes";
 import type { Scan } from "@/lib/api";
 import { formatDay, SCORE_PARTS } from "@/lib/labels";
 
@@ -15,6 +15,7 @@ export const comparable = (scans: Scan[]) => scored(scans.filter((s) => whose(s)
 /** One scan in two or three words, for a list. */
 export function inShort({ triage, findings }: Scan) {
   if (triage.level === "retake") return "Photo wasn't clear";
+  if (triage.level === "unseen") return "Not looked at yet";
   if (triage.level === "see_dentist") return "See a dentist first";
   const notes = findings.observations?.length ?? 0;
   return notes ? count(notes, "note") : "Nothing stood out";
@@ -29,9 +30,12 @@ const SAME = 2;
 
 /** What to say above a list of scans, the newest first. */
 export function summary(scans: Scan[]): { lines: string[]; lead: string } {
-  if (scans[0].triage.level === "see_dentist")
-    return { lines: ["See a dentist first"], lead: `Your scan of ${formatDay(scans[0].created_at)} has something for a dentist to look at` };
+  const last = lastWord(scans);
+  if (last?.triage.level === "see_dentist")
+    return { lines: ["See a dentist first"], lead: `Your scan of ${formatDay(last.created_at)} has something for a dentist to look at` };
   const [now, before] = comparable(scans);
+  if (!now && scans[0].triage.level === "unseen")
+    return { lines: ["Nobody has looked", "at it yet"], lead: "The AI didn't answer. Your photo is saved, so you can ask it again" };
   if (!now) return { lines: ["Let's try", "another photo"], lead: "The teeth weren't clear enough to score yet" };
   if (!before && scans.some((s) => whose(s) !== whose(now)))
     return { lines: [`${count(scans.length, "scan")} so far`], lead: "They're of different people, so there's nothing to compare" };

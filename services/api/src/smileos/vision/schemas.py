@@ -9,14 +9,17 @@ from __future__ import annotations
 
 import re
 from enum import StrEnum
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, Field, GetJsonSchemaHandler, computed_field
+from pydantic_core import CoreSchema, PydanticOmit
 
 from smileos.guardrails.safety import screening_text
 from smileos.vision.teeth import teeth_at
 
 EVIDENCE_MAX = 240
 SUMMARY_MAX = 600
+OBSERVATIONS_MAX = 12
 
 # Small models fill in what they don't see: a "soft_tissue_lesion" at "None observed", because of "No visible sores,
 # patches, or lumps". It only counts as nothing if the place is no place and the evidence says no more than "no".
@@ -56,18 +59,32 @@ class ImageQuality(StrEnum):
     POOR = "poor"
 
 
+class _NotAsked:
+    """Marks a field that we fill in ourselves. The API's answers have it, but what a model is asked for doesn't."""
+
+    @classmethod
+    def __get_pydantic_json_schema__(cls, core: CoreSchema, handler: GetJsonSchemaHandler) -> dict[str, Any]:
+        if handler.mode == "validation":
+            raise PydanticOmit
+        return handler(core)
+
+
 class Observation(BaseModel):
     category: Category
     location: str = Field(description="Where in the mouth, e.g. 'upper front teeth', 'lower left gum line'.")
     severity: Severity
     confidence: float = Field(ge=0, le=1, description="How sure you are this is visible in the photo.")
     evidence: str = Field(max_length=EVIDENCE_MAX, description="What in the image supports this, in plain words.")
+    measured: Annotated[bool, _NotAsked] = Field(default=False, description="Measured by rule, not seen by the model.")
 
     @computed_field(description="FDI numbers of the teeth `location` means. Empty if it can't be placed.")
     @property
     def teeth(self) -> list[int]:
         """Worked out by rule from the words, so it isn't part of what the model is asked for."""
         return teeth_at(self.location)
+
+    def how_sure(self) -> str:
+        return "measured" if self.measured else f"confidence {self.confidence:.2f}"
 
     def says_nothing_was_seen(self) -> bool:
         nothing = _NO_PLACE.fullmatch(self.location) and _NOTHING.match(self.evidence)
@@ -78,12 +95,13 @@ class Findings(BaseModel):
     image_quality: ImageQuality
     quality_issues: list[str] = Field(default_factory=list, description="e.g. 'blurry', 'teeth not visible'.")
     teeth_visible: bool
-    observations: list[Observation] = Field(default_factory=list, max_length=12)
+    observations: list[Observation] = Field(default_factory=list, max_length=OBSERVATIONS_MAX)
     summary: str = Field(max_length=SUMMARY_MAX, description="Two or three neutral, plain-language sentences.")
 
     def seen(self) -> Findings:
-        """A copy without the observations that only say that nothing was seen. When in doubt, one stays."""
-        return self.model_copy(update={"observations": [o for o in self.observations if not o.says_nothing_was_seen()]})
+        """What a model told us, without the observations that only say that nothing was seen. In doubt, one stays."""
+        told = [o.model_copy(update={"measured": False}) for o in self.observations if not o.says_nothing_was_seen()]
+        return self.model_copy(update={"observations": told})
 
     def in_screening_language(self) -> Findings:
         """A copy whose model-written text never states a diagnosis. Run it before anything reads the findings."""
@@ -106,7 +124,7 @@ class Findings(BaseModel):
     def describe(self, min_confidence: float = 0.0) -> str:
         """One line per observation, for prompts. Never includes the patient's identity."""
         lines = [
-            f"- {o.category.value} ({o.severity.value}, confidence {o.confidence:.2f}) at {o.location}: {o.evidence}"
+            f"- {o.category.value} ({o.severity.value}, {o.how_sure()}) at {o.location}: {o.evidence}"
             for o in self.observations
             if o.confidence >= min_confidence
         ]

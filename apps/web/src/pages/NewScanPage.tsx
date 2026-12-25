@@ -1,80 +1,47 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Camera as CameraIcon, ImageUp } from "lucide-react";
 import { toast } from "sonner";
 import { Camera } from "@/components/capture/Camera";
+import { useScreening } from "@/components/capture/screening";
 import { SmileDrawing } from "@/components/capture/Smile";
+import { Waiting } from "@/components/capture/Waiting";
 import { Gummy } from "@/components/Gummy";
 import { PageError } from "@/components/PageError";
 import { Button } from "@/components/ui/button";
 import { Mouths } from "@/example/Mouths";
-import { api, ApiError, EXAMPLE, streamPost, type Clinic, type Scan } from "@/lib/api";
+import { api, EXAMPLE, type Clinic } from "@/lib/api";
 import { formatMoney } from "@/lib/labels";
 import { redraw } from "@/lib/photo";
 import { advice, checkPhoto } from "@/lib/photoCheck";
-import { clearStage, live, scene, setStage } from "@/stage/store";
+import { clearStage, live, setStage } from "@/stage/store";
 import "@/components/capture/capture.css";
 
-/** What the API is doing, in the order it does it, and how big the jaw's bubble is by then. */
-const STEPS = [
-  { key: "normalizing", label: EXAMPLE ? "Getting the photo ready" : "Taking off location data", gum: 0.3 },
-  { key: "screening", label: EXAMPLE ? "Reading our notes, where an AI would look" : "A vision model looks at your teeth", gum: 0.55 },
-  { key: "scoring", label: "Fixed rules work out the score", gum: 1.35 },
-  { key: "preview", label: "Trying a brighter shade", gum: 1.45 },
-  { key: "saving", label: EXAMPLE ? "Saving it in this browser" : "Saving it for you and your clinic", gum: 1.55 },
-] as const;
 /** Browsers only offer the camera on https and on this computer itself. */
 const hasCamera = () => Boolean(navigator.mediaDevices?.getUserMedia);
-
-type Step = (typeof STEPS)[number]["key"] | "uploading" | "done";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 // Mirrors ALLOWED_FORMATS in services/api imaging/normalize.py; also keeps SVG out of the preview.
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 
-/** Blows the bubble up step by step. The vision model takes by far the longest, so there it keeps growing slowly. */
-function useGum(step: Step | null) {
-  useEffect(() => {
-    if (!step) return;
-    const from = step === "uploading" ? 0.18 : step === "done" ? 2 : STEPS.find((s) => s.key === step)!.gum;
-    const start = performance.now();
-    const grow = () => {
-      live.gum = from + (step === "screening" ? 0.75 * (1 - Math.exp((start - performance.now()) / 9_000)) : 0);
-      scene.redraw();
-    };
-    grow();
-    const timer = window.setInterval(grow, 200);
-    return () => window.clearInterval(timer);
-  }, [step]);
-  useEffect(
-    () => () => {
-      live.gum = 0;
-    },
-    [],
-  );
-}
-
 export default function NewScanPage() {
   const navigate = useNavigate();
-  const qc = useQueryClient();
   const clinics = useQuery({ queryKey: ["clinics"], queryFn: api.clinics, staleTime: Infinity });
   const [chosen, setChosen] = useState<string>();
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   const [camera, setCamera] = useState(false);
-  const [step, setStep] = useState<Step | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const request = useRef<AbortController | null>(null);
+  const { step, failed, screen, stop, forgive } = useScreening();
   const clinic = chosen ?? clinics.data?.[0]?.slug;
   const busy = step !== null;
 
-  useGum(step);
-  useEffect(() => setStage({ act: busy ? "blow" : photo ? "smile" : "pose" }), [busy, photo]);
+  useEffect(() => {
+    if (!busy) setStage({ act: photo ? "smile" : "pose" });
+  }, [busy, photo]);
   useEffect(() => {
     void import("./ScanDetailPage"); // so the result is there the moment the bubble bursts
     live.before = 0.45; // as it grew, neither stained nor whitened
     return () => {
-      request.current?.abort();
       live.photo = null;
       clearStage();
     };
@@ -91,7 +58,7 @@ export default function NewScanPage() {
     if (!file) return;
     if (!ACCEPTED.includes(file.type)) return toast.error("Please choose a JPEG, PNG or WebP photo");
     if (file.size > MAX_BYTES) return toast.error("Photos must be under 10 MB");
-    setFailed(null);
+    forgive();
     try {
       const clean = await redraw(file);
       setPhoto({ file: clean, url: URL.createObjectURL(clean) });
@@ -105,36 +72,12 @@ export default function NewScanPage() {
     const form = new FormData();
     form.append("image", photo.file);
     form.append("clinic", clinic);
-    const abort = (request.current = new AbortController());
-    setFailed(null);
-    setStep("uploading");
-    window.scrollTo({ top: 0 });
-    try {
-      let scan: Scan | undefined;
-      await streamPost(
-        "/api/scans",
-        form,
-        (event, data) => {
-          if (event === "stage") setStep((data as { stage: Step }).stage);
-          if (event === "scan") scan = data as Scan;
-        },
-        abort.signal,
-      );
-      if (!scan) throw new Error("No result returned");
-      qc.setQueryData(["scan", scan.id], scan);
-      void qc.invalidateQueries({ queryKey: ["scans"] });
-      setStep("done");
-      await new Promise((r) => setTimeout(r, 750)); // time for the bubble to burst
-      if (!abort.signal.aborted) navigate(`/app/scans/${scan.id}`);
-    } catch (e) {
-      setStep(null);
-      live.gum = 0;
-      if (!abort.signal.aborted) setFailed(e instanceof ApiError ? e.message : "Something went wrong on our side");
-    }
+    const scan = await screen("/api/scans", form);
+    if (scan) navigate(`/app/scans/${scan.id}`);
   };
 
   if (clinics.error) return <PageError error={clinics.error} onRetry={clinics.refetch} />;
-  if (step) return <Waiting step={step} onStop={() => request.current?.abort()} />;
+  if (step) return <Waiting step={step} onStop={stop} />;
 
   return (
     <div className="steady">
@@ -259,30 +202,6 @@ function Chosen({ url, onRemove }: { url: string; onRemove: () => void }) {
           Choose another
         </Button>
       </div>
-    </div>
-  );
-}
-
-/** While the API works, the jaw blows bubble gum. When the result is there, it bursts. */
-function Waiting({ step, onStop }: { step: Step; onStop: () => void }) {
-  const at = step === "done" ? STEPS.length : STEPS.findIndex((s) => s.key === step);
-  return (
-    <div className="steady">
-      <Gummy as="h1" lines={[step === "done" ? "Pop!" : "Hold that smile"]} className="verdict" key={String(step === "done")} />
-      <ol className="checks mt-8" aria-live="polite">
-        {STEPS.map((s, i) => (
-          <li key={s.key} data-done={i < at || undefined} data-now={i === at || undefined} aria-current={i === at ? "step" : undefined}>
-            <i aria-hidden="true" />
-            {s.label}
-          </li>
-        ))}
-      </ol>
-      <p className="mt-8 max-w-[44ch] text-sm text-muted-foreground">
-        {EXAMPLE ? "A recording, played back about as fast as a big model works" : "A few seconds with a big model, up to a minute on a small computer"}
-      </p>
-      <Button variant="secondary" className="mt-5" onClick={onStop} disabled={step === "done"}>
-        Stop
-      </Button>
     </div>
   );
 }

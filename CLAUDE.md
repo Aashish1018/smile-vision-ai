@@ -30,6 +30,8 @@ When two designs both work, take the one that:
 | Treatment codes, order, citations and cost come from code and `knowledge/catalog.yaml`, for AI drafts **and** human edits. | Now |
 | Every string a model wrote passes `guardrails/safety.py` before a person reads it. | Now |
 | Every string a person typed passes `guardrails/pii.py` before a model reads it, chat history included. | Now |
+| A photo that nobody looked at is never called fine. If the model doesn't answer, the scan says so and can be looked at again. | Now |
+| A phone may send what it measured, but only as numbers. `vision/measured.py` finds the words, and a scan escalates or doesn't as if they weren't there. | Now |
 | Never state that someone *has* a condition. Say what was noticed and who should look. | Now |
 | Never invent. An unknown price, tooth or date is shown as unknown, not dropped or guessed. If something isn't real yet, the page says so. | Now |
 | Photos are private, redrawn on the phone and re-encoded on the server to lose EXIF, and served only through authorised routes. | Now |

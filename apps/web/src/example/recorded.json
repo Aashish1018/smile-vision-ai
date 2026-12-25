@@ -1225,6 +1225,7 @@
        "severity": "moderate",
        "confidence": 0.91,
        "evidence": "An even yellow tint, darker between the teeth and along the gum.",
+       "measured": false,
        "teeth": [
         11,
         12,
@@ -1240,6 +1241,7 @@
        "severity": "mild",
        "confidence": 0.84,
        "evidence": "A small corner is missing from the biting edge.",
+       "measured": false,
        "teeth": [
         21
        ]
@@ -1250,6 +1252,7 @@
        "severity": "mild",
        "confidence": 0.58,
        "evidence": "A pale, uneven film where the teeth meet the gum.",
+       "measured": false,
        "teeth": [
         31,
         32,
@@ -1260,7 +1263,7 @@
        ]
       }
      ],
-     "summary": "The teeth have an even yellow tint, a small corner is missing from one upper front tooth, and there's a light film along the lower gum line."
+     "summary": "How straight the teeth stand hasn't been measured. The teeth have an even yellow tint, a small corner is missing from one upper front tooth, and there's a light film along the lower gum line."
     },
     "scores": {
      "color": 74,
@@ -1296,6 +1299,7 @@
      "level": "routine",
      "reasons": []
     },
+    "teeth": null,
     "preview_available": true,
     "share_token": null,
     "model_meta": {},
@@ -1724,6 +1728,7 @@
        "severity": "moderate",
        "confidence": 0.93,
        "evidence": "A clear gap between the two upper front teeth.",
+       "measured": false,
        "teeth": [
         11,
         21
@@ -1735,6 +1740,7 @@
        "severity": "moderate",
        "confidence": 0.81,
        "evidence": "Both are turned, and one sits further back than its neighbours.",
+       "measured": false,
        "teeth": [
         12,
         22
@@ -1746,6 +1752,7 @@
        "severity": "marked",
        "confidence": 0.87,
        "evidence": "The lower front teeth overlap and stand at different angles.",
+       "measured": false,
        "teeth": [
         31,
         32,
@@ -1792,6 +1799,7 @@
      "level": "routine",
      "reasons": []
     },
+    "teeth": null,
     "preview_available": true,
     "share_token": null,
     "model_meta": {},
@@ -2140,6 +2148,7 @@
        "severity": "moderate",
        "confidence": 0.78,
        "evidence": "Two dark brown spots close to the gum.",
+       "measured": false,
        "teeth": [
         22,
         23
@@ -2151,6 +2160,7 @@
        "severity": "moderate",
        "confidence": 0.72,
        "evidence": "The gum is redder and fuller there than on the other side.",
+       "measured": false,
        "teeth": [
         21,
         22,
@@ -2163,6 +2173,7 @@
        "severity": "moderate",
        "confidence": 0.7,
        "evidence": "A yellowish film where the teeth meet the gum.",
+       "measured": false,
        "teeth": [
         31,
         32,
@@ -2183,6 +2194,7 @@
       "Possible decay (upper left lateral incisor and canine near the gum line) should be checked before cosmetic work."
      ]
     },
+    "teeth": null,
     "preview_available": false,
     "share_token": null,
     "model_meta": {},

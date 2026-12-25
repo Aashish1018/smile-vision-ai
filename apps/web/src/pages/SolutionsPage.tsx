@@ -8,7 +8,8 @@ import { ChatPanel } from "@/components/scan/ChatPanel";
 import { Part } from "@/components/shell/Part";
 import { FixGroup, type Shelf } from "@/components/solutions/FixGroup";
 import { GoBrush } from "@/components/solutions/GoBrush";
-import { newestReadable, solutionLines, sortOut } from "@/components/solutions/options";
+import { lastWord } from "@/components/scan/notes";
+import { solutionLines, sortOut } from "@/components/solutions/options";
 import { Sources } from "@/components/solutions/Sources";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,7 +27,7 @@ export default function SolutionsPage() {
   const scans = useQuery({ queryKey: ["scans"], queryFn: api.scans });
   const clinics = useQuery({ queryKey: ["clinics"], queryFn: api.clinics, staleTime: Infinity });
   const articles = useQuery({ queryKey: ["articles"], queryFn: api.articles, staleTime: Infinity });
-  const scan = scans.data && (scans.data.find((s) => s.id === params.get("scan") && s.triage.level !== "retake") ?? newestReadable(scans.data));
+  const scan = scans.data && (lastWord(scans.data.filter((s) => s.id === params.get("scan"))) ?? lastWord(scans.data));
   const clinic = clinics.data && (clinics.data.find((c) => c.slug === (chosen ?? scan?.clinic)) ?? clinics.data[0]);
   const treatments = useQuery({
     queryKey: ["treatments", clinic?.slug],

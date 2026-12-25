@@ -421,6 +421,64 @@
     }
    }
   },
+  "/api/scans/{scan_id}/look": {
+   "post": {
+    "tags": [
+     "scans"
+    ],
+    "summary": "Look again at a photo that the model didn't answer about",
+    "description": "Server-sent events: `stage` (normalizing \u2192 screening \u2192 scoring \u2192 preview \u2192 saving), then `scan` with the result, or `error`.",
+    "operationId": "look_again_api_scans__scan_id__look_post",
+    "parameters": [
+     {
+      "name": "scan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Scan Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/scans/{scan_id}": {
    "get": {
     "tags": [
@@ -1129,6 +1187,19 @@
      "clinic": {
       "type": "string",
       "title": "Clinic"
+     },
+     "teeth": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Teeth",
+      "description": "What the phone measured, as JSON. See `Measured`."
      }
     },
     "type": "object",
@@ -1479,6 +1550,44 @@
     ],
     "title": "Evidence"
    },
+   "Fact": {
+    "properties": {
+     "kind": {
+      "$ref": "#/components/schemas/Kind"
+     },
+     "tooth": {
+      "type": "integer",
+      "title": "Tooth"
+     },
+     "beside": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Beside",
+      "description": "The neighbour it was compared with."
+     },
+     "mm": {
+      "type": "number",
+      "maximum": 15.0,
+      "minimum": 1.0,
+      "title": "Mm"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "kind",
+     "tooth",
+     "mm"
+    ],
+    "title": "Fact",
+    "description": "One thing that's out of line, compared with a regular row of teeth."
+   },
    "Findings": {
     "properties": {
      "image_quality": {
@@ -1540,6 +1649,16 @@
      "poor"
     ],
     "title": "ImageQuality"
+   },
+   "Kind": {
+    "type": "string",
+    "enum": [
+     "higher",
+     "lower",
+     "behind",
+     "gap"
+    ],
+    "title": "Kind"
    },
    "LLMCallOut": {
     "properties": {
@@ -1668,6 +1787,47 @@
     ],
     "title": "MeOut"
    },
+   "Measured": {
+    "properties": {
+     "teeth": {
+      "items": {
+       "$ref": "#/components/schemas/Outline"
+      },
+      "type": "array",
+      "maxItems": 40,
+      "title": "Teeth"
+     },
+     "rows": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "upper",
+        "lower"
+       ]
+      },
+      "type": "array",
+      "maxItems": 2,
+      "title": "Rows"
+     },
+     "facts": {
+      "items": {
+       "$ref": "#/components/schemas/Fact"
+      },
+      "type": "array",
+      "maxItems": 24,
+      "title": "Facts"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "teeth",
+     "rows",
+     "facts"
+    ],
+    "title": "Measured",
+    "description": "What the phone found in a photo. `rows` are those with enough front teeth in sight to judge them."
+   },
    "MetricsOut": {
     "properties": {
      "window_days": {
@@ -1754,6 +1914,12 @@
       "title": "Evidence",
       "description": "What in the image supports this, in plain words."
      },
+     "measured": {
+      "type": "boolean",
+      "title": "Measured",
+      "description": "Measured by rule, not seen by the model.",
+      "default": false
+     },
      "teeth": {
       "items": {
        "type": "integer"
@@ -1774,6 +1940,56 @@
      "teeth"
     ],
     "title": "Observation"
+   },
+   "Outline": {
+    "properties": {
+     "fdi": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 48.0,
+        "minimum": 11.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fdi",
+      "description": "Empty if it isn't clear which tooth this is."
+     },
+     "line": {
+      "items": {
+       "prefixItems": [
+        {
+         "type": "number",
+         "maximum": 1.5,
+         "minimum": -0.5,
+         "description": "Part of the photo's width or height, from its top left."
+        },
+        {
+         "type": "number",
+         "maximum": 1.5,
+         "minimum": -0.5,
+         "description": "Part of the photo's width or height, from its top left."
+        }
+       ],
+       "type": "array",
+       "maxItems": 2,
+       "minItems": 2
+      },
+      "type": "array",
+      "maxItems": 48,
+      "minItems": 3,
+      "title": "Line"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "fdi",
+     "line"
+    ],
+    "title": "Outline"
    },
    "PlanDraft": {
     "properties": {
@@ -2019,6 +2235,17 @@
      "triage": {
       "$ref": "#/components/schemas/Triage"
      },
+     "teeth": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Measured"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The teeth that were found and measured on the phone."
+     },
      "preview_available": {
       "type": "boolean",
       "title": "Preview Available"
@@ -2059,6 +2286,7 @@
      "scores",
      "deductions",
      "triage",
+     "teeth",
      "preview_available",
      "share_token",
      "model_meta",
@@ -2342,7 +2570,8 @@
     "enum": [
      "retake",
      "routine",
-     "see_dentist"
+     "see_dentist",
+     "unseen"
     ],
     "title": "TriageLevel"
    },

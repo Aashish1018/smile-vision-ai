@@ -36,6 +36,10 @@ it("says what the photos showed", () => {
   expect(lines({ routine: 1 })).toBe("The first photo raised no red flag");
   expect(lines({ routine: 6, retake: 2 })).toBe("No red flag in eight photos");
   expect(lines({ routine: 6, see_dentist: 1 })).toBe("One of seven photos raised a red flag");
+  // A photo that nobody has looked at isn't one without a red flag.
+  expect(lines({ routine: 6, unseen: 2 })).toBe("No red flag in six photos");
+  expect(lines({ unseen: 2 })).toBe("Nobody has looked yet");
+  expect(sorted({ triage: { unseen: 2 } }).shares.find((s) => s.n)).toEqual({ name: "Not looked at yet", n: 2 });
 });
 
 it("writes times the way you'd say them", () => {

@@ -167,6 +167,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scans/{scan_id}/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look again at a photo that the model didn't answer about
+         * @description Server-sent events: `stage` (normalizing → screening → scoring → preview → saving), then `scan` with the result, or `error`.
+         */
+        post: operations["look_again_api_scans__scan_id__look_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/scans/{scan_id}": {
         parameters: {
             query?: never;
@@ -379,6 +399,11 @@ export interface components {
             image: string;
             /** Clinic */
             clinic: string;
+            /**
+             * Teeth
+             * @description What the phone measured, as JSON. See `Measured`.
+             */
+            teeth?: string | null;
         };
         /**
          * Category
@@ -521,6 +546,22 @@ export interface components {
             /** Url */
             url?: string | null;
         };
+        /**
+         * Fact
+         * @description One thing that's out of line, compared with a regular row of teeth.
+         */
+        Fact: {
+            kind: components["schemas"]["Kind"];
+            /** Tooth */
+            tooth: number;
+            /**
+             * Beside
+             * @description The neighbour it was compared with.
+             */
+            beside?: number | null;
+            /** Mm */
+            mm: number;
+        };
         /** Findings */
         Findings: {
             image_quality: components["schemas"]["ImageQuality"];
@@ -549,6 +590,11 @@ export interface components {
          * @enum {string}
          */
         ImageQuality: "good" | "acceptable" | "poor";
+        /**
+         * Kind
+         * @enum {string}
+         */
+        Kind: "higher" | "lower" | "behind" | "gap";
         /** LLMCallOut */
         LLMCallOut: {
             /**
@@ -607,6 +653,18 @@ export interface components {
             /** Clinic */
             clinic: string | null;
         };
+        /**
+         * Measured
+         * @description What the phone found in a photo. `rows` are those with enough front teeth in sight to judge them.
+         */
+        Measured: {
+            /** Teeth */
+            teeth: components["schemas"]["Outline"][];
+            /** Rows */
+            rows: ("upper" | "lower")[];
+            /** Facts */
+            facts: components["schemas"]["Fact"][];
+        };
         /** MetricsOut */
         MetricsOut: {
             /** Window Days */
@@ -651,10 +709,29 @@ export interface components {
              */
             evidence: string;
             /**
+             * Measured
+             * @description Measured by rule, not seen by the model.
+             * @default false
+             */
+            measured: boolean;
+            /**
              * Teeth
              * @description FDI numbers of the teeth `location` means. Empty if it can't be placed.
              */
             readonly teeth: number[];
+        };
+        /** Outline */
+        Outline: {
+            /**
+             * Fdi
+             * @description Empty if it isn't clear which tooth this is.
+             */
+            fdi: number | null;
+            /** Line */
+            line: [
+                number,
+                number
+            ][];
         };
         /** PlanDraft */
         PlanDraft: {
@@ -760,6 +837,8 @@ export interface components {
              */
             deductions: components["schemas"]["Deduction"][];
             triage: components["schemas"]["Triage"];
+            /** @description The teeth that were found and measured on the phone. */
+            teeth: components["schemas"]["Measured"] | null;
             /** Preview Available */
             preview_available: boolean;
             /** Share Token */
@@ -890,7 +969,7 @@ export interface components {
          * TriageLevel
          * @enum {string}
          */
-        TriageLevel: "retake" | "routine" | "see_dentist";
+        TriageLevel: "retake" | "routine" | "see_dentist" | "unseen";
         /**
          * UnpricedItem
          * @description A treatment this clinic hasn't listed a price for. Shown as unknown, and not in the totals.
@@ -1190,6 +1269,39 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["Body_create_scan_api_scans_post"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    look_again_api_scans__scan_id__look_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

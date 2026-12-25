@@ -75,7 +75,7 @@ function inWords(kept: number, changed: number, back: number, all: number): { li
   return asWritten(`${word(kept)} of ${small(all)} drafts`);
 }
 
-/** What the photos showed, as the triage rules sorted them. */
+/** What the photos showed, as the triage rules sorted them. Those that nobody has looked at yet are counted, but show nothing. */
 export function sorted({ triage }: Pick<Metrics, "triage">) {
   const shares: Share[] = [
     { name: "Nothing urgent", n: triage.routine ?? 0 },
@@ -84,11 +84,14 @@ export function sorted({ triage }: Pick<Metrics, "triage">) {
   ];
   const flagged = shares[1].n;
   const all = total(shares);
+  const unseen = triage.unseen ?? 0;
+  if (unseen) shares.push({ name: "Not looked at yet", n: unseen });
   const lines =
-    all === 1 ? ["The first photo", flagged ? "raised a red flag" : "raised no red flag"]
+    !all ? ["Nobody", "has looked yet"]
+    : all === 1 ? ["The first photo", flagged ? "raised a red flag" : "raised no red flag"]
     : flagged ? [`${word(flagged)} of ${small(all)} photos`, "raised a red flag"]
     : ["No red flag", `in ${small(all)} photos`];
-  return { shares, all, lines };
+  return { shares, all: all + unseen, lines };
 }
 
 /** What each check that gates a release is about. */
