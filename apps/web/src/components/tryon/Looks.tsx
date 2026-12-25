@@ -6,14 +6,8 @@ import { Sources } from "@/components/solutions/Sources";
 import { Button } from "@/components/ui/button";
 import type { Article, Clinic, Treatment } from "@/lib/api";
 import { formatMoney } from "@/lib/labels";
-import type { Change } from "@/tryon/straight";
-
-/** What there is to see when the teeth go into line, and nothing that a photo can't tell. */
-function intoLine(change: Change | null): string {
-  if (!change) return "In this photo we can't tell one tooth from the next, so we don't guess. One from closer up, with more light, may do it";
-  if (change.gap) return `Your own upper front teeth, moved into line. The gap of about ${change.gap} mm between them closes`;
-  return change.little ? "Your upper front teeth already look straight, so there's little to see here" : "Your own upper front teeth, moved into line";
-}
+import type { Change } from "@/tryon/change";
+import { intoLine } from "./steps";
 
 /** What each look stands for in the catalogue. Where there are two ways to get there, the shorter list comes first. */
 const WAYS = { cleaned: ["CLEAN"], straight: ["BRACES", "ALIGNERS"], whiter: ["WHITEN_HOME", "WHITEN_OFFICE"] };
@@ -27,7 +21,7 @@ const SHORT: Record<string, string> = {
 };
 
 interface Props {
-  /** Null where the teeth couldn't be told apart. */
+  /** Null where we can't tell where the teeth would go. */
   change: Change | null;
   own: boolean;
   treatments: Treatment[];
@@ -47,11 +41,20 @@ interface Props {
 export function Looks({ change, own, treatments, articles, clinics, clinic, waiting, failed, onRetry, onClinic, onAgain }: Props) {
   const of = (code: string) => treatments.find((t) => t.code === code);
   const total = clinic && !waiting && sum(Object.values(WAYS).map((codes) => codes.flatMap((c) => of(c) ?? [])));
-  const look = (key: keyof typeof WAYS, title: string, lead: string, cannot: string) => {
+  const line = intoLine(change);
+  const look = (key: keyof typeof WAYS, title: string, lead: string, cannot: string, steps: string[] = [], stays?: string) => {
     const ways = WAYS[key].flatMap((code) => of(code) ?? []);
     const about = articles.filter((a) => ways.some((t) => t.article === a.slug));
     return (
       <Look title={title} lead={lead}>
+        {steps.length > 0 && (
+          <ul className="look-steps">
+            {steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ul>
+        )}
+        {stays && <p className="look-cannot">{stays}</p>}
         {failed && <p className="look-cannot font-semibold">The price didn't load</p>}
         <ul className="look-ways">
           {ways.map((t) => (
@@ -87,7 +90,7 @@ export function Looks({ change, own, treatments, articles, clinics, clinic, wait
           </p>
         )}
         <p className="mt-4 max-w-[46ch] text-sm text-muted-foreground">
-          {own ? "Your photo stays on this device, nothing is uploaded" : "One of three people we made up on a computer"}
+          {own ? "Your photo stays on this device, nothing is uploaded" : "Somebody we made up on a computer"}
         </p>
       </Look>
       {look(
@@ -99,8 +102,10 @@ export function Looks({ change, own, treatments, articles, clinics, clinic, wait
       {look(
         "straight",
         "Into line",
-        intoLine(change),
-        "It doesn't change their colour or mend a chip, and a retainer has to keep them there. Your lower teeth stay as they are in this picture",
+        line.lead,
+        "The picture moves the six front teeth of each row. It doesn't change their colour or mend a chip, and a retainer has to keep them there",
+        line.steps,
+        line.stays,
       )}
       {look(
         "whiter",

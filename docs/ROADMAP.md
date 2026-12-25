@@ -20,12 +20,14 @@ mentions a price beside it, the months in between, or a score.
   its price. A dim room or an old camera is fine, and the photo stays on your phone
 - [ ] **4b. Three photos.** From the front and from both sides, with help to take them, and what they show of how the jaw
   lines up. What can't be seen is "not seen"
-- [ ] **4c. Metal braces** on your own teeth, and lower teeth that move too
+- [x] **4c. Teeth that really move.** High canines come down, gaps close, hidden teeth come out, in both rows. From a photo of
+  only a mouth, too
+- [ ] **4d. Metal braces** on your own teeth
 - [x] **5. A score out of 10.** For now and for after, with stricter rules, and a list where ticking treatments adds up the
   score and the price
 - [x] **6. Six safety gaps closed.** See below
-- [ ] **7. The other looks.** Gap closed, chip fixed, veneers, aligners, ceramic braces. Two side by side, favourites. (A
-  closed gap and veneers can be painted by AI already)
+- [ ] **7. The other looks.** Edges evened out, chip fixed, veneers, aligners, ceramic braces. Two side by side, favourites.
+  (Veneers can be painted by AI already)
 - [ ] **8. Slide through time.** Braces go on, teeth move, braces come off, the cost adds up. Then 15 years of upkeep
 - [ ] **9. A live mirror** to talk and laugh in
 - [ ] **10. Is it worth it?** Cost per month, a budget slider, the friend test, the big day
@@ -51,8 +53,8 @@ For clinics and for everybody (see [who gets what](#who-gets-what)):
 
 ## How the try-on works
 
-The phone finds 478 points on the face with [MediaPipe][mediapipe], cuts out the mouth and finds the lines between the
-upper teeth. Then it recolours the person's own teeth (cleaned, whiter) or moves them (straight). For what isn't in the
+The phone finds the mouth with [MediaPipe][mediapipe], or looks at all of the photo if there's no face in it, and a small network
+outlines every tooth. Then it recolours the person's own teeth (cleaned, whiter) or moves them (straight). For what isn't in the
 photo, such as veneers, our 3D teeth will be drawn at the same angle and in the same light. **The photo stays on the phone
 unless you press the button that sends it.**
 

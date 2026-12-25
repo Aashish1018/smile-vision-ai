@@ -12,13 +12,14 @@ const onPhone = () => window.matchMedia("(pointer: coarse)").matches;
 const hasCamera = () => Boolean(navigator.mediaDevices?.getUserMedia);
 
 const ADVICE: Record<Trouble, [what: string, how: string]> = {
-  offline: ["We couldn't load what finds your smile", "Check your connection, then try again"],
+  offline: ["We couldn't load what finds your teeth", "Check your connection, then try again"],
   failed: ["That didn't work", "Try once more, or with another photo"],
   broken: ["That photo doesn't open", "Another one may, as JPEG, PNG or WebP"],
-  "no-face": ["We couldn't find a face", "Your whole face, from the front and the right way up"],
-  turned: ["You're looking away", "Turn to the camera, so that we see both sides of your smile"],
-  "no-teeth": ["We can't see your teeth", "A wide smile with your teeth showing, like for cheese"],
+  "no-teeth": ["We can't see your teeth", "A wide smile from the front, the right way up. A picture of only your mouth works too"],
 };
+
+/** Whose smile you can borrow here. Nobody has scanned the first one, so it isn't on the scan page. */
+const SMILES = [{ name: "crowded", title: "Crooked canines" }, ...MOUTHS];
 
 /** Whose smile it's going to be: yours, or one of the people we made up. */
 export function Start({ trouble, onPhoto, onBorrow }: { trouble?: Trouble; onPhoto: (photo: Blob) => void; onBorrow: (name: string) => void }) {
@@ -61,19 +62,19 @@ export function Start({ trouble, onPhoto, onBorrow }: { trouble?: Trouble; onPho
         </div>
       )}
       <p className="mt-4 max-w-[46ch] text-sm text-muted-foreground">
-        Your photo stays on this device, nothing is uploaded. A dim room or an old camera is fine
+        Your photo stays on this device, nothing is uploaded. A dim room or an old camera is fine, and so is a picture of only your mouth
       </p>
 
-      <fieldset className="mouths mt-10">
+      <fieldset className="mouths smiles mt-10">
         <legend className="mb-3 text-xl font-bold tracking-[-0.025em]">Or borrow a smile</legend>
-        {MOUTHS.map(({ name, title }) => (
+        {SMILES.map(({ name, title }) => (
           <button key={name} type="button" className="choice" onClick={() => onBorrow(name)}>
             <img src={photoOf(name)} alt="" width={1280} height={960} />
             <strong>{title}</strong>
           </button>
         ))}
       </fieldset>
-      <p className="mt-3 text-sm text-muted-foreground">Three people we made up on a computer</p>
+      <p className="mt-3 text-sm text-muted-foreground">People we made up on a computer</p>
     </>
   );
 }

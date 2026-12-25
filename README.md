@@ -114,11 +114,11 @@ stateDiagram-v2
   flattens into a map of the mouth, lets you fly inside and turns into an X-ray, all tied to the scroll position.
   The words show after about 230 KB, a frame costs at most 8.6 ms on integrated laptop graphics, and machines without
   a graphics card get still pictures ([how it works](docs/landing-page.md)).
-- **A try-on that keeps your photo on your phone.** Take a picture, even in a dim room, and scroll from today to ideal: your own
-  teeth, cleaned, then in line, then whiter, each with its price. The phone finds the face with MediaPipe, our code finds
-  the lines between the teeth and moves each one as a stiff piece. Nothing is generated, so "braces don't whiten" and
-  "nothing outside the lips changes" are [tests](apps/web/src/tryon/simulate.test.ts), not promises
-  ([why](docs/adr/0006-a-try-on-changes-your-own-teeth.md)).
+- **A try-on that keeps your photo on your phone.** Take a picture, even in a dim room or of only your mouth, and scroll from
+  today to ideal: your own teeth, cleaned, then in line, then whiter, each with its price. A high canine comes down, a gap
+  closes, a tooth comes out from behind its neighbour, and the page says which one moves by how many millimetres. All of it is
+  drawn from the photo's own pixels, so "braces don't whiten" and "nothing outside the mouth changes" are
+  [tests](apps/web/src/tryon/simulate.test.ts), not promises ([why](docs/adr/0006-a-try-on-changes-your-own-teeth.md)).
 - **A look painted by AI, only if you press for it.** Google's Gemini repaints the teeth: cleaned, straight, a gap closed,
   veneers or whiter. The button says that the photo goes to Google and what it costs (about ₹4, with your own key), and a
   picture that's paid for stays in your browser. Our code decides which teeth may change, refuses a picture in which
@@ -233,7 +233,7 @@ apps/web/              React 19 · Vite · TypeScript (strict) · TanStack Query
   src/landing/         the landing page: React Three Fiber · GSAP · Lenis
   src/stage/           the jaw on every app screen: map, close-ups, score chart
   src/teeth/           finds every tooth in a photo and measures how straight they stand, on the device
-  src/tryon/           the try-on: finds a face and changes its own teeth, on the device
+  src/tryon/           the try-on: moves and recolours the teeth in your photo, on the device
   src/components/paint the painted looks: what's sent, and the pictures that this browser keeps
   src/example/         the online version: borrowed smiles, recorded answers, and what stands in for the server
 services/api/          FastAPI · Python 3.12 · uv · Pydantic v2 · SQLAlchemy 2 · Alembic
@@ -259,13 +259,13 @@ docs/                  ROADMAP.md (where this is going) · landing-page.md · ad
   79 to 97% of the lit teeth, and under 4% of what it marks isn't one. It hasn't been measured on real people or in
   profile. Where it finds no open mouth, there is no preview. It only simulates whitening, not orthodontic or
   restorative outcomes.
-- **The try-on has only been measured on people we made up:** three of them, in good light and in 24 kinds of bad photos. It
-  needs a face from the front with teeth showing. The lower teeth stay as they are, and it can't mend a chip or fill a
-  gap where a tooth is missing. Where it can't tell the teeth apart, it says so and moves nothing.
-- **Painted looks have hardly been tried for real.** Three pictures of people we made up: a cleaning, veneers and a closed gap.
-  Straight and whiter have only been tested with a stand-in. The model guesses whatever the photo doesn't show.
-- **How straight teeth are is measured in one photo from the front.** On 87 clinic photos that we sorted by eye, it flags 14 of 16
-  clearly crooked mouths, 7 of 26 slightly crooked ones and 7 of 45 straight ones. It can't see how the jaws bite.
+- **We've only looked at the try-on on people we made up:** four of them, from the front, from the side, in the dark and from close
+  up. It moves the six front teeth of each row. It can't mend a chip or fill a gap where a tooth is missing, and where a neighbour
+  hides a part of a tooth, it guesses a natural one. A tooth that it didn't find stays, and the page names it.
+- **Painted looks have hardly been tried for real.** Four pictures of people we made up: a cleaning, straight teeth, veneers and a
+  closed gap. Whiter has only been tested with a stand-in. The model guesses whatever the photo doesn't show.
+- **How straight teeth are is measured in one photo from the front.** On 87 clinic photos that we sorted by eye, it flags 13 of 16
+  clearly crooked mouths, 5 of 26 slightly crooked ones and 5 of 45 straight ones. It can't see how the jaws bite.
 - **Findings are only as good as the vision model.** Small local models miss subtle issues; that's why
   everything is framed as screening, and a dentist reviews every plan. A real sore that a model calls mild is a note on the
   list and stops nobody.

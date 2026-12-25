@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
-/** Somebody we made up, in a dim room (scripts/people): not a real person's mouth. */
+/** People we made up (scripts/people), not real ones: one in a dim room, and one with crooked teeth from close up. */
 const PHOTO = "e2e/dim-room.jpg";
+const CROOKED = "src/example/photos/crowded.webp";
 
 /** Everything that this page sends, or asks another site for. Only the id that the app gives each browser may go out. */
 let sent: string[];
@@ -21,7 +23,7 @@ test("your own smile, cleaned, straight and whiter, from a photo that stays with
   await page.getByTestId("own-photo").setInputFiles(PHOTO);
   await expect(teeth(page, "as it is today")).toBeVisible();
   // It told the teeth apart, in that light, and measured the gap that this person was made with.
-  await expect(page.getByText("The gap of about 2 mm between them closes")).toBeVisible();
+  await expect(page.getByText(/The gap of about 2(\.5)? mm between the two upper front teeth \(11 and 21\) closes/)).toBeVisible();
 
   // Scrolling to a look shows it, and the slider goes along. The other way round, too.
   await page.getByRole("heading", { name: "Into line" }).evaluate((el) => el.closest("section")!.scrollIntoView({ block: "center" }));
@@ -43,7 +45,30 @@ test("your own smile, cleaned, straight and whiter, from a photo that stays with
   expect(sent).toEqual([]);
 });
 
-test("says what it needs when there's no face in the photo", async ({ page }) => {
+test("a picture of only a mouth is enough, from the nose to the chin", async ({ page }) => {
+  await page.goto("/app/try");
+  const whole = readFileSync(CROOKED).toString("base64");
+  const mouth = await page.evaluate(async (photo) => {
+    const image = await createImageBitmap(new Blob([Uint8Array.from(atob(photo), (c) => c.charCodeAt(0))])); // a page of ours may not fetch data:
+    const canvas = Object.assign(document.createElement("canvas"), { width: 580, height: 528 });
+    canvas.getContext("2d")!.drawImage(image, 145, 60, 960, 874, 0, 0, 580, 528);
+    return canvas.toDataURL("image/jpeg", 0.9).split(",")[1];
+  }, whole);
+  await page.getByTestId("own-photo").setInputFiles({ name: "mouth.jpg", mimeType: "image/jpeg", buffer: Buffer.from(mouth, "base64") });
+  await expect(teeth(page, "as it is today")).toBeVisible();
+  for (const canine of ["upper right canine (13)", "upper left canine (23)"]) await expect(page.getByText(`The ${canine} comes down about`)).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+test("a borrowed smile goes into line at once", async ({ page }) => {
+  await page.goto("/app/try");
+  await page.getByRole("button", { name: "Crooked canines" }).click();
+  await expect(teeth(page, "as it is today")).toBeVisible();
+  await expect(page.getByText("The upper right canine (13) comes down about 2 mm")).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+test("says what it needs when there are no teeth in the photo", async ({ page }) => {
   await page.goto("/app/try");
   const wall = await page.evaluate(() => {
     const canvas = Object.assign(document.createElement("canvas"), { width: 600, height: 800 });
@@ -51,6 +76,6 @@ test("says what it needs when there's no face in the photo", async ({ page }) =>
     return canvas.toDataURL("image/jpeg").split(",")[1];
   });
   await page.getByTestId("own-photo").setInputFiles({ name: "wall.jpg", mimeType: "image/jpeg", buffer: Buffer.from(wall, "base64") });
-  await expect(page.getByRole("alert")).toContainText("We couldn't find a face");
+  await expect(page.getByRole("alert")).toContainText("We can't see your teeth");
   expect(sent).toEqual([]);
 });

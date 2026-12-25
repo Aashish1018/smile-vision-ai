@@ -37,7 +37,7 @@ const LOOSE = 1.8;
  * How the front teeth of real people differ from our regular jaw, in millimetres, for a front tooth, the second one and a canine:
  * how much closer to the gum the biting edge and the neck are, and how much of the width is hidden. The middle of 87 ordinary mouths.
  */
-const ORDINARY = {
+export const ORDINARY = {
   upper: { edge: [0.13, -0.02, 0.41], neck: [-0.13, -0.6, -0.06], hidden: [-0.25, -0.03, -0.58] },
   lower: { edge: [0.06, -0.12, 0.24], neck: [0.5, 0.35, 0.13], hidden: [-0.27, 0.03, -0.16] },
 };
@@ -106,11 +106,15 @@ function widthAtNeck({ tooth, upper }: Match, angle: number, scale: number): num
   return Math.max(...widths);
 }
 
-function placed(match: Match, { rows, pose }: Fit): Placed {
+/** How much of a tooth's neck is in sight: 1 if we see it end, 0 if a lip lies over it. */
+export const neckInSight = (match: Match, { rows, pose }: Fit) =>
+  Math.min(1, Math.max(0, (CUT - widthAtNeck(match, rows.angle, Math.exp(pose.size))) / (CUT - ROUND)));
+
+function placed(match: Match, fit: Fit): Placed {
   const { more, upper, place } = match;
   const usual = ORDINARY[upper ? "upper" : "lower"];
   const n = Math.abs(place) - 1;
-  const free = Math.min(1, Math.max(0, (CUT - widthAtNeck(match, rows.angle, Math.exp(pose.size))) / (CUT - ROUND)));
+  const free = neckInSight(match, fit);
   const edge = (upper ? -more[DOWN] : -more[UP]) - usual.edge[n];
   const neck = (upper ? more[UP] : more[DOWN]) - usual.neck[n];
   return { match, edge, neck, high: (edge + free * neck) / (1 + free), hidden: -(more[RIGHT] + more[LEFT]) - usual.hidden[n], free };

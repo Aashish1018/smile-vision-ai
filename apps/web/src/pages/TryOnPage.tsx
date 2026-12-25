@@ -21,7 +21,7 @@ type Step =
   | { name: "dentist" }
   | { name: "mirror"; person: Person; own: boolean };
 
-/** See treatments on your own smile. The photo never leaves the device: everything on this page happens in the browser. */
+/** See treatments on your own smile. All of it happens in the browser, and the photo stays there. Only a painted look sends it, when somebody presses for one. */
 export default function TryOnPage() {
   const [step, setStep] = useState<Step>({ name: "start" });
   const scans = useQuery({ queryKey: ["scans"], queryFn: api.scans, enabled: !EXAMPLE });
@@ -31,7 +31,8 @@ export default function TryOnPage() {
   const current = useRef(0);
 
   useEffect(() => {
-    void import("@/tryon/finder").then((finder) => finder.getReady()).catch(() => {}); // so it's there when it's needed
+    // What finds the face, and what finds the teeth in it. So they're there when they're needed.
+    for (const finder of [import("@/tryon/finder"), import("@/teeth")]) finder.then((f): Promise<unknown> => f.getReady()).catch(() => {});
     return () => {
       current.current = -1;
       clearStage();
@@ -69,7 +70,7 @@ export default function TryOnPage() {
             onBorrow={(name) => {
               if (name === "urgent") return setStep({ name: "dentist" });
               setStep({ name: "look" });
-              void show(borrow(name as "gap"), false);
+              void show(borrow(name), false);
             }}
           />
         </div>

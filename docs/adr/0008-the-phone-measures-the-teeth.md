@@ -21,7 +21,9 @@ anything else.
 
 ## Consequences
 - We set the limits on 87 clinic photos that we had sorted by eye into 16 clearly crooked, 26 a bit crooked and 45 straight
-  mouths. It flags 14, 7 and 7 of them. Those photos aren't in this repository, and nothing was trained on them.
+  mouths. It flags 13, 5 and 5 of them. Those photos aren't in this repository, and nothing was trained on them.
+- The network also draws two teeth as one now and then. An outline that's wider than high is asked about once more, on its left
+  and on its right. An upper and a lower one that meet edge to edge still come out as one, and then it can't measure that row.
 - It needs a photo from the front with most of the front teeth showing. Otherwise the result says that it couldn't measure.
 - A turned tooth that stands level still gets past it. A model that's sure it sees one is still heard.
 - The page has to shut itself off from other sites (COOP and COEP headers) to use more than one core.

@@ -62,7 +62,7 @@ apps/web/                 React 19, Vite, TypeScript, shadcn/ui (pnpm)
   src/landing/            the landing page (React Three Fiber, GSAP, Lenis); see docs/landing-page.md
   src/stage/              the jaw on every app screen. It outlives page changes; pages ask it for an "act" (store.ts)
   src/teeth/              finds every tooth in a photo and measures how straight they stand, on the device (ADR 8). No React in here
-  src/tryon/              finds a face and changes its own teeth, on the device. No React in here (ADR 6)
+  src/tryon/              moves and recolours the teeth that src/teeth finds, on the device. No React in here (ADR 6)
   src/pages/              one file per route          src/lib/api-types.ts   generated, never hand-edit
   src/example/            the online version: borrowed smiles, recorded answers, and server.ts in the API's place
   scripts/people/         makes up people and photographs them (Blender), with the right answers beside each photo

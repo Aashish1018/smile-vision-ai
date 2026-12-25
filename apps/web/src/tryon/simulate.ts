@@ -1,8 +1,11 @@
+import type { Tooth } from "@/teeth/find";
+import { measure } from "@/teeth/ruler";
+import { changeOf, type Change } from "./change";
 import type { Picture } from "./colour";
-import { after, type Mouth } from "./mouth";
+import { after, findMouth, kinds, toCut, type Mouth } from "./mouth";
+import { FLESH, wayInto } from "./paint";
+import { plan } from "./plan";
 import { cleaned, whiter } from "./recolour";
-import { straighten, type Change } from "./straight";
-import { findUpper, type Found } from "./teeth";
 
 /** The looks, in the order a dentist would do them: teeth are cleaned before they're moved, and whitened where they end up. */
 export const LOOKS = ["today", "cleaned", "straight", "whiter"] as const;
@@ -11,35 +14,41 @@ export type Look = (typeof LOOKS)[number];
 const STEPS = 10;
 
 export interface Simulation {
+  mouth: Mouth;
   /** Pictures of the mouth, and where each belongs on the way from 0, today, to 3, all of it done. */
   frames: { at: number; picture: Picture }[];
-  /** The upper teeth, or null where the photo doesn't let us tell one from the next. Then they stay where they are. */
-  found: Found | null;
-  /** What there is to see when they go into line, or null where they stay. */
+  /** What there is to see when the teeth go into line, or null where the photo doesn't let us tell where they'd go. Then they stay. */
   change: Change | null;
 }
 
-/** Every look on one line, from today to all of them together. `breathe` lets the page move in between. */
-export async function simulate(mouth: Mouth, breathe: () => Promise<unknown> = async () => {}): Promise<Simulation> {
+/** Every look on one line, from today to all of them together. Null if there aren't enough teeth to see. `breathe` lets the page move in between. */
+export async function simulate(photo: Picture, teeth: Tooth[], breathe: () => Promise<unknown> = async () => {}): Promise<Simulation | null> {
+  const fit = measure(teeth);
+  if (!fit) return null;
+  await breathe();
+  const mouth = findMouth(photo, fit);
   const clean = after(mouth, cleaned(mouth));
   const frames = [
     { at: 0, picture: mouth.cut },
     { at: 1, picture: clean.cut },
   ];
   await breathe();
-  const found = findUpper(mouth);
-  await breathe();
+  const { flesh } = kinds(mouth);
+  const { at, cut } = mouth;
+  const moves = plan(fit, ([x, y]) => {
+    const [cx, cy] = [Math.floor((x - at.x) / at.zoom), Math.floor((y - at.y) / at.zoom)];
+    return cx >= 0 && cy >= 0 && cx < cut.width && cy < cut.height && flesh(cy * cut.width + cx) > FLESH;
+  });
   let last = clean;
-  let change: Change | null = null;
-  if (found) {
-    const way = straighten(clean, found);
-    change = way.change;
+  if (moves.some((m) => m.far)) {
+    const way = wayInto(clean, moves.map((m) => ({ ...m, from: toCut(mouth, m.from), to: toCut(mouth, m.to) })));
     for (let i = 1; i <= STEPS; i++) {
-      frames.push({ at: 1 + i / STEPS, picture: way.at(i / STEPS) });
+      const { picture, tooth } = way(i / STEPS);
+      frames.push({ at: 1 + i / STEPS, picture });
+      if (i === STEPS) last = after(clean, picture, tooth);
       await breathe();
     }
-    last = after(clean, frames[frames.length - 1].picture);
   } else frames.push({ at: 2, picture: clean.cut });
   frames.push({ at: 3, picture: whiter(last) });
-  return { frames, found, change };
+  return { mouth, frames, change: moves.length ? changeOf(moves, fit) : null };
 }

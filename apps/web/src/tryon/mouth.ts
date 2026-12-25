@@ -1,37 +1,35 @@
+import { boxOf, hullOf, type Point } from "@/teeth/outline";
+import type { Fit } from "@/teeth/ruler";
+import type { Body } from "./body";
 import { daylight, percentile, toLab, type Light, type Picture } from "./colour";
-
-/** What the finder says about a face in a photo. */
-export interface Face {
-  /** The inner edge of the lips, in pixels: from the corner on the left along the upper lip, and back along the lower one. */
-  lips: [x: number, y: number][];
-  /** How the head is turned: a rotation as nine numbers, row by row, with x to the right, y up and z to the viewer. */
-  turn: number[];
-  /** Pixels in a millimetre. */
-  scale: number;
-}
 
 /** The mouth, cut out of the photo, and what's known about each of its pixels. */
 export interface Mouth {
   cut: Picture;
   /** Where the cut belongs: its corner in the photo, and how many of the photo's pixels one of its own stands for. */
   at: { x: number; y: number; zoom: number };
-  /** The face, in the cut's pixels. */
-  face: Face;
+  /** Its pixels in a millimetre. */
+  scale: number;
   light: Light;
   /** Lightness, red and yellow of each pixel, as if the light had been good. */
   lab: Float32Array;
-  /** 0 to 1, how far inside the lips. */
+  /** 0 to 1, how far a pixel is inside the mouth. Nothing outside of it ever changes. */
   inside: Float32Array;
-  /** 0 to 1, how much it looks like a tooth. */
+  /** 0 to 1, how much of a pixel is tooth. */
   tooth: Float32Array;
 }
 
-/** How much redder enamel gets for every bit that it gets more yellow. */
-const FLESH = 0.45;
-/** The mouth is at most this many pixels wide, which is what a phone shows of it. */
-const WIDE = 640;
-const ramp = (v: number, from: number, to: number) => {
-  const t = Math.min(1, Math.max(0, (v - from) / (to - from)));
+/** The cut is at most this many pixels wide, which is what a phone shows of it. */
+const WIDE = 720;
+/** Room around the teeth, in millimetres. */
+const ROOM = 4;
+/** Nothing is painted further than this from today's teeth, in millimetres. */
+const GROW = 1.2;
+
+export const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
+/** From 0 to 1 on the way from one number to another, without a corner at either end. */
+export const ramp = (v: number, from: number, to: number) => {
+  const t = clamp((v - from) / (to - from), 0, 1);
   return t * t * (3 - 2 * t);
 };
 
@@ -44,8 +42,8 @@ export function cutOut({ data, width, height }: Picture, x0: number, y0: number,
       const sum = [0, 0, 0];
       for (let j = 0; j < n; j++)
         for (let i = 0; i < n; i++) {
-          const px = Math.min(width - 1, Math.max(0, Math.floor(x0 + (x + (i + 0.5) / n) * zoom)));
-          const py = Math.min(height - 1, Math.max(0, Math.floor(y0 + (y + (j + 0.5) / n) * zoom)));
+          const px = clamp(Math.floor(x0 + (x + (i + 0.5) / n) * zoom), 0, width - 1);
+          const py = clamp(Math.floor(y0 + (y + (j + 0.5) / n) * zoom), 0, height - 1);
           const at = (py * width + px) * 4;
           for (let c = 0; c < 3; c++) sum[c] += data[at + c];
         }
@@ -56,24 +54,8 @@ export function cutOut({ data, width, height }: Picture, x0: number, y0: number,
   return { width: w, height: h, data: out };
 }
 
-/** A smooth line through the points of the lips, sharp only at the two corners of the mouth. */
-function smooth(lips: Face["lips"]): Face["lips"] {
-  const half = lips.length / 2;
-  const out: Face["lips"] = [];
-  for (const line of [lips.slice(0, half + 1), [...lips.slice(half), lips[0]]])
-    for (let i = 0; i < line.length - 1; i++) {
-      const [a, b, c, d] = [line[Math.max(0, i - 1)], line[i], line[i + 1], line[Math.min(line.length - 1, i + 2)]];
-      for (let k = 0; k < 1; k += 0.125) {
-        const spline = (n: 0 | 1) =>
-          b[n] + 0.5 * k * (c[n] - a[n] + k * (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n] + k * (3 * (b[n] - c[n]) + d[n] - a[n])));
-        out.push([spline(0), spline(1)]);
-      }
-    }
-  return out;
-}
-
 /** How much of each pixel is inside an outline, 0 to 1. */
-function fill(outline: Face["lips"], width: number, height: number): Float32Array {
+export function fill(outline: Point[], width: number, height: number): Float32Array {
   const LINES = 4;
   const out = new Float32Array(width * height);
   for (let l = 0; l < height * LINES; l++) {
@@ -91,41 +73,72 @@ function fill(outline: Face["lips"], width: number, height: number): Float32Arra
   return out;
 }
 
-export function findMouth(photo: Picture, face: Face): Mouth {
-  const xs = face.lips.map((p) => p[0]);
-  const ys = face.lips.map((p) => p[1]);
-  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const zoom = Math.max(1, (right - left) / WIDE);
-  const margin = (right - left) * 0.06;
-  const [x, y] = [Math.floor(left - margin), Math.floor(top - margin)];
-  const [w, h] = [Math.ceil((right + margin - x) / zoom), Math.ceil((bottom + margin - y) / zoom)];
-  const cut = cutOut(photo, x, y, w, h, zoom);
-  const lips = face.lips.map(([px, py]) => [(px - x) / zoom, (py - y) / zoom] as [number, number]);
-  const light = daylight(photo);
-  const lab = toLab(cut, light);
-  const inside = fill(smooth(lips), w, h);
-  return { cut, at: { x, y, zoom }, face: { lips, turn: face.turn, scale: face.scale / zoom }, light, lab, inside, tooth: teethIn(lab, inside) };
+/** Every pixel becomes the mean of those around it, first across and then down. */
+function blur(values: Float32Array, width: number, height: number, reach: number): Float32Array {
+  const r = Math.max(1, Math.round(reach));
+  const pass = (from: Float32Array, along: number, lines: number, step: number, line: number) => {
+    const out = new Float32Array(from.length);
+    for (let l = 0; l < lines; l++) {
+      let sum = 0;
+      for (let k = -r; k < along + r; k++) {
+        if (k + r < along) sum += from[l * line + (k + r) * step];
+        if (k - r > 0) sum -= from[l * line + (k - r - 1) * step];
+        if (k >= 0 && k < along) out[l * line + k * step] = sum / (2 * r + 1);
+      }
+    }
+    return out;
+  };
+  return pass(pass(values, width, height, 1, width), height, width, width, 1);
 }
 
-/** The same mouth after a change: what's a tooth and what isn't is looked at again. */
-export function after(mouth: Mouth, cut: Picture): Mouth {
-  const lab = toLab(cut, mouth.light);
-  return { ...mouth, cut, lab, tooth: teethIn(lab, mouth.inside) };
-}
-
-/** Like the mask on the server: what's surely a tooth says what this person's teeth look like, and the rest is compared with that. */
-function teethIn(lab: Float32Array, inside: Float32Array): Float32Array {
-  const sure: [number[], number[], number[]] = [[], [], []];
-  for (let i = 0, o = 0; i < inside.length; i++, o += 3) {
-    const [l, a, b] = [lab[o], lab[o + 1], lab[o + 2]];
-    if (inside[i] > 0.99 && l > 58 && a < 7 && b > -6 && b < 32 && Math.hypot(a, b) < 30) [l, a, b].forEach((v, c) => sure[c].push(v));
+/**
+ * Which pixels are surely inside the mouth: today's teeth, and what's between them. Lips curve around teeth, so a line from one tooth
+ * to another doesn't cross them. Close to its edge it goes from 1 to 0.
+ */
+function insideOf(teeth: Point[][], own: Float32Array, width: number, height: number, scale: number): Float32Array {
+  const all = fill(hullOf(teeth.flat()), width, height);
+  const column = new Float32Array(own.length); // from the highest to the lowest tooth above each other
+  for (let x = 0; x < width; x++) {
+    let [top, bottom] = [height, -1];
+    for (let y = 0; y < height; y++) if (own[y * width + x] > 0.5) [top, bottom] = [Math.min(top, y), y];
+    for (let y = top; y <= bottom; y++) column[y * width + x] = 1;
   }
-  const [light, red, yellow] = sure.map((v) => percentile(v, 0.5));
+  const near = blur(column, width, height, GROW * scale);
+  return all.map((v, i) => Math.max(own[i], v * ramp(near[i], 0.02, 0.1)));
+}
+
+export function findMouth(photo: Picture, { matches, pose }: Fit): Mouth {
+  const outlines = matches.map((m) => m.tooth.outline);
+  const { left, right, top, bottom } = boxOf(outlines.flat());
+  const room = ROOM * Math.exp(pose.size);
+  const zoom = Math.max(1, (right - left + 2 * room) / WIDE);
+  const [x, y] = [Math.floor(left - room), Math.floor(top - room)];
+  const [w, h] = [Math.ceil((right + room - x) / zoom), Math.ceil((bottom + room - y) / zoom)];
+  const cut = cutOut(photo, x, y, w, h, zoom);
+  const scale = Math.exp(pose.size) / zoom;
+  const light = daylight(photo);
+  const teeth = outlines.map((line) => line.map(([px, py]): Point => [(px - x) / zoom, (py - y) / zoom]));
+  const tooth = new Float32Array(w * h);
+  for (const line of teeth) fill(line, w, h).forEach((v, i) => (tooth[i] = Math.max(tooth[i], v)));
+  return { cut, at: { x, y, zoom }, scale, light, lab: toLab(cut, light), inside: insideOf(teeth, tooth, w, h, scale), tooth };
+}
+
+/** A tooth in the pixels of the cut instead of the photo's. */
+export const toCut = ({ at: { x, y, zoom } }: Mouth, body: Body): Body => ({
+  ...body,
+  middle: [(body.middle[0] - x) / zoom, (body.middle[1] - y) / zoom],
+  wide: body.wide / zoom,
+  high: body.high / zoom,
+});
+
+/** The same mouth after a change, and where its teeth are now. */
+export const after = (mouth: Mouth, cut: Picture, tooth = mouth.tooth): Mouth => ({ ...mouth, cut, lab: toLab(cut, mouth.light), tooth });
+
+/** What's a tooth, what's flesh and what's the dark of the mouth, going by colour. Teeth are compared with these teeth, not with a number. */
+export function kinds({ lab, tooth }: Mouth): { light: number; flesh: (i: number) => number } {
+  const seen: [number[], number[], number[]] = [[], [], []];
+  for (let i = 0; i < tooth.length; i++) if (tooth[i] > 0.99) for (let c = 0; c < 3; c++) seen[c].push(lab[i * 3 + c]);
+  const [light, red, yellow] = seen.map((v) => percentile(v, 0.5));
   // Gums and lips are more red than yellow. Enamel in the shade gets redder too, but then it gets even more yellow.
-  const flesh = red - yellow * FLESH;
-  return inside.map((there, i) => {
-    if (!there || !sure[0].length) return 0;
-    const o = i * 3;
-    return there * ramp(lab[o] / light, 0.2, 0.42) * (1 - ramp(lab[o + 1] - lab[o + 2] * FLESH - flesh, 6, 12)) * (1 - ramp(lab[o + 2] - yellow, 22, 32));
-  });
+  return { light, flesh: (i) => lab[i * 3 + 1] - red - 0.45 * (lab[i * 3 + 2] - yellow) };
 }
