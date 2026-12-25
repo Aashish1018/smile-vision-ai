@@ -108,9 +108,10 @@ async def test_full_patient_and_dentist_journey(client):
     assert stages == ["normalizing", "screening", "scoring", "preview", "saving"]
     scan = next(d for e, d in events if e == "scan")
     assert scan["triage"]["level"] == "routine"
-    assert scan["scores"]["color"] < 100
+    assert scan["scores"]["color"] < 10
     note = scan["deductions"][0]
     assert note["dimension"] == "color" and scan["findings"]["observations"][note["observation"]]["teeth"]
+    assert note["after"]["WHITEN_HOME"] < note["points"] and "ALIGNERS" not in note["after"]
     assert scan["preview_available"] is True
     sid = scan["id"]
 

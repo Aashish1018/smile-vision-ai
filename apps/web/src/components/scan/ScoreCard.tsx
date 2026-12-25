@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import type { Scan } from "@/lib/api";
 import { SCORE_PARTS } from "@/lib/labels";
-import { shares } from "@/lib/shares";
+import type { Scores } from "@/lib/score";
 import type { Note } from "@/stage/store";
 
-type Scores = NonNullable<Scan["scores"]>;
 type Part = (typeof SCORE_PARTS)[number]["key"];
 
 /** The parts of the smile score, as bars. `why` says where a part's points went. */
@@ -16,7 +15,7 @@ export function ScoreParts({ scores, why }: { scores: Scores; why?: (part: Part)
           <dt className="font-bold tracking-[-0.02em]">{name}</dt>
           <dd className="text-xl font-bold tabular-nums">{scores[key]}</dd>
           <dd className="score-meter" aria-hidden="true">
-            <i style={{ width: `${scores[key]}%` }} />
+            <i style={{ width: `${scores[key] * 10}%` }} />
           </dd>
           {why && <dd className="col-span-2 text-sm text-muted-foreground">{why(key)}</dd>}
         </div>
@@ -25,16 +24,13 @@ export function ScoreParts({ scores, why }: { scores: Scores; why?: (part: Part)
   );
 }
 
-/** The smile score, and which note took which points. Both come from the same rule in the API (`vision/scoring.py`). */
+/** The smile score, and the note that each part lost its points to: the worst one, so that nothing counts twice. */
 export function ScoreCard({ scan: { scores, deductions }, notes }: { scan: Scan; notes: Note[] }) {
   if (!scores) return null;
   const why = (part: Part) => {
-    const taken = deductions.filter((d) => d.dimension === part);
-    const points = shares(taken.map((d) => d.points), 100 - scores[part]);
-    if (!taken.length) return "Full marks";
-    return taken.map((d, i) => (
-      <span key={i} className="block">{`Note ${d.observation + 1}, ${notes[d.observation].title.toLowerCase()}: ${points[i]} off`}</span>
-    ));
+    const worst = deductions.filter((d) => d.dimension === part).sort((a, b) => b.points - a.points)[0];
+    // Not "fine": a photo doesn't show everything.
+    return worst ? `Note ${worst.observation + 1}, ${notes[worst.observation].title.toLowerCase()}: ${worst.points} off` : "Nothing noticed";
   };
   return <ScoreParts scores={scores} why={why} />;
 }

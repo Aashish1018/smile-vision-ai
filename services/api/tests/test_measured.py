@@ -176,7 +176,7 @@ def test_a_sentence_about_more_than_straightness_stays(findings_factory):
 
 def test_measured_notes_count_for_the_score(findings_factory):
     scores = score_findings(add_measured(findings_factory(), measured(("behind", 12, 13, 2.6))))
-    assert scores and scores.alignment < 85 and scores.color == 100
+    assert scores and scores.alignment < 9 and scores.color == 10
 
 
 @pytest.mark.parametrize(

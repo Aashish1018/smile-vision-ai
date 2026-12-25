@@ -21,7 +21,7 @@ async def review_queue(c: ContainerDep, principal: PrincipalDep) -> list[ScanOut
     for p in pending:
         scan = p.scan
         scan.plan = p
-        out.append(ScanOut.of(scan))
+        out.append(ScanOut.of(scan, c.catalog))
     return out
 
 

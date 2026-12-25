@@ -24,8 +24,8 @@ export const SCORE_LABEL: Record<Exclude<keyof Scores, "overall">, string> = {
   color: "Colour",
   alignment: "Alignment",
   spacing: "Spacing",
-  tooth_integrity: "Tooth integrity",
-  gum_health: "Gum health",
+  tooth_integrity: "Shape",
+  gum_health: "Gums",
 };
 
 /** The five parts of a smile score, in the order they're always shown. */

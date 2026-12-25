@@ -12,6 +12,7 @@ from sse_starlette import EventSourceResponse
 
 from smileos.api.deps import ContainerDep, PrincipalDep, RateLimiter
 from smileos.api.schemas import LookIn, PlanOut, ScanOut, ShareIn
+from smileos.container import Container
 from smileos.core.errors import AppError, BadRequest, NotFound
 from smileos.core.logging import log
 from smileos.core.security import Principal
@@ -30,7 +31,7 @@ _EVENTS = (
 )
 
 
-def _stream(work: Callable[[StageCallback], Awaitable[Scan]]) -> EventSourceResponse:
+def _stream(c: Container, work: Callable[[StageCallback], Awaitable[Scan]]) -> EventSourceResponse:
     queue: asyncio.Queue[tuple[str, str]] = asyncio.Queue()
 
     async def on_stage(stage: str) -> None:
@@ -39,7 +40,7 @@ def _stream(work: Callable[[StageCallback], Awaitable[Scan]]) -> EventSourceResp
     async def run() -> None:
         try:
             scan = await work(on_stage)
-            await queue.put(("scan", ScanOut.of(scan, include_plan=False).model_dump_json()))
+            await queue.put(("scan", ScanOut.of(scan, c.catalog, include_plan=False).model_dump_json()))
         except AppError as exc:
             log.info("scan_failed", code=exc.code, detail=str(exc))
             await queue.put(("error", json.dumps({"code": exc.code, "message": exc.public_message})))
@@ -77,24 +78,24 @@ async def create_scan(
         measured = Measured.model_validate_json(teeth) if teeth else None
     except ValidationError as exc:
         raise BadRequest("The measured teeth don't make sense.", detail=str(exc)) from exc
-    return _stream(lambda on_stage: scans.create_scan(c, principal, clinic, raw, on_stage, measured))
+    return _stream(c, lambda on_stage: scans.create_scan(c, principal, clinic, raw, on_stage, measured))
 
 
 @router.post("/{scan_id}/look", summary="Look again at a photo that has no plan yet", description=_EVENTS)
 async def look_again(
     scan_id: uuid.UUID, body: LookIn, c: ContainerDep, principal: Annotated[Principal, Depends(scan_limit)]
 ) -> EventSourceResponse:
-    return _stream(lambda on_stage: scans.look_again(c, principal, scan_id, on_stage, body.teeth))
+    return _stream(c, lambda on_stage: scans.look_again(c, principal, scan_id, on_stage, body.teeth))
 
 
 @router.get("", response_model=list[ScanOut])
 async def list_scans(c: ContainerDep, principal: PrincipalDep) -> list[ScanOut]:
-    return [ScanOut.of(s) for s in await scans.list_scans(c, principal)]
+    return [ScanOut.of(s, c.catalog) for s in await scans.list_scans(c, principal)]
 
 
 @router.get("/{scan_id}", response_model=ScanOut)
 async def get_scan(scan_id: uuid.UUID, c: ContainerDep, principal: PrincipalDep) -> ScanOut:
-    return ScanOut.of(await scans.get_scan(c, principal, scan_id))
+    return ScanOut.of(await scans.get_scan(c, principal, scan_id), c.catalog)
 
 
 @router.get("/{scan_id}/image/{kind}", response_class=Response, responses={200: {"content": {"image/jpeg": {}}}})
@@ -121,7 +122,7 @@ async def share_scan(scan_id: uuid.UUID, body: ShareIn, c: ContainerDep, princip
     if body.enabled and not body.consent:
         raise BadRequest("Sharing requires your explicit consent.")
     await scans.set_sharing(c, principal, scan_id, body.enabled)
-    return ScanOut.of(await scans.get_scan(c, principal, scan_id))
+    return ScanOut.of(await scans.get_scan(c, principal, scan_id), c.catalog)
 
 
 @router.post("/{scan_id}/plan", response_model=PlanOut, summary="Generate (or fetch) the AI care-plan draft")

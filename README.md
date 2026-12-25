@@ -24,7 +24,7 @@ the stub-backed demo.
 ---
 
 > **Where this is going:** trying treatments on your own face, with the price, the time and a score out of 10 for each.
-> A cleaning, straighter teeth and whitening already work, on your own photo and without uploading it. This README describes
+> A cleaning, straighter teeth and whitening already work, on your own photo and without uploading it, and so does the score. This README describes
 > what runs today. [The plan](docs/ROADMAP.md) has the steps.
 
 ## Why it's built this way
@@ -44,6 +44,7 @@ answer is worse than no answer**. So the core design rule is:
 | Treatment order (stabilise → restore → align → whiten → cosmetic) | **Code** | `agents/care_plan.py` |
 | Two treatments for the same problem | **Least-invasive set cover**; one that does the whole job of another becomes its alternative | `agents/care_plan.py` |
 | Every plan step is backed by a source | **Validator**; uncited steps are dropped or sent back for a redraft | `agents/care_plan.py` |
+| The score out of 10, now and after a treatment | **Rules**: each part loses its worst note's points, and a treatment gives back only what it can change | `vision/scoring.py` |
 | Cost | **Clinic price sheet**, never the model; an unlisted price is shown as unknown | `knowledge/catalog.yaml` |
 | Final say | **The dentist** (graph interrupt + resume) | `services/plans.py` |
 | Diagnostic wording ("you have…") | **Guardrail** rewrites it to screening language | `guardrails/safety.py` |

@@ -25,8 +25,8 @@ export function inShort({ triage, findings }: Scan) {
 export const changes = (now: Scored, before: Scored) =>
   SCORE_PARTS.map(({ key, name }) => ({ name, before: before.scores[key], now: now.scores[key], by: now.scores[key] - before.scores[key] }));
 
-/** The light alone can move a score by this much. */
-const SAME = 2;
+/** One mild note more or less, which the light alone can do. */
+const SAME = 0.5;
 
 /** What to say above a list of scans, the newest first. */
 export function summary(scans: Scan[]): { lines: string[]; lead: string } {

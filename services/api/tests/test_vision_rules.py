@@ -1,45 +1,95 @@
 """Deterministic layers on top of the vision model: scoring and triage."""
 
+from pathlib import Path
+
 import pytest
 
-from smileos.vision.schemas import Severity
-from smileos.vision.scoring import WEIGHTS, deductions, score_findings
+from smileos.agents.catalog import load_catalog
+from smileos.vision.schemas import Category, Severity
+from smileos.vision.scoring import PART, POINTS, Scores, deductions, score_findings
 from smileos.vision.triage import TriageLevel, triage
 
-
-def test_weights_sum_to_one():
-    assert abs(sum(WEIGHTS.values()) - 1.0) < 1e-9
+KNOWLEDGE = Path(__file__).parents[1] / "knowledge"
 
 
-def test_clean_smile_scores_100(findings_factory):
-    scores = score_findings(findings_factory())
-    assert scores is not None
-    assert scores.overall == 100
-
-
-def test_penalty_scales_with_severity_and_confidence(findings_factory):
-    mild = score_findings(findings_factory(("discoloration", "mild", 0.5)))
-    marked = score_findings(findings_factory(("discoloration", "marked", 0.9)))
-    assert mild and marked
-    assert mild.color == 95  # 100 - 10 * 0.5
-    assert marked.color == 66  # 100 - 38 * 0.9
-    assert marked.alignment == 100  # unrelated dimension untouched
-
-
-def test_scores_are_deterministic(findings_factory):
-    f = findings_factory(("crowding", "moderate", 0.7), ("gum_inflammation", "mild", 0.6))
-    assert score_findings(f) == score_findings(f)
-
-
-def test_every_point_lost_belongs_to_an_observation(findings_factory):
-    f = findings_factory(("crowding", "moderate", 0.7), ("plaque_or_calculus", "mild", 0.6), ("spacing", "mild", 0.4))
-    scores = score_findings(f)
+def score(findings) -> Scores:
+    scores = score_findings(findings)
     assert scores
+    return scores
+
+
+def test_ten_means_that_nobody_would_notice_anything(findings_factory):
+    assert set(score(findings_factory()).model_dump().values()) == {10}
+
+
+def test_crooked_teeth_alone_cost_a_lot(findings_factory):
+    """They used to get 9.3 of 10, however bad they were."""
+    mild, moderate, marked = (score(findings_factory(("crowding", s, 0.9))) for s in Severity)
+    assert (mild.overall, moderate.overall, marked.overall) == (9, 7.5, 6)
+    assert moderate.alignment == 7.5 and moderate.color == 10
+
+
+def test_a_mouth_with_a_lot_wrong_ends_up_at_the_bottom(findings_factory):
+    """Five marked problems used to get 6.6."""
+    kinds = ("crowding", "discoloration", "chipped_or_worn", "missing_tooth", "plaque_or_calculus")
+    assert score(findings_factory(*((kind, "marked", 0.6) for kind in kinds))).overall == 1
+
+
+def test_how_sure_the_model_was_makes_no_difference(findings_factory):
+    assert score(findings_factory(("crowding", "mild", 0.5))) == score(findings_factory(("crowding", "mild", 0.95)))
+
+
+def test_the_same_crookedness_only_counts_once(findings_factory):
+    both = score(findings_factory(("crowding", "moderate", 0.7), ("misalignment", "mild", 0.7)))
+    assert both == score(findings_factory(("crowding", "moderate", 0.7)))
+
+
+def test_every_point_lost_belongs_to_a_note(findings_factory):
+    f = findings_factory(
+        ("crowding", "moderate", 0.7), ("plaque_or_calculus", "mild", 0.6), ("gum_recession", "marked", 0.6)
+    )
     lost: dict[str, float] = {}
     for d in deductions(f):
-        assert d.dimension in WEIGHTS and 0 <= d.observation < len(f.observations)
-        lost[d.dimension] = lost.get(d.dimension, 0) + d.points
-    assert {dim: round(100 - lost.get(dim, 0)) for dim in WEIGHTS} == scores.model_dump(exclude={"overall"})
+        assert d.dimension == PART[f.observations[d.observation].category]
+        lost[d.dimension] = max(lost.get(d.dimension, 0), d.points)
+    parts = score(f).model_dump()
+    overall = parts.pop("overall")
+    assert parts == {part: 10 - lost.get(part, 0) for part in parts}
+    assert overall == 10 - sum(lost.values())
+
+
+def test_every_kind_of_note_counts_somewhere_but_a_spot_never_does():
+    """What a spot is, nobody can tell from a photo. It's about being seen, not about looks."""
+    assert set(Category) - set(PART) == {Category.SOFT_TISSUE_LESION}
+    assert set(PART) == set(POINTS) and set(PART.values()) == set(Scores.model_fields) - {"overall"}
+    for steps in POINTS.values():
+        assert 0 < steps[Severity.MILD] < steps[Severity.MODERATE] < steps[Severity.MARKED] < 10
+
+
+def _left(kind: str, severity: str, findings_factory) -> dict[str, float]:
+    catalog = load_catalog(KNOWLEDGE / "catalog.yaml")
+    [note] = deductions(findings_factory((kind, severity, 0.9)), catalog.treatments.values())
+    return note.after
+
+
+def test_a_treatment_gives_back_only_what_it_can_change(findings_factory):
+    assert _left("crowding", "moderate", findings_factory) == {"ALIGNERS": 0, "BRACES": 0}
+    assert _left("crowding", "marked", findings_factory) == {"BRACES": 0}  # too much for aligners
+    assert _left("missing_tooth", "mild", findings_factory) == {"IMPLANT": 0, "BRIDGE": 0}
+
+
+def test_some_treatments_leave_something(findings_factory):
+    """A cleaning takes stains off but not the tooth's own colour, and gums don't grow back."""
+    colour = _left("discoloration", "moderate", findings_factory)
+    assert (
+        colour["WHITEN_HOME"]
+        == colour["WHITEN_OFFICE"]
+        == 0
+        < colour["CLEAN"]
+        == POINTS[Category.DISCOLORATION]["mild"]
+    )
+    assert "SRP" not in _left("gum_recession", "marked", findings_factory)
+    assert "RCT" not in _left("visible_decay", "marked", findings_factory)
 
 
 def test_poor_photo_is_not_scored(findings_factory):

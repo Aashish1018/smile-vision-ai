@@ -78,7 +78,6 @@ async def _screen(c: Container, scan: Scan, raw: bytes, measured: Measured | Non
         await c.objects.put(preview_key, result.preview.image)
     scan.original_key, scan.preview_key, scan.preview_applied = original_key, preview_key, bool(preview_key)
     scan.findings = result.findings.model_dump(mode="json")
-    scan.scores = result.scores.model_dump() if result.scores else None
     scan.triage = result.triage.model_dump(mode="json")
     scan.model_meta = {
         "prompt_version": result.prompt_version,

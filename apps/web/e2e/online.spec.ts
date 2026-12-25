@@ -82,7 +82,7 @@ test("a smile that needs a dentist first gets nothing but the way there", async 
   await expect(page.getByRole("heading", { level: 1, name: "See a dentist first" })).toBeVisible();
   await page.getByRole("button", { name: "Ask for an examination" }).click();
   await expect(page.locator(".plan-steps > li")).toHaveText([/examination/]);
-  await expect(page.locator("main")).not.toContainText(/₹|out of 100|whiter|brighter|aligners|veneers|bonding/i);
+  await expect(page.locator("main")).not.toContainText(/₹|out of 10|whiter|brighter|aligners|veneers|bonding/i);
   await expect(page.getByRole("button", { name: "When can't it wait?" })).toBeVisible();
 });
 

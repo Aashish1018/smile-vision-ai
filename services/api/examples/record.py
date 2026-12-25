@@ -223,13 +223,12 @@ async def record(library: HybridRetriever) -> tuple[dict[str, Any], dict[str, by
             clinic_slug="",
             preview_applied=name in brighter,
             findings=result.findings.model_dump(mode="json"),
-            scores=result.scores.model_dump() if result.scores else None,
             triage=result.triage.model_dump(mode="json"),
             model_meta={},
         )
         agents[name] = AgentDeps(llm=llm, retriever=library, catalog=catalog)
         mouths[name] = {
-            "scan": ScanOut.of(scan).model_dump(mode="json"),
+            "scan": ScanOut.of(scan, catalog).model_dump(mode="json"),
             "plans": {
                 slug: (await Clinic(slug, result, agents[name]).plan()).model_dump(mode="json")
                 for slug in catalog.clinics

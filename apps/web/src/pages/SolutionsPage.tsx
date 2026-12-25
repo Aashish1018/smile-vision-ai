@@ -17,6 +17,7 @@ import { useBrushTimer } from "@/hooks/useBrushTimer";
 import { api, EXAMPLE, type Article, type Clinic, type Scan, type Treatment } from "@/lib/api";
 import { formatDate, unstopped } from "@/lib/labels";
 import { reducedMotion } from "@/lib/motion";
+import { lift } from "@/lib/score";
 import { clearStage, setStage } from "@/stage/store";
 import "@/components/solutions/solutions.css";
 
@@ -74,6 +75,7 @@ function Solutions({ scan, treatments, articles, clinics, clinic, waiting, onCli
     return {
       articles,
       currency: serious || waiting ? null : clinic.currency,
+      lift: (code) => (scan?.scores ? lift(scan.deductions, code) : 0),
       planned: steps ? { codes: steps.map((s) => s.code), label: scan.plan!.status === "approved" ? "In your plan" : "In your draft plan" } : null,
     };
   }, [articles, clinic.currency, scan, serious, waiting]);

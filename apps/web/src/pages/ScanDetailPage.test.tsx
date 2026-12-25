@@ -16,7 +16,7 @@ const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 
 const SCAN = {
   id: "s1", clinic: "a", created_at: "2026-11-19T10:00:00Z", preview_available: true, share_token: null, plan: null,
   triage: { level: "routine", reasons: [] },
-  scores: { overall: 91, color: 82, alignment: 100, spacing: 100, tooth_integrity: 94, gum_health: 100 },
+  scores: { overall: 8, color: 8.5, alignment: 10, spacing: 10, tooth_integrity: 9.5, gum_health: 10 },
   deductions: [],
   findings: {
     image_quality: "good", teeth_visible: true, quality_issues: [], summary: "A yellow tint.",
@@ -60,7 +60,7 @@ describe("ScanDetailPage", () => {
   it("offers a plan and every option for a routine photo", async () => {
     scan = SCAN;
     await open();
-    expect(screen.getByRole("heading", { name: "91 out of 100" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "8 out of 10" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Draft my plan" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See every option" })).toHaveAttribute("href", "/app/solutions?scan=s1");
     expect(screen.getByRole("button", { name: "How long does whitening last?" })).toBeInTheDocument();
@@ -75,7 +75,7 @@ describe("ScanDetailPage", () => {
     expect(screen.getByRole("heading", { name: "The visit comes first" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ask for an examination" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "See every option" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/out of 100/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/out of 10/)).not.toBeInTheDocument();
     // Not even as something to ask about.
     expect(screen.getByRole("button", { name: "When can't it wait?" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /whitening|bonding|veneers|aligners/i })).not.toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("a photo that was looked at before", () => {
     await open();
     await userEvent.click(screen.getByRole("button", { name: "Look again" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Please wait a minute");
-    expect(screen.getByRole("heading", { name: "91 out of 100" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "8 out of 10" })).toBeInTheDocument();
   });
 
   it("stays as it is once there's a plan, or when a dentist should look first", async () => {
@@ -138,7 +138,7 @@ describe("a photo that nobody has looked at", () => {
     expect(screen.getByRole("button", { name: /Crooked teeth/ })).toHaveTextContent("It stands about 2 mm higher");
     expect(screen.queryByRole("button", { name: "Draft my plan" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "See every option" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/out of 100/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/out of 10/)).not.toBeInTheDocument();
   });
 
   it("can be looked at again without sending it again", async () => {
@@ -146,7 +146,7 @@ describe("a photo that nobody has looked at", () => {
     second = () => events(["stage", { stage: "screening" }], ["scan", SCAN]);
     await open();
     await userEvent.click(screen.getByRole("button", { name: "Look again" }));
-    expect(await screen.findByRole("heading", { name: "91 out of 100" }, { timeout: 2000 })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "8 out of 10" }, { timeout: 2000 })).toBeInTheDocument();
     expect(screen.queryByText(/no need for a new one/)).not.toBeInTheDocument();
   });
 

@@ -42,7 +42,6 @@ class Scan(Base):
     preview_key: Mapped[str | None] = mapped_column(String(256))
     preview_applied: Mapped[bool] = mapped_column(Boolean, default=False)
     findings: Mapped[dict[str, Any]]
-    scores: Mapped[dict[str, Any] | None]
     triage: Mapped[dict[str, Any]]
     teeth: Mapped[dict[str, Any] | None]  # measured on the phone, see vision/measured.py
     model_meta: Mapped[dict[str, Any]]

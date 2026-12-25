@@ -85,7 +85,7 @@ async def pending_reviews(ctx: Context) -> list[dict[str, Any]]:
     for p in await plans.pending_reviews(_container(ctx), _agent()):
         scan = p.scan
         scan.plan = p
-        out.append(ScanOut.of(scan).model_dump(mode="json"))
+        out.append(ScanOut.of(scan, _container(ctx).catalog).model_dump(mode="json"))
     return out
 
 

@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApiImage } from "@/hooks/useApiImage";
 import { api, ApiError, EXAMPLE, type SharedScan } from "@/lib/api";
-import { formatDate, SCORE_PARTS } from "@/lib/labels";
+import { formatDate } from "@/lib/labels";
+import { toColumns } from "@/lib/score";
 import { clearStage, usePrint } from "@/stage/store";
 import { useAct } from "@/stage/useAct";
 
@@ -47,7 +48,7 @@ function Smile({ shared: { scores, clinic_name, created_at }, from }: { shared: 
   const after = useApiImage(`${from}/preview`, { auth: false });
   const [taken, setTaken] = useState(false);
   const top = useAct<HTMLDivElement>(taken ? "smile" : "print");
-  const chart = useMemo(() => ({ columns: scores ? SCORE_PARTS.map(({ key, name }) => ({ name, value: scores[key] })) : [] }), [scores]);
+  const chart = useMemo(() => ({ columns: scores ? toColumns(scores) : [] }), [scores]);
   usePrint(before.url);
   useEffect(() => clearStage, []);
 
@@ -69,7 +70,7 @@ function Smile({ shared: { scores, clinic_name, created_at }, from }: { shared: 
           id="score"
           act="chart"
           subject={chart}
-          title={[`${scores.overall} out of 100`]}
+          title={[`${scores.overall} out of 10`]}
           lead="A cosmetic summary, not a clinical measurement. The notes behind it stay with them"
         >
           <ScoreParts scores={scores} />

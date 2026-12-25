@@ -44,9 +44,9 @@ export function Changes({ now, before }: { now: Scored; before: Scored }) {
               <tr aria-hidden="true">
                 <td colSpan={4}>
                   <div className="moved">
-                    <span style={{ left: `${Math.min(part.before, part.now)}%`, width: `${Math.abs(part.by)}%` }} />
-                    <i className="then" style={{ left: `${part.before}%` }} />
-                    <i style={{ left: `${part.now}%` }} />
+                    <span style={{ left: `${Math.min(part.before, part.now) * 10}%`, width: `${Math.abs(part.by) * 10}%` }} />
+                    <i className="then" style={{ left: `${part.before * 10}%` }} />
+                    <i style={{ left: `${part.now * 10}%` }} />
                   </div>
                 </td>
               </tr>

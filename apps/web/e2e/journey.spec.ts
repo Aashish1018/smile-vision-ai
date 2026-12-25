@@ -30,6 +30,11 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   await expect(note).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByText(/not a diagnosis/).first()).toBeVisible();
 
+  // Ticking a treatment lifts the score, at this clinic's price.
+  await expect(page.getByRole("heading", { name: "8 out of 10" })).toBeVisible();
+  await page.getByRole("checkbox", { name: /home whitening/ }).check();
+  await expect(page.locator("#whatif").getByRole("status")).toContainText(/^8to9.5out of 10₹.* at /);
+
   await page.getByRole("button", { name: "Draft my plan" }).click();
   await expect(page.getByText("Awaiting dentist review")).toBeVisible();
   await expect(page.getByText("In-office whitening").first()).toBeVisible();
@@ -100,7 +105,7 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   await stranger.goto(link);
   await expect(stranger.getByRole("heading", { level: 1, name: "Someone sent you a smile" })).toBeVisible();
   await expect(stranger.getByAltText("Their photo")).toBeVisible();
-  await expect(stranger.getByRole("heading", { name: /out of 100/ })).toBeVisible();
+  await expect(stranger.getByRole("heading", { name: /out of 10/ })).toBeVisible();
   await expect(stranger.getByText(/Discoloration/i)).toHaveCount(0);
   await page.getByRole("button", { name: "Stop sharing" }).click();
   await expect(page.getByRole("button", { name: "Create link" })).toBeVisible();

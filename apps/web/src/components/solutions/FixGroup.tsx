@@ -18,6 +18,8 @@ export interface Shelf {
   currency: string | null;
   /** Codes in this patient's plan, and what to call that plan. */
   planned: { codes: string[]; label: string } | null;
+  /** By how much a treatment would lift the score of the photo. */
+  lift: (code: string) => number;
 }
 
 /** Time for the camera to travel, on top of the act itself. */
@@ -122,7 +124,8 @@ function FixRow({ option: { treatment, fix }, shelf, on, open, onPress, onPoint 
 }) {
   const id = useId();
   const price = shelf.currency && priceOf(treatment, shelf.currency);
-  const tags = [shelf.planned?.codes.includes(treatment.code) && shelf.planned.label, treatment.requires_exam && "Exam first"].filter(Boolean);
+  const up = shelf.lift(treatment.code);
+  const tags = [up > 0 && `+${up} ${up === 1 ? "point" : "points"}`, shelf.planned?.codes.includes(treatment.code) && shelf.planned.label, treatment.requires_exam && "Exam first"].filter(Boolean);
   return (
     <li className="fix" data-on={on || undefined}>
       <h3>
