@@ -56,6 +56,7 @@ apps/web/                 React 19, Vite, TypeScript, shadcn/ui (pnpm)
   src/landing/            the landing page (React Three Fiber, GSAP, Lenis); see docs/landing-page.md
   src/stage/              the jaw on every app screen. It outlives page changes; pages ask it for an "act" (store.ts)
   src/pages/              one file per route          src/lib/api-types.ts   generated, never hand-edit
+  scripts/people/         makes up people and photographs them (Blender), with the right answers beside each photo
 services/api/             FastAPI, Python 3.12 (uv)
   src/smileos/
     container.py          the only place dependencies are wired
@@ -110,7 +111,8 @@ cd apps/web && pnpm test:e2e
 - **There is no sign-in, on purpose.** `apps/web/src/lib/session.ts` gives each browser its own id. Anyone can open the
   clinic side, so the online version has no server and takes no real photos.
 - A decision that is hard to reverse gets an ADR. If it overturns an old one, mark the old one superseded.
-- Never commit a real person's mouth. Fixtures are synthetic or licensed, with the licence noted.
+- Never commit a real person's mouth. Fixtures are synthetic or licensed, with the licence noted. Need a photo? Make a
+  person up with `apps/web/scripts/people`.
 - Keep the README honest: if a claim in it stops being true, fix it in the same pull request.
 - Finished a step? Tick it in the roadmap and move its laws above to "Now".
 

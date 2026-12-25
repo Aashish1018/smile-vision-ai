@@ -206,9 +206,11 @@ docs/                  ROADMAP.md (where this is going) · landing-page.md · ad
   mostly work on the web side.
 - **The two Mumbai clinics are placeholders.** Their price ranges follow published starting prices where there are any
   ([sources](docs/landing-page.md#where-the-mumbai-prices-come-from)); the rest are estimates.
-- **The whitening preview is classical segmentation** (Lab colour thresholds plus lip-region connected
-  components). It works on clear frontal and profile smiles and declines when unsure, but it can leak onto
-  bright backgrounds in profile shots. It only simulates whitening, not orthodontic or restorative outcomes.
+- **The whitening preview is classical segmentation** (Lab colour, and the hole in the red of lips and gums). It's
+  measured on [six photos of made-up people](apps/web/scripts/people/README.md) in four kinds of light, where it finds
+  79 to 97% of the lit teeth, and under 4% of what it marks isn't one. It hasn't been measured on real people or in
+  profile. Where it finds no open mouth, there is no preview. It only simulates whitening, not orthodontic or
+  restorative outcomes.
 - **Findings are only as good as the vision model.** Small local models miss subtle issues; that's why
   everything is framed as screening, with low escalation thresholds and dentist review.
 - **The knowledge base is a curated set of summaries** written for this project, citing NHS, NIDCR, ADA, AAO and
