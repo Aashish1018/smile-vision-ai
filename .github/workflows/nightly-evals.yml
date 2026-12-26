@@ -40,6 +40,13 @@ jobs:
           docker exec ollama find / -xdev -name 'libggml-cpu-sapphirerapids.so' -print -delete | grep .
           docker exec ollama ollama pull "$MODEL"
       - run: uv sync --locked
+      - name: Which judge do we keep?
+        run: |
+          set -o pipefail
+          export LLM_PROVIDERS="[{\"name\":\"ollama\",\"base_url\":\"http://localhost:11434/v1\",\"chat_model\":\"$MODEL\",\"vision_model\":\"$MODEL\"}]"
+          uv run --group judge python -m evals.bakeoff | tee bakeoff.txt
+        env:
+          ENV: test
       - name: Run answer evals (tracked, not gated)
         run: |
           export LLM_PROVIDERS="[{\"name\":\"ollama\",\"base_url\":\"http://localhost:11434/v1\",\"chat_model\":\"$MODEL\",\"vision_model\":\"$MODEL\"}]"
@@ -60,3 +67,4 @@ jobs:
             services/api/eval-report.json
             services/api/ollama.log
             services/api/cpu.txt
+            services/api/bakeoff.txt

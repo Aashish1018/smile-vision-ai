@@ -1,0 +1,3 @@
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+avx2 avx512_bf16 avx512_bitalg avx512_vbmi2 avx512_vnni avx512_vp2intersect avx512_vpopcntdq avx512bw avx512cd avx512dq avx512f avx512ifma avx512vbmi avx512vl avx_vnni 

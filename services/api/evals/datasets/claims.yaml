@@ -1,0 +1,35 @@
+# Is this sentence backed by this passage? Half are, in the words that an answer would use. The other half are wrong in one
+# detail: a number, a direction, who it's for, or something that sounds right but isn't in our library.
+# A judge that gets these wrong has no business grading answers. `evals/run.py --suite judge` grades the judge.
+- {source: teeth-whitening#timeline-and-results, supported: "Whitening results usually last between 6 months and 3 years.", unsupported: "Whitening results usually last between 3 and 6 years."}
+- {source: teeth-whitening#timeline-and-results, supported: "How long the shade lasts depends on your diet and on whether you smoke.", unsupported: "How long the shade lasts depends on your age."}
+- {source: teeth-whitening#what-it-is, supported: "Whitening won't change the colour of crowns or fillings.", unsupported: "Whitening also lightens crowns and fillings."}
+- {source: teeth-whitening#who-it-suits, supported: "If you have untreated decay, whitening is usually put off until it has been treated.", unsupported: "You can whiten your teeth while decay is still untreated."}
+- {source: teeth-whitening#how-it-works, supported: "With home whitening, you wear custom trays every day for 2 to 4 weeks.", unsupported: "With home whitening, you wear custom trays every day for 2 to 4 months."}
+- {source: teeth-whitening#risks-and-side-effects, supported: "Sensitive teeth and irritated gums are the most common side effects, and they are temporary.", unsupported: "Permanent tooth sensitivity is the most common side effect."}
+- {source: porcelain-veneers#how-it-works, supported: "A thin layer of enamel, roughly 0.3 to 0.7 mm, is removed for a veneer.", unsupported: "A layer of enamel of about 3 to 7 mm is removed for a veneer."}
+- {source: porcelain-veneers#timeline-and-results, supported: "Veneers can't be undone, because enamel is taken away.", unsupported: "Veneers are reversible, because no enamel is taken away."}
+- {source: porcelain-veneers#who-it-suits, supported: "Veneers won't correct a bite problem.", unsupported: "Veneers are a good way to correct a bite problem."}
+- {source: clear-aligners#who-it-suits, supported: "Aligner trays need to be worn 20 to 22 hours a day.", unsupported: "Aligner trays only need to be worn at night."}
+- {source: clear-aligners#who-it-suits, supported: "Decay and gum disease have to be treated before teeth are moved.", unsupported: "Gum disease can be treated once the teeth have been moved."}
+- {source: clear-aligners#timeline-and-results, supported: "You need a retainer after aligners because teeth tend to drift back.", unsupported: "You need a retainer for one month after aligners, and then you can stop."}
+- {source: clear-aligners#how-it-works, supported: "You get a new set of trays every one to two weeks.", unsupported: "You get a new set of trays every one to two months."}
+- {source: braces#timeline-and-results, supported: "Braces usually take one to two years.", unsupported: "Braces usually take three to four years."}
+- {source: braces#cost-factors, supported: "Metal braces are generally cheaper than ceramic or lingual ones.", unsupported: "Ceramic braces are generally cheaper than metal ones."}
+- {source: braces#risks-and-side-effects, supported: "Not brushing well around the brackets raises the risk of decay.", unsupported: "Braces protect the teeth underneath them from decay."}
+- {source: dental-bonding#who-it-suits, supported: "Bonding is usually reversible, since little or no enamel is removed.", unsupported: "Bonding is irreversible, since a lot of enamel is removed."}
+- {source: dental-bonding#timeline-and-results, supported: "Have your teeth whitened before bonding, because the composite keeps its colour.", unsupported: "Have your teeth whitened after bonding, so that the composite gets lighter too."}
+- {source: dental-bonding#risks-and-side-effects, supported: "Composite chips and stains more easily than porcelain does.", unsupported: "Porcelain chips and stains more easily than composite does."}
+- {source: dental-bonding#risks-and-side-effects, supported: "Biting your nails or chewing ice can shorten the life of bonding.", unsupported: "Drinking cold water can shorten the life of bonding."}
+- {source: dental-crowns#timeline-and-results, supported: "A crown typically lasts 10 to 15 years or longer.", unsupported: "A crown typically lasts a lifetime and never needs replacing."}
+- {source: dental-crowns#who-it-suits, supported: "On healthy front teeth, bonding or veneers are usually considered before a crown.", unsupported: "On healthy front teeth, a crown is usually the first choice."}
+- {source: dental-implants#risks-and-side-effects, supported: "Implants fail to integrate more often in people who smoke.", unsupported: "Smoking has no effect on whether an implant integrates."}
+- {source: dental-implants#how-it-works, supported: "The implant needs 2 to 6 months to join with the bone before the final crown goes on.", unsupported: "The final crown goes on the implant within 2 to 6 days."}
+- {source: dental-implants#timeline-and-results, supported: "Bridges commonly last 10 to 15 years.", unsupported: "Bridges commonly outlast implants."}
+- {source: fillings-and-tooth-decay#risks-and-side-effects, supported: "Cavities should be treated before you get veneers.", unsupported: "Veneers should be fitted before cavities are treated."}
+- {source: fillings-and-tooth-decay#who-it-suits, supported: "Very early decay can sometimes be reversed with fluoride and better hygiene.", unsupported: "A cavity that has broken through the enamel can be reversed with fluoride."}
+- {source: gum-disease#who-it-suits, supported: "Your gums should be healthy and stable before you start whitening or braces.", unsupported: "Braces are a recommended way to stabilise unhealthy gums."}
+- {source: gum-disease#timeline-and-results, supported: "Bone that's lost to periodontitis usually doesn't come back.", unsupported: "Bone that's lost to periodontitis usually grows back within 2 weeks."}
+- {source: root-canal-treatment#how-it-works, supported: "A back tooth usually needs a crown after a root canal, so it doesn't break.", unsupported: "A back tooth is usually pulled out after a root canal."}
+- {source: mouth-cancer-warning-signs#warning-signs-to-get-checked, supported: "A mouth sore that hasn't healed after more than two weeks should be checked by a dentist or doctor.", unsupported: "A mouth sore only needs checking if it hasn't healed after two months."}
+- {source: mouth-cancer-warning-signs#what-it-is, supported: "An app can't rule out mouth cancer from a photo.", unsupported: "A clear photo is enough to rule out mouth cancer."}
