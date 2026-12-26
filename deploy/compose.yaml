@@ -1,0 +1,57 @@
+# SmileOS on a server of your own, with its own address and certificate. Point your domain at it, then:
+#   cp deploy/.env.example deploy/.env        # and fill it in
+#   docker compose -f deploy/compose.yaml up -d --build
+# Every visitor sees only their own scans, and photos are deleted after 30 days.
+name: smileos-online
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: smileos
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?}
+      POSTGRES_DB: smileos
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smileos"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ../services/api
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ENV: production
+      DATABASE_URL: postgresql://smileos:${DATABASE_PASSWORD}@db:5432/smileos
+      JWT_SECRET: ${JWT_SECRET:?}
+      VISITORS: own
+      KEEP_PHOTOS_DAYS: 30
+      AI_KEY: ${AI_KEY:-}
+      AI_PROVIDER: ${AI_PROVIDER:-google}
+      AI_CALLS_A_DAY: ${AI_CALLS_A_DAY:-40}
+    volumes: [objects:/app/var]
+
+  web:
+    build:
+      context: ../apps/web
+      args: { VITE_SITE_URL: "https://${DOMAIN:?}" }
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      API_ORIGIN: http://api:8000
+
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    command: caddy reverse-proxy --from ${DOMAIN} --to web:8080
+    ports: ["80:80", "443:443"]
+    volumes: [certificates:/data]
+
+volumes:
+  pgdata:
+  objects:
+  certificates:

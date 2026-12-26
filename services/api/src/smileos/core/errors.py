@@ -55,6 +55,12 @@ class ModelUnavailable(AppError):
     public_message = "The AI model is temporarily unavailable. Please try again shortly."
 
 
+class EnoughForToday(ModelUnavailable):
+    status_code = 429
+    code = "enough_for_today"
+    public_message = "The free AI has had enough for today. It's back tomorrow, or bring a key of your own."
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:

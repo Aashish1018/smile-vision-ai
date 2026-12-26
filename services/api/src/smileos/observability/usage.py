@@ -32,6 +32,7 @@ class LLMCall:
 
 class UsageRecorder(Protocol):
     async def record(self, call: LLMCall) -> None: ...
+    async def asked_today(self, provider: str) -> int: ...
 
 
 class MemoryUsageRecorder:
@@ -42,3 +43,6 @@ class MemoryUsageRecorder:
 
     async def record(self, call: LLMCall) -> None:
         self.calls.append(call)
+
+    async def asked_today(self, provider: str) -> int:
+        return sum(c.provider == provider and c.created_at.date() == datetime.now(UTC).date() for c in self.calls)

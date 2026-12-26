@@ -56,7 +56,7 @@ export async function answer(path: string, { method = "GET", body, signal }: Req
   const { pathname, searchParams } = new URL(path, "http://example");
   const clinic = searchParams.get("clinic");
   switch (`${method} ${pathname}`) {
-    case "POST /api/auth/dev-login":
+    case "POST /api/auth/visitor":
       return json({ access_token: "nobody" });
     case "GET /api/clinics":
       return json(recorded.clinics);

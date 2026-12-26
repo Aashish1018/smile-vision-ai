@@ -2,7 +2,8 @@
  * Typed client for the SmileOS API. Types are generated from the FastAPI OpenAPI spec
  * (`pnpm gen:api`), so a backend contract change surfaces as a compile error here.
  */
-import { aiHeaders, type AiChoice } from "./ai";
+import { aiChoice, aiHeaders, aiReady, type AiChoice } from "./ai";
+import { lendYourAi } from "./yours";
 import type { components } from "./api-types";
 import { chosenClinic, sessionToken, sideOf, type Side } from "./session";
 import { parseSSE } from "./sse";
@@ -62,16 +63,16 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
   return res!;
 }
 
-async function issueToken(email: string, side: Side): Promise<string> {
+async function issueToken(visitor: string, side: Side): Promise<string> {
   let clinic: string | null = null;
   if (side === "dentist") {
     const clinics = await request<Clinic[]>("/api/clinics", { auth: false });
     const saved = chosenClinic();
     clinic = clinics.find((c) => c.slug === saved)?.slug ?? clinics[0]?.slug ?? null;
   }
-  const { access_token } = await request<Schemas["TokenOut"]>("/api/auth/dev-login", {
+  const { access_token } = await request<Schemas["TokenOut"]>("/api/auth/visitor", {
     method: "POST",
-    json: { email, role: side, clinic },
+    json: { visitor, role: side, clinic },
     auth: false,
   });
   return access_token;
@@ -113,6 +114,10 @@ async function request<T>(
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
+/** Does something with the AI that was picked. If that's the one on this computer, the page asks it for the server. */
+const withAi = <T,>(work: (headers: Record<string, string>) => Promise<T>): Promise<T> =>
+  aiChoice().provider === "yours" && aiReady(aiChoice()) ? lendYourAi(sendWithSession, aiHeaders(), work) : work(aiHeaders());
+
 export const api = {
   clinics: () => request<Clinic[]>("/api/clinics", { auth: false }),
   /** With a clinic, its own prices come along. */
@@ -124,7 +129,7 @@ export const api = {
   deleteScan: (id: string) => request<void>(`/api/scans/${id}`, { method: "DELETE" }),
   share: (id: string, enabled: boolean, consent: boolean) =>
     request<Scan>(`/api/scans/${id}/share`, { method: "PUT", json: { enabled, consent } }),
-  createPlan: (id: string) => request<Plan>(`/api/scans/${id}/plan`, { method: "POST", headers: aiHeaders() }),
+  createPlan: (id: string) => withAi((headers) => request<Plan>(`/api/scans/${id}/plan`, { method: "POST", headers })),
   /** The models that can look at a photo: on the computer the API runs on, or at a company with this key. */
   models: ({ provider, key }: Pick<AiChoice, "provider" | "key">) =>
     request<Schemas["SeeingModels"]>("/api/models", { headers: { "X-AI-Provider": provider, ...(key && { "X-AI-Key": key }) } }),
@@ -163,10 +168,20 @@ export async function streamPost(
   onEvent: (event: string, data: unknown) => void,
   signal?: AbortSignal,
 ): Promise<void> {
+  return withAi((ai) => streamWith(ai, path, body, onEvent, signal));
+}
+
+async function streamWith(
+  ai: Record<string, string>,
+  path: string,
+  body: FormData | object,
+  onEvent: (event: string, data: unknown) => void,
+  signal?: AbortSignal,
+): Promise<void> {
   const isForm = body instanceof FormData;
   const res = await sendWithSession(path, {
     method: "POST",
-    headers: { ...aiHeaders(), ...(!isForm && { "Content-Type": "application/json" }) },
+    headers: { ...ai, ...(!isForm && { "Content-Type": "application/json" }) },
     body: isForm ? body : JSON.stringify(body),
     signal,
   });

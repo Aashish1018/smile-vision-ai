@@ -27,7 +27,7 @@ services:
     environment:
       ENV: development
       DATABASE_URL: postgresql+asyncpg://smileos:smileos@db:5432/smileos
-      ALLOW_DEV_LOGIN: "true"
+      VISITORS: shared
       LLM_PROVIDERS: >-
         [{"name":"ollama","base_url":"${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}",
           "chat_model":"${CHAT_MODEL:-gemma3:4b}","vision_model":"${VISION_MODEL:-gemma3:4b}","reasoning_effort":"none"}]

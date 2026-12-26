@@ -40,7 +40,7 @@ beforeEach(() => {
   URL.createObjectURL = () => "blob:picture";
   URL.revokeObjectURL = () => {};
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-    if (url.endsWith("/api/auth/dev-login")) return new Response(JSON.stringify({ access_token: "t" }));
+    if (url.endsWith("/api/auth/visitor")) return new Response(JSON.stringify({ access_token: "t" }));
     expect(url).toMatch(/\/api\/paint$/);
     sent.push({ headers: new Headers(init!.headers), body: init!.body as FormData });
     return answer();

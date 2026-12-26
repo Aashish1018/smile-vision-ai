@@ -49,12 +49,16 @@ answer is worse than no answer**. So the core design rule is:
 | Final say | **The dentist** (graph interrupt + resume) | `services/plans.py` |
 | Diagnostic wording ("you have…") | **Guardrail** rewrites it to screening language | `guardrails/safety.py` |
 
-## Online, without a server
+## Online
 
-The website has no server and no language model, because there is no sign-in yet and it shouldn't be sent real photos.
-**Try it on** works with a photo of your own, or with one of three people that AI made up, because all of it happens on your
-device. Treatments, prices and the library work too: `src/example/server.ts` plays back what the server says, and a test
-fails when that's out of date. Notes, a score and a plan need the server, and the pages say so.
+The site runs on Vercel, the API on Google Cloud Run and the database at Neon, deployed by GitHub Actions without a key in
+GitHub. **[How to put it online](docs/deploy.md)** has the few steps that need an account. Nobody signs in: every visitor sees
+only their own scans, on the patient's and on the dentist's side, and photos are deleted after 30 days
+([why](docs/adr/0011-visitors-without-accounts.md)).
+
+A build without a server works too, with less. **Try it on** needs none, because all of it happens on your device, with your
+photo or one of three people that AI made up. Treatments, prices and the library come from recordings in `src/example`, and a
+test fails when those are out of date. Notes, a score and a plan need the server, and the pages say so.
 
 ## Architecture
 
@@ -143,7 +147,8 @@ stateDiagram-v2
 - **Privacy by default.** The browser redraws a photo before sending it, so its location never leaves the phone. The
   server re-encodes it again, stores it privately, and serves it only to its owner or their clinic. PII is redacted before any model call. Share links are opt-in, need explicit
   consent, expose only images and scores, and can be revoked.
-- **Your own AI, if you like.** Google, OpenAI, Anthropic or OpenRouter instead of the model on your computer. The page says
+- **Your own AI, if you like.** Google, OpenAI, Anthropic or OpenRouter with your key, or the Ollama on your own computer, also
+  on the hosted site: the page carries the questions there and the answers back ([how](services/api/src/smileos/llm/relay.py)). The page says
   roughly what a photo costs and who gets it before you send it. Your key stays in your browser: the server uses it for one
   request and never stores or logs it, and a test looks for it in the database, the logs, the traces and the errors.
 - **Production hygiene.** Strict typing (pyright, TS `strict`), over 400 backend tests at 95% coverage and 250 for the
@@ -189,7 +194,7 @@ docker compose up --build
 
 No model and no graphics card? Start it all the same, and pick **Your own key** under "Which AI looks at it?" on the scan page.
 
-Open http://localhost:5173. There is nothing to sign in to: **Try a screening** opens the patient side, and the
+Open http://localhost:5173. There is nothing to sign in to: **Scan my smile** opens the patient side, and the
 switch at the top opens the clinic side, with the review queue and metrics. If port 5173 is taken:
 `WEB_PORT=5174 docker compose up`.
 
@@ -238,15 +243,14 @@ services/api/          FastAPI · Python 3.12 · uv · Pydantic v2 · SQLAlchemy
   examples/            records the answers for a web app without a server
   tests/               unit, agent, LLM-client, API integration, stub LLM for e2e
 docs/                  ROADMAP.md (where this is going) · landing-page.md · adr/ (design decisions) · history/
-.github/workflows/     ci · nightly-evals · release · codeql
+deploy/                sets up Google Cloud, or a server of your own
+.github/workflows/     ci · nightly-evals · release · deploy · codeql
 ```
 
 ## Known limitations
 
-- **There are no accounts, so don't host the server with real photos.** (The try-on is fine: it sends nothing, unless you press for a painted look, and that isn't stored.) Each browser gets its own patient id, but anyone who
-  opens the clinic side sees every scan sent to that demo clinic. The API refuses to start in production mode while
-  this is on (`ALLOW_DEV_LOGIN`). It already verifies tokens from an outside sign-in provider, so adding accounts is
-  mostly work on the web side.
+- **There are no accounts.** A visitor is a random id in their browser, so clearing its storage loses their scans. The server
+  verifies tokens from an outside sign-in provider already, so adding accounts is mostly work on the web side.
 - **The two Mumbai clinics are placeholders.** Their price ranges follow published starting prices where there are any
   ([sources](docs/landing-page.md#where-the-mumbai-prices-come-from)); the rest are estimates.
 - **The whitening preview is classical segmentation** (Lab colour, and the hole in the red of lips and gums). It's

@@ -56,7 +56,7 @@ describe("ScansPage", () => {
   const open = (scans: Scan[]) => {
     vi.stubGlobal("fetch", async (url: string) => {
       if (url.includes("/image/")) return new Response("", { status: 404 });
-      const body = url.endsWith("/dev-login") ? { access_token: "t" } : url.endsWith("/clinics") ? [{ slug: "a", name: "Clinic A", currency: "INR" }] : scans;
+      const body = url.endsWith("/auth/visitor") ? { access_token: "t" } : url.endsWith("/clinics") ? [{ slug: "a", name: "Clinic A", currency: "INR" }] : scans;
       return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
     });
     return render(

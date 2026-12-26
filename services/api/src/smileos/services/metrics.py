@@ -10,7 +10,7 @@ from sqlalchemy import Integer, case, func, select
 from smileos.container import Container
 from smileos.core.security import Principal
 from smileos.db.models import CarePlan, LLMCallRecord, Scan
-from smileos.services.scans import require_dentist
+from smileos.services.scans import on_the_desk
 
 WINDOW_DAYS = 30
 LAST_CALLS = 48  # per kind of call
@@ -18,7 +18,7 @@ LAST_CALLS = 48  # per kind of call
 
 async def clinic_metrics(c: Container, principal: Principal) -> dict[str, Any]:
     """Plans and photos are the clinic's own. Model calls carry no clinic, so those are the whole server's."""
-    clinic = require_dentist(principal)
+    ours = on_the_desk(principal)
     call = LLMCallRecord
     kind = (call.operation, call.model)
     recently = call.created_at > func.now() - func.make_interval(0, 0, 0, WINDOW_DAYS)
@@ -45,10 +45,10 @@ async def clinic_metrics(c: Container, principal: Principal) -> dict[str, Any]:
             .group_by(*kind)
         )
         calls = await session.execute(select(last).where(last.c.nth <= LAST_CALLS).order_by(last.c.created_at))
-        photos = await session.execute(select(level, func.count()).where(Scan.clinic_slug == clinic).group_by(level))
-        previews = select(func.avg(case((Scan.preview_applied, 1.0), else_=0.0))).where(Scan.clinic_slug == clinic)
+        photos = await session.execute(select(level, func.count()).where(ours).group_by(level))
+        previews = select(func.avg(case((Scan.preview_applied, 1.0), else_=0.0))).where(ours)
         plans = await session.execute(
-            select(CarePlan.status, func.count()).join(Scan).where(Scan.clinic_slug == clinic).group_by(CarePlan.status)
+            select(CarePlan.status, func.count()).join(Scan).where(ours).group_by(CarePlan.status)
         )
         edited = select(func.count()).select_from(CarePlan).join(Scan)
         beats: dict[tuple[str, str], list[dict[str, Any]]] = {}
@@ -73,7 +73,7 @@ async def clinic_metrics(c: Container, principal: Principal) -> dict[str, Any]:
             ],
             "triage": dict(photos.tuples().all()),
             "plans": dict(plans.tuples().all()),
-            "plans_edited": await session.scalar(edited.where(Scan.clinic_slug == clinic, CarePlan.edited)) or 0,
+            "plans_edited": await session.scalar(edited.where(ours, CarePlan.edited)) or 0,
             "preview_rate": round(float(await session.scalar(previews) or 0), 3),
             "checks": _latest_checks(c),
         }

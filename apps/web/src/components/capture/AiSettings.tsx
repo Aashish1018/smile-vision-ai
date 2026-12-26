@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AI_NAMES, aiReady, forgetAi, goToAi, saveAiChoice, useAiChoice, type AiChoice, type AiProvider } from "@/lib/ai";
 import { api, ApiError, type SeeingModel } from "@/lib/api";
+import { START_OLLAMA, yourModels } from "@/lib/yours";
 import { formatDate } from "@/lib/labels";
 import { canConnect, comesBack, keyFor, returned, signIn } from "@/lib/openrouter";
 import "./capture.css";
 
-type Company = Exclude<AiProvider, "local">;
+type Company = Exclude<AiProvider, "local" | "yours">;
 const KEYS: Record<Company, { at: string; note: string }> = {
   google: { at: "https://aistudio.google.com/api-keys", note: "With billing switched on, this one can also paint looks on the try-on page. Without it a key is free, and then Google may use what you send to improve its products" },
   openai: { at: "https://platform.openai.com/settings/organization/api-keys", note: "Needs credit in your account there" },
@@ -23,18 +24,18 @@ const price = ({ inr }: SeeingModel) => (inr == null ? "price not known" : inr =
 
 const modelsAt = ({ provider, key }: Pick<AiChoice, "provider" | "key">) => ({
   queryKey: ["models", provider, key],
-  queryFn: () => api.models({ provider, key }),
-  enabled: provider === "local" || !!key,
+  queryFn: () => (provider === "yours" ? yourModels() : api.models({ provider, key })),
+  enabled: provider === "local" || provider === "yours" || !!key,
   retry: false,
   staleTime: 600_000,
 });
 
 /** What there is to pick from, asked live, and which of them it is right now. */
 function useModels(choice: AiChoice) {
-  const { data, error, isPending } = useQuery(modelsAt(choice));
+  const { data, error, isPending, refetch } = useQuery(modelsAt(choice));
   const models = data?.models ?? [];
   const picked = models.find((m) => m.id === choice.model) ?? models.find((m) => m.id === data?.start_with) ?? models[0];
-  return { data, error, isPending, models, picked };
+  return { data, error, isPending, refetch, models, picked };
 }
 
 /** Which AI looks at the photo: the one on this computer, one with your own key, or one you pay for as you go. */
@@ -44,18 +45,24 @@ export function AiSettings() {
   const own = OWN_KEY.find((p) => p === provider);
   const { data } = useQuery(modelsAt({ provider: "local" }));
   const elsewhere = data?.here === false;
+  const none = elsewhere && !data.models.length;
   const name = useId();
   return (
     <fieldset>
       <legend className="mb-3 text-xl font-bold tracking-[-0.025em]">Which AI looks at it?</legend>
       <div className="choices ai-ways">
-        <Way
-          name={name}
-          title={elsewhere ? "As it comes" : "This computer"}
-          says={elsewhere ? "The AI this app was set up with" : data ? "Free, and the photo stays here" : "Free"}
-          checked={provider === "local"}
-          onPick={() => goToAi("local")}
-        />
+        {!none && (
+          <Way
+            name={name}
+            title={elsewhere ? "As it comes" : "This computer"}
+            says={elsewhere ? "Free, a few times a day for everybody together" : data ? "Free, and the photo stays here" : "Free"}
+            checked={provider === "local"}
+            onPick={() => goToAi("local")}
+          />
+        )}
+        {elsewhere && (
+          <Way name={name} title="Your computer" says="Free, with Ollama running on it" checked={provider === "yours"} onPick={() => goToAi("yours")} />
+        )}
         <Way name={name} title="Your own key" says="Google, OpenAI or Anthropic" checked={!!own} onPick={() => goToAi("google")} />
         <Way name={name} title="Pay as you go" says="Nearly any model, by OpenRouter" checked={provider === "openrouter"} onPick={() => goToAi("openrouter")} />
       </div>
@@ -69,7 +76,11 @@ export function AiSettings() {
             ))}
           </div>
         )}
-        <Models key={provider} choice={choice} />
+        {provider === "local" && none ? (
+          <p className="font-semibold">This site has no AI of its own yet, so pick yours. Without one you still get your teeth measured, and the try-on</p>
+        ) : (
+          <Models key={provider} choice={choice} />
+        )}
       </div>
     </fieldset>
   );
@@ -100,8 +111,8 @@ function Way({ name, title, says, checked, onPick }: { name: string; title: stri
 
 function Models({ choice }: { choice: AiChoice }) {
   const { provider, key } = choice;
-  const local = provider === "local";
-  const { data, error, isPending, models, picked } = useModels(choice);
+  const local = provider === "local" || provider === "yours";
+  const { data, error, isPending, refetch, models, picked } = useModels(choice);
   const pick = (model: SeeingModel, think = choice.think) => saveAiChoice({ ...choice, model: model.id, think: think && model.thinks });
 
   // What it says here is what gets used, also before anybody has picked, or when the last pick is gone.
@@ -128,9 +139,13 @@ function Models({ choice }: { choice: AiChoice }) {
         </p>
       )}
       {error ? (
-        <p role="alert" className="font-semibold">
-          {reason(error)}
-        </p>
+        provider === "yours" ? (
+          <NoOllama onRetry={refetch} />
+        ) : (
+          <p role="alert" className="font-semibold">
+            {reason(error)}
+          </p>
+        )
       ) : isPending ? (
         <p className="text-muted-foreground">{local ? "Asking which models are here" : `Asking ${AI_NAMES[provider]} for its models`}</p>
       ) : !picked ? (
@@ -178,10 +193,29 @@ function Models({ choice }: { choice: AiChoice }) {
   );
 }
 
+/** The page can't tell whether Ollama is off or only doesn't know this site, so it says how to start it for both. */
+function NoOllama({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div role="alert" className="grid max-w-[60ch] gap-3">
+      <p className="font-semibold">We can't reach Ollama on this computer</p>
+      <p className="text-sm text-muted-foreground">
+        Quit it if it's running, then start it like this, so that it answers this page. Your browser may also ask whether this site may reach your
+        computer
+      </p>
+      <code className="select-all break-all rounded-2xl bg-muted px-4 py-3 text-sm">{START_OLLAMA}</code>
+      <Button variant="secondary" className="w-fit" onClick={() => onRetry()}>
+        Try again
+      </Button>
+    </div>
+  );
+}
+
 function Where({ provider, here }: { provider: AiProvider; here: boolean }) {
   return (
     <p className="max-w-[56ch] text-sm text-muted-foreground">
-      {provider !== "local"
+      {provider === "yours"
+        ? "The AI runs on your computer. Our server prepares each question and checks the answer, and no company gets your photo"
+        : provider !== "local"
         ? `${AI_NAMES[provider]} gets your photo, the notes for your plan and what you ask in the chat${
             provider === "openrouter" ? ", and passes them on to whoever runs the model" : ""
           }. The key stays in this browser, and our server only passes it on`
@@ -296,9 +330,11 @@ export function WhereTo() {
   const inr = think ? picked?.inr_thinking : picked?.inr;
   return (
     <span className="mt-1 block font-semibold text-foreground">
-      {aiReady(choice)
+      {provider === "yours" && aiReady(choice)
+        ? "Then the AI on your computer looks at it, so keep this page open"
+        : aiReady(choice)
         ? `Your photo then goes to ${AI_NAMES[provider]}${inr ? `, for ${rupees(inr)}` : ""}`
-        : "First check your key, or let this computer look"}
+        : "First pick an AI that's ready"}
     </span>
   );
 }

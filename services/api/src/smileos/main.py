@@ -11,12 +11,13 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from smileos.api.deps import AI_HEADERS
-from smileos.api.routes import chat, clinic, misc, models, painting, scans
+from smileos.api.routes import chat, clinic, misc, models, painting, relay, scans
 from smileos.container import Container, ingest_knowledge
 from smileos.core.config import Settings, get_settings
 from smileos.core.errors import install_error_handlers
 from smileos.core.logging import configure_logging, log
 from smileos.observability.tracing import configure_tracing
+from smileos.services.scans import forget_old
 
 
 def create_app(settings: Settings | None = None, container_factory=None) -> FastAPI:
@@ -31,7 +32,9 @@ def create_app(settings: Settings | None = None, container_factory=None) -> Fast
             if await container.store.count() == 0:
                 await ingest_knowledge(container)
             app.state.container = container
-            log.info("startup_complete", env=settings.env, providers=[p.name for p in settings.llm_providers])
+            forgotten = await forget_old(container)
+            ais = [p.name for p in container.settings.llm_providers]
+            log.info("startup_complete", env=settings.env, providers=ais, forgotten_scans=forgotten)
             yield
 
     app = FastAPI(
@@ -63,7 +66,7 @@ def create_app(settings: Settings | None = None, container_factory=None) -> Fast
         return response
 
     install_error_handlers(app)
-    for r in (misc.router, models.router, scans.router, painting.router, clinic.router, chat.router):
+    for r in (misc.router, models.router, relay.router, scans.router, painting.router, clinic.router, chat.router):
         app.include_router(r)
     return app
 

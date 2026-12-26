@@ -57,7 +57,7 @@ async def get_principal(c: ContainerDep, authorization: Annotated[str | None, He
         if role := meta.get("smileos_role"):
             profile.role = role
             profile.clinic_slug = meta.get("smileos_clinic")
-        return Principal(sub=sub, role=profile.role, clinic=profile.clinic_slug)  # type: ignore[arg-type]
+        return Principal(sub=sub, role=profile.role, clinic=profile.clinic_slug, only=meta.get("smileos_only"))  # type: ignore[arg-type]
 
 
 PrincipalDep = Annotated[Principal, Depends(get_principal)]

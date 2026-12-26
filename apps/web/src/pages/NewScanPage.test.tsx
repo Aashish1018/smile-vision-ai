@@ -41,7 +41,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (url.endsWith("/api/clinics")) return json([{ slug: "a", name: "Clinic A", currency: "INR" }, { slug: "b", name: "Clinic B", currency: "INR" }]);
     if (url.includes("/api/treatments")) return json([{ code: "EXAM", low: url.endsWith("=a") ? 500 : 1000 }]);
-    if (url.endsWith("/api/auth/dev-login")) return json({ access_token: "t" });
+    if (url.endsWith("/api/auth/visitor")) return json({ access_token: "t" });
     if (url.endsWith("/api/models")) return json(MODELS);
     headers = new Headers(init!.headers);
     sent = init!.body as FormData;

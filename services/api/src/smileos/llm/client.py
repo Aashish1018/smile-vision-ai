@@ -17,7 +17,7 @@ import asyncio
 import base64
 import re
 import time
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from typing import Any, Protocol, TypeVar
 
 import httpx2
@@ -25,7 +25,7 @@ import openai
 from pydantic import BaseModel, ValidationError
 
 from smileos.core.config import LLMProvider, Settings
-from smileos.core.errors import ModelUnavailable
+from smileos.core.errors import EnoughForToday, ModelUnavailable
 from smileos.core.logging import log
 from smileos.llm.faults import ERRORS, Fault, YourAIFailed, fault_in, fault_of, said
 from smileos.observability.tracing import tracer
@@ -62,6 +62,26 @@ class ChatModel(Protocol):
     ) -> T: ...
 
     def stream(self, *, operation: str, system: str, messages: list[dict]) -> AsyncIterator[str]: ...
+
+
+class Rationed:
+    """The server's own AI, which visitors use for free, so there's an end to it every day."""
+
+    def __init__(self, model: ChatModel, a_day: int, asked_today: Callable[[], Awaitable[int]]) -> None:
+        self._model, self._a_day, self._asked_today = model, a_day, asked_today
+
+    async def _check(self) -> None:
+        if await self._asked_today() >= self._a_day:
+            raise EnoughForToday()
+
+    async def structured(self, **asked: Any) -> Any:
+        await self._check()
+        return await self._model.structured(**asked)
+
+    async def stream(self, **asked: Any) -> AsyncIterator[str]:
+        await self._check()
+        async for word in self._model.stream(**asked):
+            yield word
 
 
 def _user_content(text: str, images: Sequence[bytes]) -> str | list[dict]:

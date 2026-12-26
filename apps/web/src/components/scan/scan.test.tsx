@@ -16,7 +16,7 @@ function mockApi(response: Response) {
   return vi
     .spyOn(globalThis, "fetch")
     .mockImplementation(async (url) =>
-      String(url).endsWith("/api/auth/dev-login") ? Response.json({ access_token: "t", token_type: "bearer" }) : response,
+      String(url).endsWith("/api/auth/visitor") ? Response.json({ access_token: "t", token_type: "bearer" }) : response,
     );
 }
 

@@ -38,10 +38,10 @@ describe("anonymous session", () => {
   });
 
   it("gets one token without asking anyone to sign in, and reuses it", async () => {
-    mockApi((p) => (p === "/api/auth/dev-login" ? Response.json({ access_token: "tok" }) : Response.json([])));
+    mockApi((p) => (p === "/api/auth/visitor" ? Response.json({ access_token: "tok" }) : Response.json([])));
     await api.scans();
     await api.scans();
-    expect(calls.map((c) => c.path)).toEqual(["/api/auth/dev-login", "/api/scans", "/api/scans"]);
+    expect(calls.map((c) => c.path)).toEqual(["/api/auth/visitor", "/api/scans", "/api/scans"]);
     expect(calls[1].auth).toBe("Bearer tok");
     expect(calls[0].body).toMatchObject({ role: "patient", clinic: null });
   });
@@ -50,18 +50,18 @@ describe("anonymous session", () => {
     window.history.pushState({}, "", "/clinic");
     chooseClinic("bandra");
     mockApi((p) =>
-      p === "/api/clinics" ? Response.json(clinics) : p === "/api/auth/dev-login" ? Response.json({ access_token: "d" }) : Response.json([]),
+      p === "/api/clinics" ? Response.json(clinics) : p === "/api/auth/visitor" ? Response.json({ access_token: "d" }) : Response.json([]),
     );
     await api.reviewQueue();
-    const login = calls.find((c) => c.path === "/api/auth/dev-login")!;
+    const login = calls.find((c) => c.path === "/api/auth/visitor")!;
     expect(login.body).toMatchObject({ role: "dentist", clinic: "bandra" });
-    expect((login.body as { email: string }).email).toMatch(/^dentist-/);
+    expect(login.body).toMatchObject({ role: "dentist", visitor: expect.stringMatching(/^[\w-]{32,}$/) });
   });
 
   it("renews an expired token once", async () => {
     let expired = true;
     mockApi((p) => {
-      if (p === "/api/auth/dev-login") return Response.json({ access_token: "tok" });
+      if (p === "/api/auth/visitor") return Response.json({ access_token: "tok" });
       if (expired) {
         expired = false;
         return Response.json({ error: { code: "unauthorized", message: "Expired" } }, { status: 401 });
@@ -69,7 +69,7 @@ describe("anonymous session", () => {
       return Response.json([]);
     });
     await expect(api.scans()).resolves.toEqual([]);
-    expect(calls.filter((c) => c.path === "/api/auth/dev-login")).toHaveLength(2);
+    expect(calls.filter((c) => c.path === "/api/auth/visitor")).toHaveLength(2);
   });
 
   it("asks for the API at the page's own address, so that it's found from a phone too", async () => {

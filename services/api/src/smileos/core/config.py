@@ -5,8 +5,9 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
@@ -36,16 +37,21 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://smileos:smileos@localhost:5432/smileos"
     data_dir: Path = SERVICE_ROOT / "var"
+    # Photos go to `data_dir` on a disk, or into the database where the host keeps no files.
+    photos_in: Literal["disk", "database"] = "disk"
+    keep_photos_days: int | None = None  # after that a scan is deleted with everything that belongs to it
     knowledge_dir: Path = SERVICE_ROOT / "knowledge"
     eval_results: Path = SERVICE_ROOT / "evals" / "latest.json"
 
     # --- Auth -------------------------------------------------------------
     # Supabase signs access tokens with asymmetric keys published at JWKS_URL.
-    # JWT_SECRET covers legacy HS256 projects and the local dev-login flow.
+    # JWT_SECRET covers legacy HS256 projects and the tokens for visitors.
     supabase_url: str | None = None
     jwt_secret: SecretStr = SecretStr("dev-only-insecure-secret-change-me-0123456789")
     jwt_audience: str = "authenticated"
-    allow_dev_login: bool = False
+    # Visitors have no account, only a random id in their browser (ADR 11). "own": on the clinic's side they see their
+    # own scans and nobody else's. "shared": they see everything at that clinic, which is for your own computer only.
+    visitors: Literal["off", "own", "shared"] = "off"
 
     # --- Models -----------------------------------------------------------
     llm_providers: list[LLMProvider] = Field(
@@ -57,6 +63,13 @@ class Settings(BaseSettings):
                 vision_model="gemma4:e4b",
             )
         ]
+    )
+    # Or simply a key: which company it's from, and the model if it shouldn't be our favourite there (llm/providers.py).
+    ai_key: SecretStr | None = None
+    ai_provider: Literal["google", "openai", "anthropic", "openrouter"] = "google"
+    ai_model: str | None = None
+    ai_calls_a_day: int | None = (
+        None  # what the server's own AI may be asked in all. A key that somebody brings has no limit
     )
     llm_timeout_s: float = 120.0
     llm_seed: int = 7
@@ -82,11 +95,40 @@ class Settings(BaseSettings):
             return None
         return f"{self.supabase_url.rstrip('/')}/auth/v1/.well-known/jwks.json"
 
+    @property
+    def psycopg_url(self) -> str:
+        """The same database for psycopg, which LangGraph keeps its checkpoints with."""
+        return self.database_url.replace("postgresql+asyncpg://", "postgresql://", 1).replace("ssl=", "sslmode=", 1)
+
+    @field_validator("database_url")
+    @classmethod
+    def _for_asyncpg(cls, url: str) -> str:
+        """Takes the address the way Neon, Supabase and others show it."""
+        scheme, host, path, query, _ = urlsplit(url.strip())
+        if scheme not in ("postgres", "postgresql", "postgresql+asyncpg"):
+            raise ValueError("DATABASE_URL must start with postgresql://")
+        asked = dict(parse_qsl(query))
+        asked.pop("channel_binding", None)  # asyncpg doesn't know it
+        if mode := asked.pop("sslmode", None):
+            asked["ssl"] = mode
+        if host.endswith(".neon.tech"):
+            host = host.replace("-pooler.", ".", 1)  # their pooler forgets prepared statements
+        return urlunsplit(("postgresql+asyncpg", host, path, urlencode(asked), ""))
+
+    @field_validator("ai_key", "ai_model", mode="before")
+    @classmethod
+    def _empty_is_none(cls, value: object) -> object:
+        return value or None
+
     @model_validator(mode="after")
     def _guard_production(self) -> Settings:
         if self.env == "production":
-            if self.allow_dev_login:
-                raise ValueError("ALLOW_DEV_LOGIN must be false in production")
+            if self.visitors == "shared":
+                raise ValueError(
+                    "VISITORS=shared shows everybody's photos to everybody, so it can't be used in production"
+                )
+            if "llm_providers" not in self.model_fields_set:
+                self.llm_providers = []  # there's no Ollama next to it unless somebody says so
             if self.jwt_secret.get_secret_value().startswith("dev-only"):
                 raise ValueError("JWT_SECRET must be set in production")
         return self

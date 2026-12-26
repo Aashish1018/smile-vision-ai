@@ -6,7 +6,7 @@ import tell from "./tell.onnx?url";
 import { HIGH, WIDE, type Asked, type Told } from "./talk";
 
 ort.env.wasm.wasmPaths = { mjs: loader, wasm: binary };
-// Several threads only work on a page that shuts everybody else out, see the headers in vercel.json and nginx.conf.template.
+// Several threads only work on a page that shuts everybody else out, see the headers in vercel.ts and nginx.conf.template.
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
 ort.env.logLevel = "error";
 

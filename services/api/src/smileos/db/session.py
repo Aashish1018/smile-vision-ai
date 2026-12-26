@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from smileos.db.models import LLMCallRecord
@@ -19,6 +20,13 @@ class DbUsageRecorder:
 
     def __init__(self, sessionmaker: async_sessionmaker[AsyncSession]) -> None:
         self._sm = sessionmaker
+
+    async def asked_today(self, provider: str) -> int:
+        """How many calls went to this provider since midnight, UTC."""
+        today = func.date_trunc("day", func.now(), "UTC")
+        count = select(func.count()).where(LLMCallRecord.provider == provider, LLMCallRecord.created_at >= today)
+        async with self._sm() as session:
+            return await session.scalar(count) or 0
 
     async def record(self, call: LLMCall) -> None:
         from smileos.core.logging import log
