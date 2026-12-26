@@ -5,14 +5,15 @@ If the first test fails, run `uv run python -m evals.run --store postgres --publ
 
 import json
 import os
+import re
 
 import pytest
 import yaml
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from evals.run import HERE, LATEST, check_thresholds, eval_retrieval, eval_safety, gated, main, open_store
-from smileos.core.config import get_settings
+from evals.run import DATA, HERE, LATEST, check_thresholds, eval_retrieval, eval_safety, gated, main, open_store
+from smileos.core.config import SERVICE_ROOT, get_settings
 from smileos.rag.models import HashingEmbedder
 
 DB_URL = os.environ.get("TEST_DATABASE_URL")
@@ -70,3 +71,10 @@ def test_only_scores_from_the_apps_own_search_are_published(monkeypatch, capsys)
     with pytest.raises(SystemExit):
         main()
     assert "--store postgres" in capsys.readouterr().err
+
+
+def test_every_exact_term_stands_in_its_articles_and_in_no_others():
+    articles = {f.stem: f.read_text().lower() for f in (SERVICE_ROOT / "knowledge" / "articles").glob("*.md")}
+    for case in yaml.safe_load((DATA / "terms.yaml").read_text()):
+        term = re.compile(rf"\b{re.escape(case['q'].lower())}(s|es)?\b")
+        assert set(case["relevant"]) == {slug for slug, words in articles.items() if term.search(words)}, case["q"]

@@ -35,6 +35,9 @@ jobs:
         run: |
           docker run -d --name ollama -p 11434:11434 ollama/ollama:0.30.8
           until curl -sf localhost:11434/api/version; do sleep 1; done
+          # Ollama 0.30.8 crashes while loading a model on processors with AMX, and GitHub's machines have those on some
+          # nights. Without its build for them it takes the next best one. -print makes sure that there was one to remove.
+          docker exec ollama find / -xdev -name 'libggml-cpu-sapphirerapids.so' -print -delete | grep .
           docker exec ollama ollama pull "$MODEL"
       - run: uv sync --locked
       - name: Run answer evals (tracked, not gated)

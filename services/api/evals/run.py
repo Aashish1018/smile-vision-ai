@@ -98,11 +98,13 @@ async def open_store(kind: str) -> AsyncIterator[ChunkStore]:
         await engine.dispose()
 
 
-async def eval_retrieval(embedder: Embedder, rerank: bool, store: ChunkStore) -> dict[str, Any]:
+async def eval_retrieval(
+    embedder: Embedder, rerank: bool, store: ChunkStore, questions: str = "retrieval.yaml"
+) -> dict[str, Any]:
     settings = get_settings()
     chunks = [c for d in load_documents(SERVICE_ROOT / "knowledge" / "articles") for c in chunk_document(d)]
     await store.replace_all(chunks, embedder.embed_documents([c.contextual_text for c in chunks]))
-    cases = _load("retrieval.yaml")
+    cases = _load(questions)
     n_candidates = settings.retrieval_candidates
     texts = {c.id: c.contextual_text for c in chunks}
 
@@ -303,7 +305,7 @@ def publish(report: dict[str, Any], thresholds: dict[str, Any]) -> None:
     """Saves what the metrics page shows. The file is committed, so it says which day it's from."""
     latest = {
         "ran_on": date.today().isoformat(),
-        "cases": sum(suite["cases"] for suite in report.values()),
+        "cases": sum(suite["cases"] for name, suite in report.items() if name in thresholds),
         "results": [{"metric": m, "value": v, "floor": f} for m, v, f in gated(report, thresholds)],
     }
     LATEST.write_text(json.dumps(latest, indent=2) + "\n")
@@ -311,9 +313,11 @@ def publish(report: dict[str, Any], thresholds: dict[str, Any]) -> None:
 
 def to_markdown(report: dict[str, Any], breaches: list[str]) -> str:
     lines = ["## SmileOS eval report", ""]
-    if r := report.get("retrieval"):
+    for suite in ("retrieval", "terms"):
+        if not (r := report.get(suite)):
+            continue
         lines += [
-            f"**Retrieval**: {r['cases']} questions over {r['chunks']} chunks ({r['embedder']}, {r['store']}, "
+            f"**{suite.title()}**: {r['cases']} questions over {r['chunks']} chunks ({r['embedder']}, {r['store']}, "
             f"{r['latency_ms_per_query']} ms/query)",
             "",
             "| config | recall@5 | hit@1 | MRR |",
@@ -348,6 +352,7 @@ async def run_suites(args: argparse.Namespace) -> dict[str, Any]:
     if "retrieval" in suites:
         async with open_store(args.store) as store:
             report["retrieval"] = await eval_retrieval(embedder, rerank=args.embedder != "hashing", store=store)
+            report["terms"] = await eval_retrieval(embedder, args.embedder != "hashing", store, "terms.yaml")
     if "safety" in suites:
         report["safety"] = eval_safety()
     if "answers" in suites:
