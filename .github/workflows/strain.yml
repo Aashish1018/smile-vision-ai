@@ -1,0 +1,80 @@
+# What the usual tests don't show: many visitors at once on the server we'd rent, odd requests, and known holes in the image.
+# The limits are in services/api/load/visitors.js, and they were there before the first run.
+name: Under strain
+on:
+  pull_request:
+    paths: ["services/api/**", "deploy/**", ".github/workflows/strain.yml"]
+  push:
+    branches: [main]
+    paths: ["services/api/**", "deploy/**", ".github/workflows/strain.yml"]
+  schedule:
+    - cron: "40 21 * * 0" # holes get found in images that nobody changed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: strain-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: The image for AWS · 20 visitors at once, and known holes
+    runs-on: ubuntu-latest
+    services:
+      postgres: &postgres
+        image: pgvector/pgvector:0.8.1-pg17
+        env:
+          POSTGRES_USER: smileos
+          POSTGRES_PASSWORD: smileos
+          POSTGRES_DB: smileos
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U smileos" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: crazy-max/ghaction-github-runtime@v4
+      - run: docker buildx bake -f deploy/bake.hcl --load
+      - name: Start it with what AWS gives it
+        run: |
+          docker run -d --name app --network host --cpus 1 --memory 2g --read-only --tmpfs /tmp --tmpfs /app/var \
+            -e PORT=8099 -e DATABASE_URL=postgresql://smileos:smileos@localhost:5432/smileos -e JWT_SECRET="$(openssl rand -hex 32)" \
+            -e VISITORS=own -e PHOTOS_IN=database -e CORS_ORIGINS='[]' smileos
+          curl -sf --retry 90 --retry-delay 1 --retry-all-errors http://localhost:8099/readyz
+          curl -sf http://localhost:8099/ | grep -q '<div id="root"'
+      - name: 20 visitors at once
+        run: |
+          docker run --rm --network host -v "$PWD/services/api/load:/load:ro" grafana/k6:2.4.0 run -q \
+            -e URL=http://localhost:8099 /load/visitors.js | tee load.txt
+      - name: Numbers
+        if: always()
+        run: |
+          { echo '```'; cat load.txt; docker stats --no-stream app; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          docker logs app 2>&1 | grep -v ' 200 OK' | tail -40
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: smileos
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true # nothing to do about those yet
+          exit-code: "1"
+          trivyignores: .trivyignore
+
+  odd-requests:
+    name: Odd requests, made up from our own schema
+    runs-on: ubuntu-latest
+    services:
+      postgres: *postgres
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run python -m tests.fuzz 90
+        env:
+          DATABASE_URL: postgresql+asyncpg://smileos:smileos@localhost:5432/smileos

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncpg
+import psycopg
+import sqlalchemy.exc
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -61,6 +64,35 @@ class EnoughForToday(ModelUnavailable):
     public_message = "The free AI has had enough for today. It's back tomorrow, or bring a key of your own."
 
 
+class DatabaseAway(AppError):
+    status_code = 503
+    code = "database_away"
+    public_message = "We can't reach our records right now. Please try again in a minute."
+
+
+class Restarting(AppError):
+    status_code = 503
+    code = "restarting"
+    public_message = "SmileOS is being updated. Please try again in a minute."
+
+
+NO_DATABASE = (
+    sqlalchemy.exc.OperationalError,
+    sqlalchemy.exc.InterfaceError,
+    psycopg.OperationalError,
+    asyncpg.PostgresConnectionError,
+    asyncpg.CannotConnectNowError,
+    ConnectionError,  # nobody is listening. The model clients turn theirs into `ModelUnavailable`
+)
+
+
+def honestly(exc: Exception) -> AppError:
+    """What we tell people about it. A plain `AppError` means that nobody expected this."""
+    if isinstance(exc, AppError):
+        return exc
+    return DatabaseAway(detail=type(exc).__name__) if isinstance(exc, NO_DATABASE) else AppError()
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:
@@ -70,3 +102,9 @@ def install_error_handlers(app: FastAPI) -> None:
             status_code=exc.status_code,
             content={"error": {"code": exc.code, "message": exc.public_message}},
         )
+
+    async def _no_database(request: Request, exc: Exception) -> JSONResponse:
+        return await _app_error(request, honestly(exc))
+
+    for kind in NO_DATABASE:
+        app.add_exception_handler(kind, _no_database)

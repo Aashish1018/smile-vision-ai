@@ -494,6 +494,20 @@ async def test_every_treatment_has_an_article_with_sources(client):
     assert "What it is" in [s["heading"] for s in articles["dental-bonding"]["sections"]]
 
 
+async def test_a_new_visitors_first_page_may_ask_for_several_things_at_once(client):
+    login = await client.post("/api/auth/visitor", json={"visitor": "all-at-once".ljust(32, "0")})
+    me = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    answers = await asyncio.gather(*(client.get("/api/scans", headers=me) for _ in range(8)))
+    assert [a.status_code for a in answers] == [200] * 8
+
+
+async def test_searching_has_a_limit_too(client, monkeypatch):
+    monkeypatch.setattr("smileos.api.routes.chat.search_limit.limit", 2)
+    me = await _login(client, "curious@example.com")
+    answers = [(await client.get("/api/knowledge/search?q=gums", headers=me)).status_code for _ in range(3)]
+    assert answers == [200, 200, 429]
+
+
 async def test_health_endpoints(client):
     assert (await client.get("/healthz")).json() == {"status": "ok"}
     ready = (await client.get("/readyz")).json()

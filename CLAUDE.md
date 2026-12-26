@@ -99,6 +99,8 @@ uv run --group judge python -m evals.run --suite judge,answers  # who checks the
 docker compose up -d db && uv run alembic upgrade head
 uv run uvicorn smileos.main:app --reload       # :8000/docs
 TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_test uv run pytest
+DATABASE_URL=postgresql+asyncpg://.../fuzz uv run python -m tests.fuzz 60     # odd requests; needs a database of its own
+k6 run -e URL=http://localhost:8000 load/visitors.js                          # 20 visitors at once
 
 # Web, from apps/web
 pnpm install && pnpm dev                       # :5173

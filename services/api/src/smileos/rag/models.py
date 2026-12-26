@@ -7,14 +7,30 @@ precision. Tests use `HashingEmbedder`, which is deterministic and needs no mode
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from collections.abc import Sequence
 from functools import cached_property
+from pathlib import Path
 from typing import Protocol
 
 import numpy as np
 
 _TOKEN = re.compile(r"[a-z0-9]+")
+
+
+def cores(limit: Path = Path("/sys/fs/cgroup/cpu.max")) -> int:
+    """How many cores we may use. ONNX counts all that the machine has, and in a small container on a big machine its
+    threads then fight over one: a search took 5.0 seconds instead of 0.4."""
+    try:
+        seen = len(os.sched_getaffinity(0))
+    except AttributeError:  # not on a Mac
+        seen = os.cpu_count() or 1
+    try:
+        quota, period = limit.read_text().split()
+        return min(seen, max(1, int(quota) // int(period)))
+    except (OSError, ValueError):  # no container, or one without a limit
+        return seen
 
 
 class Embedder(Protocol):
@@ -42,7 +58,7 @@ class FastEmbedEmbedder:
     def _model(self):  # loaded lazily: the first call downloads ~70 MB of ONNX weights
         from fastembed import TextEmbedding
 
-        return TextEmbedding(self.model_name)
+        return TextEmbedding(self.model_name, threads=cores())
 
     def embed_documents(self, texts: Sequence[str]) -> np.ndarray:
         return _normalize(np.array(list(self._model.passage_embed(list(texts))), dtype=np.float32))
@@ -59,10 +75,10 @@ class FastEmbedReranker:
     def _model(self):
         from fastembed.rerank.cross_encoder import TextCrossEncoder
 
-        return TextCrossEncoder(self.model_name)
+        return TextCrossEncoder(self.model_name, threads=cores())
 
     def score(self, query: str, texts: Sequence[str]) -> list[float]:
-        return [float(s) for s in self._model.rerank(query, list(texts))]
+        return [float(s) for s in self._model.rerank(query, list(texts), batch_size=1)]  # nothing to pad
 
 
 class HashingEmbedder:
