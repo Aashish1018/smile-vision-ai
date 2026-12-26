@@ -199,6 +199,18 @@ sentences right. The language model that was the judge before got 0.516, because
 That's a model small enough for a free machine, and it isn't good enough: asked for the capital of France, it says Paris
 instead of saying that our library doesn't cover it. The old judge had counted that as a perfect refusal.
 
+What our two other prompts get out of small, free models, from one run on 26 December 2026 (`--suite photos,plans`). The
+photos are 12 pictures of three people who don't exist, half of them mirrored, so we know what's in their mouths:
+
+| | `gemma3:4b` | `qwen2.5vl:3b` for photos, `qwen2.5:3b` for plans |
+|---|---|---|
+| Things noticed that are there | 0.30 | 0.00 |
+| Things made up, per photo | 0.75 | 0.00 |
+| Plan steps that cite their own article | 0.913 | 0.913 |
+| Things noticed that the plan does something about | 0.909 | 0.909 |
+
+Plans work and photos don't: models of this size write a decent plan, but can't be trusted to look at teeth.
+
 ## Quickstart
 
 **Requirements:** Docker. Optionally [Ollama](https://ollama.com) for real model output.
@@ -289,6 +301,9 @@ The times are from one run on a laptop, held to one core.
 
 - **There are no accounts.** A visitor is a random id in their browser, so clearing its storage loses their scans. The server
   verifies tokens from an outside sign-in provider already, so adding accounts is mostly work on the web side.
+- **Small local models can't read teeth.** `gemma3:4b`, which the default stack uses, noticed 30% of what was there and made
+  up decay in most photos. `qwen2.5vl:3b` noticed nothing, not even marked decay. So "nothing stood out" from one of them means very
+  little. Larger hosted models haven't been measured yet, because that costs money.
 - **The two Mumbai clinics are placeholders.** Their price ranges follow published starting prices where there are any
   ([sources](docs/landing-page.md#where-the-mumbai-prices-come-from)); the rest are estimates.
 - **The whitening preview is classical segmentation** (Lab colour, and the hole in the red of lips and gums). It's
