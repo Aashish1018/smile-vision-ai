@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmileOS setup</title>
+<style>
+  :root { color-scheme: light dark; --page: #fff7ee; --ink: #2d0c14; --soft: #6d343d; --line: #e5bfb4; --field: #fffdfa; --band: #f9ddd4; --mark: #2538b6; --good: #17663f; --bad: #ab2f33; }
+  @media (prefers-color-scheme: dark) { :root { --page: #22080f; --ink: #ffeee8; --soft: #eebbb2; --line: #5a2b36; --field: #310f18; --band: #3a121d; --mark: #b9c1ff; --good: #83d8ab; --bad: #ff9f9c; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.55 "Google Sans Flex", system-ui, sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 6rem; }
+  h1 { font-size: 2.3rem; line-height: 1.1; margin: 0 0 .75rem; letter-spacing: -.02em; }
+  h2 { font-size: 1.2rem; margin: 0; }
+  p { margin: .5rem 0; max-width: 40rem; }
+  a { color: var(--mark); }
+  .soft { color: var(--soft); }
+  #problem { background: var(--band); padding: 1rem 1.25rem; border-radius: .75rem; margin: 1.5rem 0; }
+  #problem:empty { display: none; }
+  details { border-top: 1px solid var(--line); }
+  details:last-of-type { border-bottom: 1px solid var(--line); }
+  summary { cursor: pointer; display: flex; gap: 1rem; align-items: baseline; padding: 1.1rem 0; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary .why { flex: 1; color: var(--soft); }
+  summary .is { font-weight: 650; white-space: nowrap; }
+  .done .is { color: var(--good); }
+  .inside { padding: 0 0 1.75rem; }
+  ol { padding-left: 1.3rem; margin: .25rem 0 1rem; } li { margin: .4rem 0; }
+  label { display: block; margin: .9rem 0 0; font-weight: 600; }
+  label small { display: block; font-weight: 400; color: var(--soft); }
+  input:not([type=checkbox]), select { width: 100%; margin-top: .35rem; padding: .7rem .8rem; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: .6rem; }
+  .tick { display: flex; gap: .6rem; align-items: baseline; font-weight: 400; }
+  button { font: inherit; font-weight: 650; padding: .7rem 1.2rem; margin: 1.1rem .5rem 0 0; border: 0; border-radius: 99px; background: var(--ink); color: var(--page); cursor: pointer; }
+  button.quiet { background: var(--band); color: var(--ink); }
+  button:disabled { opacity: .5; cursor: progress; }
+  :focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+  output { display: block; margin-top: .9rem; min-height: 1.5rem; }
+  output.bad { color: var(--bad); } output.good { color: var(--good); }
+  pre { background: var(--band); padding: .8rem 1rem; border-radius: .6rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+  section { margin-top: 3rem; }
+</style>
+<main>
+  <h1>Set up SmileOS</h1>
+  <p>Everything that needs an account or a key, in one place. Do them in any order, skip what you don't want, and come back later.</p>
+  <p class="soft">This page runs on your computer only. Each key is tried first, then goes straight into GitHub's secrets. It isn't kept here, and nobody can read it back, not even you.</p>
+  <div id="problem" role="alert"></div>
+
+  <details data-step="kaggle"><summary><h2>Kaggle</h2><span class="why">Trains our own tooth finder, free</span><span class="is"></span></summary><form class="inside">
+    <ol>
+      <li>Make an account at <a href="https://www.kaggle.com/account/login" target="_blank" rel="noreferrer">kaggle.com</a>, then verify your phone number in the <a href="https://www.kaggle.com/settings" target="_blank" rel="noreferrer">settings</a>. Without that there's no graphics card and no internet.</li>
+      <li>In the same settings, under API, press “Generate New Token”.</li>
+    </ol>
+    <label>User name <small>The last part of your profile's address</small><input name="KAGGLE_USERNAME" required></label>
+    <label>Token<input name="KAGGLE_API_TOKEN" type="password" required></label>
+  </form></details>
+
+  <details data-step="dagshub"><summary><h2>DagsHub</h2><span class="why">Shows every test and training run in public, free</span><span class="is"></span></summary><form class="inside">
+    <ol>
+      <li>Sign in at <a href="https://dagshub.com/user/login" target="_blank" rel="noreferrer">dagshub.com</a> with GitHub, and make a public repository called smile-vision-ai. Connect it to the one on GitHub, or leave it empty.</li>
+      <li>Copy a token from <a href="https://dagshub.com/user/settings/tokens" target="_blank" rel="noreferrer">your tokens</a>.</li>
+    </ol>
+    <label>User name<input name="MLFLOW_TRACKING_USERNAME" required></label>
+    <label>Address <small>Fills itself in from your name</small><input name="MLFLOW_TRACKING_URI" required placeholder="https://dagshub.com/you/smile-vision-ai.mlflow"></label>
+    <label>Token<input name="MLFLOW_TRACKING_PASSWORD" type="password" required></label>
+  </form></details>
+
+  <details data-step="huggingface"><summary><h2>Hugging Face</h2><span class="why">The public home of our model and its pictures, free</span><span class="is"></span></summary><form class="inside">
+    <ol>
+      <li>Sign in at <a href="https://huggingface.co/login" target="_blank" rel="noreferrer">huggingface.co</a>.</li>
+      <li>Make a token of the type “Write” under <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noreferrer">access tokens</a>.</li>
+    </ol>
+    <label>Token<input name="HF_TOKEN" type="password" required></label>
+  </form></details>
+
+  <details data-step="database"><summary><h2>Neon</h2><span class="why">The database for the online version, free</span><span class="is"></span></summary><form class="inside">
+    <ol>
+      <li>Make a project at <a href="https://console.neon.tech" target="_blank" rel="noreferrer">neon.tech</a>: Postgres 17, on AWS, in Asia Pacific (Singapore).</li>
+      <li>Press “Connect”, show the password, and copy the whole string.</li>
+    </ol>
+    <label>Connection string<input name="DATABASE_URL" type="password" required placeholder="postgresql://"></label>
+  </form></details>
+
+  <details data-step="aws"><summary><h2>AWS</h2><span class="why">Runs the whole app when you switch it on</span><span class="is"></span></summary><form class="inside">
+    <p>Do this one when you want to show it to somebody: the free plan ends after six months, or when its credits are gone. The account then closes, unless you upgrade it.</p>
+    <ol>
+      <li>Sign up at <a href="https://aws.amazon.com/free" target="_blank" rel="noreferrer">aws.amazon.com</a> with “Sign up for AWS (advanced)” and pick the Free plan. It can't charge you.</li>
+      <li>Open <a href="https://ap-southeast-1.console.aws.amazon.com/cloudshell/home?region=ap-southeast-1" target="_blank" rel="noreferrer">CloudShell</a>, paste this, and say yes when it shows what it will make:
+        <pre>git clone https://github.com/Aashish1018/smile-vision-ai && bash smile-vision-ai/deploy/aws.sh</pre></li>
+      <li>Copy the two lines that it ends with. Neither is a secret.</li>
+      <li>Confirm the email from AWS, or you won't hear about costs.</li>
+    </ol>
+    <label>AWS_ROLE<input name="AWS_ROLE" required placeholder="arn:aws:iam::"></label>
+    <label>AWS_REGION<input name="AWS_REGION" required value="ap-southeast-1"></label>
+  </form></details>
+
+  <details data-step="ai"><summary><h2>An AI for your visitors</h2><span class="why">Optional, and you pay for it</span><span class="is"></span></summary><form class="inside">
+    <p>Without this, visitors bring a key of their own or use the AI on their computer. With it, they share yours, up to the number of calls you allow.</p>
+    <label>Company<select name="AI_PROVIDER"><option value="google">Google</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="openrouter">OpenRouter</option></select></label>
+    <label>Key <small>Google's are at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">AI Studio</a>. Set a spending limit there too</small><input name="AI_KEY" type="password" required></label>
+    <label>Calls a day, for everybody together<input name="AI_CALLS_A_DAY" inputmode="numeric" value="40" required></label>
+    <label class="tick"><input type="checkbox" id="here"> Use it when I run the app on this computer too (services/api/.env)</label>
+  </form></details>
+
+  <section>
+    <h2>Switch it on</h2>
+    <p>Needs Neon and AWS. It's about $0.07 an hour from the free credits, and goes to sleep at midnight in India by itself.</p>
+    <button data-switch="on">Switch on</button><button data-switch="off" class="quiet">Switch off</button><button data-switch="plan" class="quiet">What would it do?</button>
+    <output id="switched"></output><p id="run" class="soft"></p>
+  </section>
+
+  <section>
+    <h2>Nothing to enter</h2>
+    <p><a href="https://smile-vision-ai.vercel.app" target="_blank" rel="noreferrer">The site on Vercel</a> is always awake and needs no key. GitHub is signed in through <code>gh</code> on this computer.</p>
+  </section>
+</main>
+<script>
+  // The word comes after the #, which a browser never sends anywhere.
+  const word = location.hash.slice(1) || sessionStorage.word || "";
+  sessionStorage.word = word;
+  history.replaceState(null, "", "/");
+  const $ = (q, from = document) => from.querySelector(q);
+
+  async function talk(path, body) {
+    const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "X-Word": word }, body: body && JSON.stringify(body) })
+      .catch(() => { throw new Error("The page lost its program. Start python3 deploy/setup.py again"); });
+    const said = await r.json();
+    if (said.problem) throw new Error(said.problem);
+    return said;
+  }
+
+  async function work(button, out, doing, what) {
+    button.disabled = true;
+    out.className = "";
+    out.textContent = doing;
+    try { out.textContent = (await what()).said; out.className = "good"; await look(); }
+    catch (e) { out.textContent = e.message; out.className = "bad"; }
+    button.disabled = false;
+  }
+
+  async function look() {
+    const box = $("#problem");
+    try {
+      const now = await talk("/state");
+      box.textContent = "";
+      for (const d of document.querySelectorAll("details")) {
+        const done = now.done.includes(d.dataset.step);
+        d.classList.toggle("done", done);
+        $(".is", d).textContent = done ? "Set" : "";
+        for (const field of d.querySelectorAll("[name]")) {
+          if (now.variables[field.name] && !field.dataset.touched) field.value = now.variables[field.name];
+          if (now.secrets[field.name]) field.placeholder = `Set on ${now.secrets[field.name]}. Enter a new one to replace it`;
+        }
+      }
+      const run = $("#run");
+      run.textContent = "";
+      if (now.run) {
+        const link = Object.assign(document.createElement("a"), { href: now.run.url, target: "_blank", rel: "noreferrer", textContent: "Last run" });
+        run.append(link, `: ${now.run.status === "completed" ? now.run.conclusion : "still working"}. Its page shows the address`);
+      }
+    } catch (e) { box.textContent = e.message; }
+  }
+
+  for (const d of document.querySelectorAll("details")) {
+    const form = $("form", d);
+    const button = Object.assign(document.createElement("button"), { textContent: "Try it and save" });
+    const out = document.createElement("output");
+    form.append(button, out);
+    form.addEventListener("input", (e) => { e.target.dataset.touched = "1"; });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const values = Object.fromEntries(new FormData(form));
+      work(button, out, "Asking whether it works", async () => {
+        const said = await talk("/save", { step: d.dataset.step, values, here: $("#here").checked });
+        for (const field of form.querySelectorAll("[type=password]")) field.value = "";
+        return said;
+      });
+    });
+  }
+  const [name, address] = [$("[name=MLFLOW_TRACKING_USERNAME]"), $("[name=MLFLOW_TRACKING_URI]")];
+  name.addEventListener("input", () => { if (!address.dataset.touched) address.value = `https://dagshub.com/${name.value.trim()}/smile-vision-ai.mlflow`; });
+  for (const b of document.querySelectorAll("[data-switch]"))
+    b.addEventListener("click", () => work(b, $("#switched"), "Telling GitHub", () => talk("/switch", { to: b.dataset.switch })));
+  look();
+</script>
+</html>

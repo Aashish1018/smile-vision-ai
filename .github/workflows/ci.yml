@@ -195,6 +195,8 @@ jobs:
       - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.17.3
+      - run: python3 -m unittest deploy/test_setup.py # the page that takes the keys
+      - run: bash -n deploy/aws.sh
       - run: terraform fmt -check -recursive infra
       - run: |
           for folder in account app; do
