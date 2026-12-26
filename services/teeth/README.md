@@ -35,6 +35,13 @@ simple "tooth or not" gets wrong.
 `node scripts/teeth/exam.ts` in `apps/web` asks the app's own `findTeeth` about them, in a browser. It runs in CI whenever something
 about finding teeth changes.
 
+| Six photos of `coffee`, `gap` and `urgent` | F1 | Of the teeth that it finds, right | Of all teeth, found | A photo takes |
+|---|---|---|---|---|
+| SlimSAM, in the app today | 0.774 | 0.989 | 0.636 | 5.9 s |
+| Ours | not trained yet | | | |
+
+Measured on GitHub's machines, which have no graphics card. What SlimSAM misses is mostly small teeth further back.
+
 `coffee`, `gap`, `urgent` and `crowded` from `people.json` are never made here, never trained on and never used to choose between
 runs. To replace SlimSAM, the network has to
 
