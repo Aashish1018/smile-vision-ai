@@ -23,8 +23,12 @@
 [data-ready] .stage-canvas {
   opacity: 1;
 }
-[data-act="mirror"] :is(.stage-canvas, .stage-room > svg) {
+[data-act="mirror"] .stage-canvas {
   opacity: 0;
+}
+/* The drawing lies on top of the photo, so it has to be gone and not only see-through: the photo is for holding down. */
+[data-act="mirror"] .stage-room > svg {
+  visibility: hidden;
 }
 .stage-room {
   position: absolute;
