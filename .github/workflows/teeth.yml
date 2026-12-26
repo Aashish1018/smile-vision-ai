@@ -1,0 +1,54 @@
+# The way of our own tooth finder: pictures on Kaggle, training on Kaggle, then out to MLflow and Hugging Face.
+# Each step is started by hand, and the next one when the last is done. Keys come from deploy/setup.py.
+name: Tooth finder
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "1 pictures (a few hours), 2 train (about an hour), 3 publish"
+        type: choice
+        options: [pictures, train, publish]
+      people:
+        description: "How many people to make up"
+        default: "3000"
+      extra:
+        description: "More options for teeth.train, such as --rounds 40"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  step:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: services/teeth
+    env:
+      KAGGLE_USERNAME: ${{ vars.KAGGLE_USERNAME }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      PEOPLE: ${{ inputs.people }}
+      EXTRA: ${{ inputs.extra }}
+      STEP: ${{ inputs.step }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - if: inputs.step != 'publish'
+        run: uv run python -m teeth.kaggle "$STEP" --commit "$GITHUB_SHA" --people "$PEOPLE" --extra "$EXTRA"
+      - if: inputs.step == 'publish'
+        run: |
+          uv run python -m teeth.kaggle fetch train --out runs
+          uv run --with onnxruntime python -m teeth.exam runs/run/teeth.onnx ../api/tests/mouths --out runs/run/exam.json
+          uv run --with 'mlflow-skinny>=3.19' --with 'huggingface-hub<2' python -m teeth.publish runs/run
+        env:
+          MLFLOW_TRACKING_URI: ${{ vars.MLFLOW_TRACKING_URI }}
+          MLFLOW_TRACKING_USERNAME: ${{ vars.MLFLOW_TRACKING_USERNAME }}
+          MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_USERNAME: ${{ vars.HF_USERNAME }}
+      - if: inputs.step == 'publish'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tooth-finder
+          path: services/teeth/runs/run

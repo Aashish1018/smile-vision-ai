@@ -3,9 +3,6 @@
 name: Photo studio, a trial
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/teeth-studio]
-    paths: ["services/teeth/src/teeth/people.py", "services/teeth/src/teeth/studio.py", ".github/workflows/studio.yml"]
 
 permissions:
   contents: read

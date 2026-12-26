@@ -2,7 +2,8 @@
 
     python -m teeth.studio 0 50 out/      # person 0 to 49 -> out/000000.jpg and out/000000.png
 
-The .png is the answer sheet: a pixel's value is the FDI number of the tooth that it shows, and 0 is no tooth. A run that
+The .png is the answer sheet: a pixel's value is the FDI number of the tooth that it shows, and 0 is no tooth. A run
+that
 was stopped carries on where it was.
 """
 
