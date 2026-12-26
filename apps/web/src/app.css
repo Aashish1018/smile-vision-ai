@@ -612,6 +612,7 @@ html.dark:has(.app) {
   #photo,
   #ask,
   #share,
+  #brush,
   .sheet-page > footer {
     display: none;
   }
@@ -623,8 +624,19 @@ html.dark:has(.app) {
     padding-top: 1.2cm;
     break-inside: avoid;
   }
-  .app details:not([open]) > *:not(summary) {
-    display: block;
+  /* Nobody can scroll to it, press it or unfold it. */
+  .app .gummy-rise {
+    transform: none;
+    opacity: 1;
+    transition: none;
+  }
+  .app .fix[data-on] .fix-head {
+    background: none;
+    color: inherit;
+  }
+  .app details::details-content {
+    content-visibility: visible;
+    block-size: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {

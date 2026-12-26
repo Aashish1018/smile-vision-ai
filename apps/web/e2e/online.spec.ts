@@ -33,3 +33,12 @@ test("the rest says what it needs a server for, and the prices and the brushing 
   await page.getByRole("button", { name: "Brush with me, 2:00" }).click();
   await expect(page.getByRole("timer")).toBeVisible();
 });
+
+test("on paper, every heading is there, not only those that you scrolled to", async ({ page }) => {
+  await page.goto("/app/solutions");
+  await expect(page.getByRole("button", { name: /Implant with crown/ })).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  const letters = page.locator("main .gummy-rise");
+  expect(await letters.count()).toBeGreaterThan(50);
+  await expect.poll(() => letters.evaluateAll((all) => all.filter((l) => getComputedStyle(l).opacity !== "1").length)).toBe(0);
+});
