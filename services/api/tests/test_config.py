@@ -41,6 +41,12 @@ def test_production_never_shares_everybodys_photos():
         Settings(_env_file=None, env="production")
 
 
+def test_a_real_clinic_never_sees_visitors_who_were_not_asked():
+    with pytest.raises(ValueError, match="agreed"):
+        _online(supabase_url="https://x.supabase.co")
+    assert _online(supabase_url="https://x.supabase.co", visitors="off").jwks_url  # everybody has an account there
+
+
 async def test_a_visitors_clinic_side_is_about_themselves():
     verifier = TokenVerifier(_online())
     claims = await verifier.verify(verifier.visitor_token("v" * 32, "dentist", "demo-andheri", own=True))
