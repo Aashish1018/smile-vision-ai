@@ -3415,7 +3415,7 @@
       },
       "type": "array",
       "title": "Kinds",
-      "description": "Every kind that the clinic has a price for, the usual first.",
+      "description": "Every kind the clinic has a price for, the usual first.",
       "default": []
      }
     },

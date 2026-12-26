@@ -1179,7 +1179,7 @@ export interface components {
             high?: number | null;
             /**
              * Kinds
-             * @description Every kind that the clinic has a price for, the usual first.
+             * @description Every kind the clinic has a price for, the usual first.
              * @default []
              */
             kinds: components["schemas"]["PriceKind"][];

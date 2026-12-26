@@ -195,9 +195,7 @@ class TreatmentOut(BaseModel):
         default=None, description="Lowest price per unit of the usual kind at the clinic asked for, in its currency."
     )
     high: int | None = None
-    kinds: list[PriceKind] = Field(
-        default=[], description="Every kind the clinic has a price for, the usual first."
-    )
+    kinds: list[PriceKind] = Field(default=[], description="Every kind the clinic has a price for, the usual first.")
 
     @classmethod
     def of(cls, t: Treatment, catalog: Catalog, clinic: Clinic | None) -> TreatmentOut:
