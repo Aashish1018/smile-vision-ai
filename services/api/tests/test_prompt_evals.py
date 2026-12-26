@@ -1,8 +1,11 @@
 """The two suites that look at what a model does with our prompts, tried with scripted models."""
 
 from evals.prompts import eval_photos, eval_plans, plan_cases
+from evals.run import with_its_ai
 from smileos.agents.care_plan import PlanDraft
+from smileos.core.config import Settings
 from smileos.core.errors import ModelUnavailable
+from smileos.llm.providers import HOSTS
 from smileos.vision.triage import TriageLevel, triage
 from tests.conftest import FakeChatModel
 
@@ -17,6 +20,11 @@ def _saw(*seen, summary="What stands out."):
         ],
         "summary": summary,
     }
+
+
+def test_a_key_decides_who_is_asked():
+    ask = with_its_ai(Settings(env="test", ai_key="a-key-to-try", ai_provider="google")).llm_providers[0]
+    assert (ask.base_url, ask.vision_model) == (HOSTS["google"].base_url, HOSTS["google"].default)
 
 
 async def test_a_model_that_always_says_left_is_right_half_the_time():

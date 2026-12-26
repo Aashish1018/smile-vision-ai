@@ -35,11 +35,12 @@ from evals.judge import SURE, MiniCheck, examine, refuses, sentences
 from evals.prompts import eval_photos, eval_plans
 from smileos.agents.care_plan import PLAN_PROMPT_VERSION
 from smileos.agents.catalog import default_catalog
-from smileos.core.config import SERVICE_ROOT, get_settings
+from smileos.core.config import SERVICE_ROOT, Settings, get_settings
 from smileos.db.models import KnowledgeChunk
 from smileos.db.session import make_sessionmaker
 from smileos.guardrails.injection import looks_like_injection
 from smileos.guardrails.safety import find_diagnostic_claims
+from smileos.llm.providers import own_provider
 from smileos.rag.answer import ANSWER_PROMPT_VERSION
 from smileos.rag.documents import chunk_document, load_documents
 from smileos.rag.models import Embedder, FastEmbedEmbedder, FastEmbedReranker, HashingEmbedder
@@ -223,11 +224,16 @@ async def _library(embedder: Embedder) -> HybridRetriever:
     return HybridRetriever(store, embedder, FastEmbedReranker(get_settings().reranker_model))
 
 
+def with_its_ai(settings: Settings) -> Settings:
+    """The model that the app would ask, so an AI_KEY counts here as well."""
+    return settings.model_copy(update={"llm_providers": own_provider(settings)})
+
+
 async def eval_prompts(suites: set[str], embedder: Embedder) -> dict[str, Any]:
     from smileos.llm.client import OpenAICompatChatModel
     from smileos.observability.usage import MemoryUsageRecorder
 
-    settings = get_settings()
+    settings = with_its_ai(get_settings())
     recorder = MemoryUsageRecorder()
     llm = OpenAICompatChatModel(settings, recorder)
     report: dict[str, Any] = {}

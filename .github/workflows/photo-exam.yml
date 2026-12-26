@@ -1,0 +1,48 @@
+name: Photo exam
+
+# What a hosted model sees in our photos of made-up people. It costs money, about ₹11 with Gemini Flash, so it only ever
+# runs by hand: `gh workflow run photo-exam.yml`. The key is the secret AI_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        type: choice
+        options: [google, openai, anthropic, openrouter]
+        default: google
+      model:
+        description: Empty takes the one we'd pick at that company
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency: photo-exam # never two bills at once
+
+jobs:
+  photos:
+    name: 12 photos, right answers known
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: services/api
+    env:
+      ENV: test
+      AI_KEY: ${{ secrets.AI_KEY }}
+      AI_PROVIDER: ${{ inputs.provider }}
+      AI_MODEL: ${{ inputs.model }}
+    steps:
+      - name: Is there a key?
+        working-directory: .
+        run: test -n "$AI_KEY" || { echo "::error::Save the key first, with gh secret set AI_KEY"; exit 1; }
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run python -m evals.run --suite photos --no-gate --out photos-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photo-exam-${{ github.run_id }}
+          path: services/api/photos-report.json
