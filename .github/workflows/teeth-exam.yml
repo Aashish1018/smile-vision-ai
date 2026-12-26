@@ -1,0 +1,38 @@
+# How many teeth the app finds, whenever something about finding them changes. It measures and doesn't judge: the numbers are
+# in the run's summary.
+name: Tooth finder, the exam
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["apps/web/src/teeth/**", "apps/web/scripts/teeth/**", ".github/workflows/teeth-exam.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - shell: bash # with pipefail, so that a crash is one
+        run: |
+          pnpm dev & curl -sf --retry 40 --retry-delay 1 --retry-all-errors http://localhost:5173/ > /dev/null
+          node scripts/teeth/exam.ts "" exam.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exam
+          path: apps/web/exam.json

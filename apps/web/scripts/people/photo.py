@@ -39,6 +39,12 @@ SHOTS = {
     "smile": {"centre": (0, -3.55, 10.0), "distance": 30, "across": 9.0, "size": (1440, 1080)},
     "face": {"centre": (0, -0.6, 9.0), "distance": 44, "across": 16.5, "size": (1080, 1440)},
 }
+#: Where from, how large, how strong, and its colour.
+LAMPS = [
+    [(-42, 26, 46), (46, 62), 52_000, (1.0, 0.965, 0.92)],  # a window
+    [(48, 2, 40), (50, 60), 13_000, (1.0, 0.90, 0.84)],  # what the room gives back
+    [(8, -34, 34), (40, 30), 4_500, (1.0, 0.82, 0.74)],  # and a little from below
+]
 
 
 # --- Small helpers ------------------------------------------------------------------------------
@@ -433,7 +439,7 @@ def lamp(at: tuple, size: tuple[float, float], power: float, colour: tuple, towa
     look_at(thing, towards)
 
 
-def room(wall: tuple):
+def room(wall: tuple, bright: float = 0.55):
     """A pale wall behind, and a soft room all around that the skin and eyes reflect."""
     world = bpy.context.scene.world = bpy.data.worlds.new("room")
     world.use_nodes = True
@@ -441,7 +447,7 @@ def room(wall: tuple):
     way = node(tree, "SeparateXYZ", vector=node(tree, "TexCoord").outputs["Generated"])
     sky = blend(tree, between(tree, way.outputs[2], -0.6, 0.9), (0.30, 0.22, 0.19), (0.95, 0.92, 0.90))
     tree.links.new(sky, tree.nodes["Background"].inputs[0])
-    tree.nodes["Background"].inputs[1].default_value = 0.55
+    tree.nodes["Background"].inputs[1].default_value = bright
     m, wall_tree, shader = material("wall")
     where = node(wall_tree, "TexCoord").outputs["Object"]
     plug(wall_tree, shader, base_color=blend(wall_tree, between(wall_tree, noise(wall_tree, where, 0.03, 1), 0.3, 0.7), wall, tuple(c * 0.8 for c in wall)), roughness=0.9)
@@ -546,9 +552,10 @@ def publish(photo: Path, name: str):
         image.convert("RGB").resize((1280, 960), Image.Resampling.LANCZOS).save(EXAMPLES / f"{name}.webp", quality=88, method=6)
 
 
-def take(name: str, shot_name: str, draft: bool = False, out: Path = WORK):
-    person = json.loads((HERE / "people.json").read_text())[name]
-    seed = sum(map(ord, name))
+def take(name: str, shot_name: str, draft: bool = False, out: Path = WORK, person: dict | None = None):
+    """`person` is somebody who isn't in people.json. They may bring `lamps`, `samples` and a `seed` of their own."""
+    person = person or json.loads((HERE / "people.json").read_text())[name]
+    seed = person.get("seed", sum(map(ord, name)))
     rng = np.random.default_rng(seed)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -571,6 +578,9 @@ def take(name: str, shot_name: str, draft: bool = False, out: Path = WORK):
     for part, look in (("face", painted), ("head", plain), ("socket", inside), ("lids", flesh_look("lids", (0.62, 0.27, 0.22), 0.5))):
         p = parts[part]
         mesh(part, flip(points), p.points, p.sizes, look, uv=p.uv % 1, finer=1 if draft else 2)
+    if person["expression"].get("jawOpen", 0) > 0.06:  # further open, and you see the tongue
+        p = parts["tongue"]
+        mesh("tongue", flip(points), p.points, p.sizes, flesh_look("tongue", (0.50, 0.15, 0.15)), finer=1)
 
     # The mouth sits where this face's own upper teeth would be.
     own = points[17039:19247].mean(0) - face.shape({})[17039:19247].mean(0)
@@ -600,13 +610,12 @@ def take(name: str, shot_name: str, draft: bool = False, out: Path = WORK):
     if person["skin"]["beard"]:
         strands("beard", hair.beard(rng, ground, kinds[..., 2], person["skin"]["beard"]), 0.0031, dark, 0.6)
 
-    lamp((-42, 26, 46), (46, 62), 52_000, (1.0, 0.965, 0.92), centre)  # a window
-    lamp((48, 2, 40), (50, 60), 13_000, (1.0, 0.90, 0.84), centre)  # what the room gives back
-    lamp((8, -34, 34), (40, 30), 4_500, (1.0, 0.82, 0.74), centre)  # and a little from below
-    room(tuple(person.get("wall", [0.62, 0.42, 0.38])))
+    for one in person.get("lamps", LAMPS):
+        lamp(*one, centre)
+    room(tuple(person.get("wall", [0.62, 0.42, 0.38])), person.get("room", 0.55))
 
     stem = f"{name}-{shot_name}"
-    render(out / f"{stem}.png", 48 if draft else 112, person.get("exposure", 0.0))
+    render(out / f"{stem}.png", 48 if draft else person.get("samples", 112), person.get("exposure", 0.0))
     answers = {
         "size": [scene.render.resolution_x, scene.render.resolution_y],
         "turn": turn,

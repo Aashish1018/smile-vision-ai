@@ -25,6 +25,9 @@ tooth, and 0 is no tooth) and `coffee-smile.json`.
 A person is an entry in `people.json`: the shape of the face, the expression, the skin and the mouth. The teeth and gums
 are the site's own (`src/jaw/anatomy.ts`), only finer and with the edges and grooves of real front teeth.
 
+**By the thousand:** [`services/teeth`](../../../../services/teeth/README.md) makes up people by chance and photographs them with this same studio, to
+teach a network of our own.
+
 **What they're for:** `services/api/tests/mouths` holds small copies that the whitening is measured on, and
 `e2e/fixtures/people` holds the ones that the browser tests try on. `src/tryon/fixtures` goes with them: their mouths, and the
 outlines that `src/teeth` gave for these very photos. A photo of a made-up person isn't proof that it works on yours.

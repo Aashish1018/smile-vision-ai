@@ -78,7 +78,8 @@ can't make or change roles ([ADR 15](adr/0015-aws-that-sleeps.md)).
 scans without a word, and a bare error when the database is away. [Each has a test now](../README.md#under-strain).
 
 ## PyTorch
-**Its job:** find every tooth. Today SlimSAM does that. It's 10.4 MB, doesn't know what a tooth is, and has 250 lines of rules around it.<br>
+**Its job:** find every tooth. Today SlimSAM does that. It's 10.4 MB, doesn't know what a tooth is, and has 250 lines of rules around it. On our exam it
+finds 64% of the teeth and takes 6 seconds a photo, on a machine without a graphics card.<br>
 **Where it stands:** `services/teeth` makes the pictures and has the network, the training and the exam. **It isn't trained yet, and the app
 doesn't use it.** It replaces SlimSAM only if it finds at least as many teeth, is under 4 MB and three times as fast. If it loses, we
 publish that.<br>
