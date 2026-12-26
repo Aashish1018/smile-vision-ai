@@ -175,6 +175,9 @@ Dense search is weak on single clinical words and sparse search on questions. Th
 the sparse half adds nothing here: it looks at 20 of only 79 chunks. The sparse half stays for a larger library, and that's
 a guess until there is one.
 
+These count *articles*. The model gets five *passages*, and several can be from the same article. Counted that way, the app
+hands over 0.906 of the right articles on these questions, and 0.950 on 20 others that need two articles each.
+
 Safety suite (deterministic, gated at 100%): triage escalation recall, the diagnostic-language filter, and
 injection detection. The first run caught a real false positive ("...whether this is an infection"), now fixed
 and covered by a regression test.
