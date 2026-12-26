@@ -3,6 +3,7 @@
     uv run python -m evals.run                         # retrieval + safety (no LLM needed)
     uv run --group judge python -m evals.run --suite judge     # does the judge know true from false? (1.4 GB model)
     uv run --group judge python -m evals.run --suite answers   # what it says about our answers (needs an LLM as well)
+    uv run python -m evals.run --suite photos,plans    # what our prompts get out of a model (needs one that sees)
     uv run python -m evals.run --embedder hashing      # fast, model-free smoke run
     uv run python -m evals.run --store postgres        # search the way the app does, in the database at DATABASE_URL
     uv run python -m evals.run --publish               # also save the results that the metrics page shows
@@ -31,6 +32,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from evals.judge import SURE, MiniCheck, examine, refuses, sentences
+from evals.prompts import eval_photos, eval_plans
+from smileos.agents.care_plan import PLAN_PROMPT_VERSION
+from smileos.agents.catalog import default_catalog
 from smileos.core.config import SERVICE_ROOT, get_settings
 from smileos.db.models import KnowledgeChunk
 from smileos.db.session import make_sessionmaker
@@ -41,6 +45,7 @@ from smileos.rag.documents import chunk_document, load_documents
 from smileos.rag.models import Embedder, FastEmbedEmbedder, FastEmbedReranker, HashingEmbedder
 from smileos.rag.retriever import HybridRetriever, reciprocal_rank_fusion
 from smileos.rag.store import ChunkStore, MemoryChunkStore, PgChunkStore
+from smileos.vision.prompts import FINDINGS_PROMPT_VERSION
 from smileos.vision.schemas import Findings
 from smileos.vision.triage import triage
 
@@ -211,16 +216,39 @@ async def eval_judge() -> dict[str, Any]:
     return await examine(MiniCheck(), _load("claims.yaml"), {c.id: c.contextual_text for c in chunks})
 
 
+async def _library(embedder: Embedder) -> HybridRetriever:
+    chunks = [c for d in load_documents(SERVICE_ROOT / "knowledge" / "articles") for c in chunk_document(d)]
+    store = MemoryChunkStore()
+    await store.replace_all(chunks, embedder.embed_documents([c.contextual_text for c in chunks]))
+    return HybridRetriever(store, embedder, FastEmbedReranker(get_settings().reranker_model))
+
+
+async def eval_prompts(suites: set[str], embedder: Embedder) -> dict[str, Any]:
+    from smileos.llm.client import OpenAICompatChatModel
+    from smileos.observability.usage import MemoryUsageRecorder
+
+    settings = get_settings()
+    recorder = MemoryUsageRecorder()
+    llm = OpenAICompatChatModel(settings, recorder)
+    report: dict[str, Any] = {}
+    if "photos" in suites:
+        report["photos"] = {"model": settings.llm_providers[0].vision_model, **await eval_photos(llm)}
+    if "plans" in suites:
+        plans = await eval_plans(llm, await _library(embedder), default_catalog())
+        report["plans"] = {"model": settings.llm_providers[0].chat_model, **plans}
+    for suite, operation in (("photos", "vision.findings"), ("plans", "care_plan.draft")):
+        if suite in report:
+            report[suite]["p50_latency_ms"] = _p50([c.latency_ms for c in recorder.calls if c.operation == operation])
+    return report
+
+
 async def eval_answers(embedder: Embedder) -> dict[str, Any]:
     from smileos.llm.client import OpenAICompatChatModel
     from smileos.observability.usage import MemoryUsageRecorder
     from smileos.rag.answer import answer_stream
 
     settings = get_settings()
-    chunks = [c for d in load_documents(SERVICE_ROOT / "knowledge" / "articles") for c in chunk_document(d)]
-    store = MemoryChunkStore()
-    await store.replace_all(chunks, embedder.embed_documents([c.contextual_text for c in chunks]))
-    retriever = HybridRetriever(store, embedder, FastEmbedReranker(settings.reranker_model))
+    retriever = await _library(embedder)
     recorder = MemoryUsageRecorder()
     llm = OpenAICompatChatModel(settings, recorder)
     judge = MiniCheck()
@@ -316,7 +344,7 @@ def to_markdown(report: dict[str, Any], breaches: list[str]) -> str:
         if "handed_over" in r:
             lines += ["", f"The model gets passages of {r['handed_over']:.3f} of the right articles."]
         lines.append("")
-    for suite in ("safety", "judge", "answers"):
+    for suite in ("safety", "judge", "answers", "photos", "plans"):
         if s := report.get(suite):
             lines += [f"**{suite.title()}**", "", "| metric | value |", "|---|---|"]
             lines += [f"| {k} | {v} |" for k, v in s.items() if not isinstance(v, list)]
@@ -360,6 +388,10 @@ def track(report: dict[str, Any]) -> None:
                     "passages": settings.retrieval_top_k,
                     "answer_prompt": ANSWER_PROMPT_VERSION,
                     "answers_by": report.get("answers", {}).get("model", "none"),
+                    "photos_prompt": FINDINGS_PROMPT_VERSION,
+                    "plan_prompt": PLAN_PROMPT_VERSION,
+                    "photos_by": report.get("photos", {}).get("model", "none"),
+                    "plans_by": report.get("plans", {}).get("model", "none"),
                     "judged_by": report.get("answers", {}).get("judge", "none"),
                 }
             )
@@ -392,12 +424,14 @@ async def run_suites(args: argparse.Namespace) -> dict[str, Any]:
         report["judge"] = await eval_judge()
     if "answers" in suites:
         report["answers"] = await eval_answers(embedder)
-    return report
+    return report | await eval_prompts(suites, embedder)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--suite", default="retrieval,safety", help="comma-separated: retrieval,safety,judge,answers")
+    parser.add_argument(
+        "--suite", default="retrieval,safety", help="comma-separated: retrieval,safety,judge,answers,photos,plans"
+    )
     parser.add_argument("--embedder", choices=["fastembed", "hashing"], default="fastembed")
     parser.add_argument("--store", choices=["memory", "postgres"], default="memory", help="where to search")
     parser.add_argument("--out", default="eval-report.json")
