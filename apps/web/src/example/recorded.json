@@ -21,6 +21,9 @@
     "addresses": {},
     "requires_exam": false,
     "phase": 0,
+    "first": [],
+    "for_good": null,
+    "afterwards": null,
     "article": "prevention-and-aftercare",
     "low": 500,
     "high": 1000
@@ -39,6 +42,9 @@
     },
     "requires_exam": true,
     "phase": 0,
+    "first": [],
+    "for_good": null,
+    "afterwards": null,
     "article": "mouth-cancer-warning-signs",
     "low": 1000,
     "high": 2000
@@ -67,6 +73,9 @@
     },
     "requires_exam": false,
     "phase": 1,
+    "first": [],
+    "for_good": null,
+    "afterwards": null,
     "article": "professional-cleaning",
     "low": 1800,
     "high": 3300
@@ -90,6 +99,17 @@
     },
     "requires_exam": true,
     "phase": 1,
+    "first": [
+     {
+      "text": "Only a dentist can stage gum disease, using probing and X-rays.",
+      "article": "gum-disease"
+     }
+    ],
+    "for_good": null,
+    "afterwards": {
+     "text": "Ongoing periodontal maintenance every 3–4 months.",
+     "article": "gum-disease"
+    },
     "article": "gum-disease",
     "low": 3200,
     "high": 6000
@@ -108,6 +128,14 @@
     },
     "requires_exam": true,
     "phase": 2,
+    "first": [
+     {
+      "text": "Decay is confirmed by a dentist with an examination and often X-rays.",
+      "article": "fillings-and-tooth-decay"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "fillings-and-tooth-decay",
     "low": 1100,
     "high": 2700
@@ -124,6 +152,17 @@
     },
     "requires_exam": true,
     "phase": 2,
+    "first": [
+     {
+      "text": "Decay is confirmed by a dentist with an examination and often X-rays.",
+      "article": "fillings-and-tooth-decay"
+     }
+    ],
+    "for_good": null,
+    "afterwards": {
+     "text": "Back teeth usually need a crown afterwards to protect them from fracture.",
+     "article": "root-canal-treatment"
+    },
     "article": "root-canal-treatment",
     "low": 5500,
     "high": 12500
@@ -142,6 +181,26 @@
     },
     "requires_exam": false,
     "phase": 4,
+    "first": [
+     {
+      "text": "Dark spots should be examined for decay before any cosmetic treatment.",
+      "article": "tooth-discoloration-causes"
+     },
+     {
+      "text": "Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+      "article": "gum-disease"
+     },
+     {
+      "text": "Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers.",
+      "article": "fillings-and-tooth-decay"
+     },
+     {
+      "text": "It is often the first step before whitening, because removing surface stain and tartar can noticeably brighten teeth by itself and gives a true baseline shade.",
+      "article": "professional-cleaning"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "teeth-whitening",
     "low": 8000,
     "high": 12000
@@ -160,6 +219,26 @@
     },
     "requires_exam": false,
     "phase": 4,
+    "first": [
+     {
+      "text": "Dark spots should be examined for decay before any cosmetic treatment.",
+      "article": "tooth-discoloration-causes"
+     },
+     {
+      "text": "Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+      "article": "gum-disease"
+     },
+     {
+      "text": "Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers.",
+      "article": "fillings-and-tooth-decay"
+     },
+     {
+      "text": "It is often the first step before whitening, because removing surface stain and tartar can noticeably brighten teeth by itself and gives a true baseline shade.",
+      "article": "professional-cleaning"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "teeth-whitening",
     "low": 12000,
     "high": 20000
@@ -181,6 +260,22 @@
     },
     "requires_exam": false,
     "phase": 5,
+    "first": [
+     {
+      "text": "Dark spots should be examined for decay before any cosmetic treatment.",
+      "article": "tooth-discoloration-causes"
+     },
+     {
+      "text": "Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers.",
+      "article": "fillings-and-tooth-decay"
+     },
+     {
+      "text": "Whitening should be done *before* bonding, because composite does not change colour afterwards.",
+      "article": "dental-bonding"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "dental-bonding",
     "low": 5000,
     "high": 8000
@@ -207,6 +302,21 @@
     },
     "requires_exam": false,
     "phase": 3,
+    "first": [
+     {
+      "text": "Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+      "article": "gum-disease"
+     },
+     {
+      "text": "Gum disease and decay must be treated before any tooth movement.",
+      "article": "clear-aligners"
+     }
+    ],
+    "for_good": null,
+    "afterwards": {
+     "text": "**Retainers are required afterwards**, usually worn every night long-term, otherwise teeth tend to drift back.",
+     "article": "clear-aligners"
+    },
     "article": "clear-aligners",
     "low": 60000,
     "high": 145000
@@ -235,6 +345,21 @@
     },
     "requires_exam": false,
     "phase": 3,
+    "first": [
+     {
+      "text": "Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+      "article": "gum-disease"
+     },
+     {
+      "text": "Gum disease and decay must be treated before any tooth movement.",
+      "article": "clear-aligners"
+     }
+    ],
+    "for_good": null,
+    "afterwards": {
+     "text": "Retainers are needed afterwards to hold the result.",
+     "article": "braces"
+    },
     "article": "braces",
     "low": 30000,
     "high": 96000
@@ -262,6 +387,33 @@
     },
     "requires_exam": false,
     "phase": 5,
+    "first": [
+     {
+      "text": "Dark spots should be examined for decay before any cosmetic treatment.",
+      "article": "tooth-discoloration-causes"
+     },
+     {
+      "text": "Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+      "article": "gum-disease"
+     },
+     {
+      "text": "Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers.",
+      "article": "fillings-and-tooth-decay"
+     },
+     {
+      "text": "Veneers do not fix bite problems or significant crowding; aligners or braces may be recommended first.",
+      "article": "porcelain-veneers"
+     },
+     {
+      "text": "Existing restorations will not lighten and may need replacing to match.",
+      "article": "teeth-whitening"
+     }
+    ],
+    "for_good": {
+     "text": "Because enamel is removed, the treatment is not reversible: a veneer will always need replacing with another restoration.",
+     "article": "porcelain-veneers"
+    },
+    "afterwards": null,
     "article": "porcelain-veneers",
     "low": 11600,
     "high": 22000
@@ -281,6 +433,18 @@
     },
     "requires_exam": true,
     "phase": 5,
+    "first": [
+     {
+      "text": "Back teeth usually need a crown afterwards to protect them from fracture.",
+      "article": "root-canal-treatment"
+     },
+     {
+      "text": "Existing restorations will not lighten and may need replacing to match.",
+      "article": "teeth-whitening"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "dental-crowns",
     "low": 3300,
     "high": 13000
@@ -299,6 +463,14 @@
     },
     "requires_exam": true,
     "phase": 5,
+    "first": [
+     {
+      "text": "Existing restorations will not lighten and may need replacing to match.",
+      "article": "teeth-whitening"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "dental-implants",
     "low": 6600,
     "high": 17800
@@ -317,6 +489,18 @@
     },
     "requires_exam": true,
     "phase": 5,
+    "first": [
+     {
+      "text": "Implants suit adults with healthy gums and enough jawbone, ideally non-smokers with well-controlled general health (for example diabetes).",
+      "article": "dental-implants"
+     },
+     {
+      "text": "Existing restorations will not lighten and may need replacing to match.",
+      "article": "teeth-whitening"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "dental-implants",
     "low": 33000,
     "high": 64000
@@ -331,6 +515,9 @@
     "addresses": {},
     "requires_exam": false,
     "phase": 0,
+    "first": [],
+    "for_good": null,
+    "afterwards": null,
     "article": "prevention-and-aftercare",
     "low": 1000,
     "high": 1500
@@ -349,6 +536,9 @@
     },
     "requires_exam": true,
     "phase": 0,
+    "first": [],
+    "for_good": null,
+    "afterwards": null,
     "article": "mouth-cancer-warning-signs",
     "low": 1000,
     "high": 2500
@@ -377,6 +567,9 @@
     },
     "requires_exam": false,
     "phase": 1,
+    "first": [],
+    "for_good": null,
+    "afterwards": null,
     "article": "professional-cleaning",
     "low": 2500,
     "high": 4000
@@ -400,6 +593,17 @@
     },
     "requires_exam": true,
     "phase": 1,
+    "first": [
+     {
+      "text": "Only a dentist can stage gum disease, using probing and X-rays.",
+      "article": "gum-disease"
+     }
+    ],
+    "for_good": null,
+    "afterwards": {
+     "text": "Ongoing periodontal maintenance every 3–4 months.",
+     "article": "gum-disease"
+    },
     "article": "gum-disease",
     "low": 4000,
     "high": 8000
@@ -418,6 +622,14 @@
     },
     "requires_exam": true,
     "phase": 2,
+    "first": [
+     {
+      "text": "Decay is confirmed by a dentist with an examination and often X-rays.",
+      "article": "fillings-and-tooth-decay"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "fillings-and-tooth-decay",
     "low": 2500,
     "high": 4500
@@ -434,6 +646,17 @@
     },
     "requires_exam": true,
     "phase": 2,
+    "first": [
+     {
+      "text": "Decay is confirmed by a dentist with an examination and often X-rays.",
+      "article": "fillings-and-tooth-decay"
+     }
+    ],
+    "for_good": null,
+    "afterwards": {
+     "text": "Back teeth usually need a crown afterwards to protect them from fracture.",
+     "article": "root-canal-treatment"
+    },
     "article": "root-canal-treatment",
     "low": 7000,
     "high": 15000
@@ -452,6 +675,26 @@
     },
     "requires_exam": false,
     "phase": 4,
+    "first": [
+     {
+      "text": "Dark spots should be examined for decay before any cosmetic treatment.",
+      "article": "tooth-discoloration-causes"
+     },
+     {
+      "text": "Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+      "article": "gum-disease"
+     },
+     {
+      "text": "Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers.",
+      "article": "fillings-and-tooth-decay"
+     },
+     {
+      "text": "It is often the first step before whitening, because removing surface stain and tartar can noticeably brighten teeth by itself and gives a true baseline shade.",
+      "article": "professional-cleaning"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "teeth-whitening",
     "low": 12000,
     "high": 18000
@@ -470,6 +713,26 @@
     },
     "requires_exam": false,
     "phase": 4,
+    "first": [
+     {
+      "text": "Dark spots should be examined for decay before any cosmetic treatment.",
+      "article": "tooth-discoloration-causes"
+     },
+     {
+      "text": "Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+      "article": "gum-disease"
+     },
+     {
+      "text": "Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers.",
+      "article": "fillings-and-tooth-decay"
+     },
+     {
+      "text": "It is often the first step before whitening, because removing surface stain and tartar can noticeably brighten teeth by itself and gives a true baseline shade.",
+      "article": "professional-cleaning"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "teeth-whitening",
     "low": 12000,
     "high": 25000
@@ -491,6 +754,22 @@
     },
     "requires_exam": false,
     "phase": 5,
+    "first": [
+     {
+      "text": "Dark spots should be examined for decay before any cosmetic treatment.",
+      "article": "tooth-discoloration-causes"
+     },
+     {
+      "text": "Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers.",
+      "article": "fillings-and-tooth-decay"
+     },
+     {
+      "text": "Whitening should be done *before* bonding, because composite does not change colour afterwards.",
+      "article": "dental-bonding"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "dental-bonding",
     "low": 10000,
     "high": 15000
@@ -517,6 +796,21 @@
     },
     "requires_exam": false,
     "phase": 3,
+    "first": [
+     {
+      "text": "Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+      "article": "gum-disease"
+     },
+     {
+      "text": "Gum disease and decay must be treated before any tooth movement.",
+      "article": "clear-aligners"
+     }
+    ],
+    "for_good": null,
+    "afterwards": {
+     "text": "**Retainers are required afterwards**, usually worn every night long-term, otherwise teeth tend to drift back.",
+     "article": "clear-aligners"
+    },
     "article": "clear-aligners",
     "low": 75000,
     "high": 250000
@@ -545,6 +839,21 @@
     },
     "requires_exam": false,
     "phase": 3,
+    "first": [
+     {
+      "text": "Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+      "article": "gum-disease"
+     },
+     {
+      "text": "Gum disease and decay must be treated before any tooth movement.",
+      "article": "clear-aligners"
+     }
+    ],
+    "for_good": null,
+    "afterwards": {
+     "text": "Retainers are needed afterwards to hold the result.",
+     "article": "braces"
+    },
     "article": "braces",
     "low": 75000,
     "high": 120000
@@ -572,6 +881,33 @@
     },
     "requires_exam": false,
     "phase": 5,
+    "first": [
+     {
+      "text": "Dark spots should be examined for decay before any cosmetic treatment.",
+      "article": "tooth-discoloration-causes"
+     },
+     {
+      "text": "Gum health should be stabilised **before** orthodontics, whitening or veneers.",
+      "article": "gum-disease"
+     },
+     {
+      "text": "Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers.",
+      "article": "fillings-and-tooth-decay"
+     },
+     {
+      "text": "Veneers do not fix bite problems or significant crowding; aligners or braces may be recommended first.",
+      "article": "porcelain-veneers"
+     },
+     {
+      "text": "Existing restorations will not lighten and may need replacing to match.",
+      "article": "teeth-whitening"
+     }
+    ],
+    "for_good": {
+     "text": "Because enamel is removed, the treatment is not reversible: a veneer will always need replacing with another restoration.",
+     "article": "porcelain-veneers"
+    },
+    "afterwards": null,
     "article": "porcelain-veneers",
     "low": 15000,
     "high": 30000
@@ -591,6 +927,18 @@
     },
     "requires_exam": true,
     "phase": 5,
+    "first": [
+     {
+      "text": "Back teeth usually need a crown afterwards to protect them from fracture.",
+      "article": "root-canal-treatment"
+     },
+     {
+      "text": "Existing restorations will not lighten and may need replacing to match.",
+      "article": "teeth-whitening"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "dental-crowns",
     "low": 15000,
     "high": 30000
@@ -609,6 +957,14 @@
     },
     "requires_exam": true,
     "phase": 5,
+    "first": [
+     {
+      "text": "Existing restorations will not lighten and may need replacing to match.",
+      "article": "teeth-whitening"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "dental-implants",
     "low": 15000,
     "high": 30000
@@ -627,6 +983,18 @@
     },
     "requires_exam": true,
     "phase": 5,
+    "first": [
+     {
+      "text": "Implants suit adults with healthy gums and enough jawbone, ideally non-smokers with well-controlled general health (for example diabetes).",
+      "article": "dental-implants"
+     },
+     {
+      "text": "Existing restorations will not lighten and may need replacing to match.",
+      "article": "teeth-whitening"
+     }
+    ],
+    "for_good": null,
+    "afterwards": null,
     "article": "dental-implants",
     "low": 45000,
     "high": 90000

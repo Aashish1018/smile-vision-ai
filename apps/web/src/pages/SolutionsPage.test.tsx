@@ -8,12 +8,12 @@ import SolutionsPage from "./SolutionsPage";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
 const treatment = (code: string, name: string, addresses: string[], article: string) => ({
-  code, name, addresses: Object.fromEntries(addresses.map((c) => [c, ["mild", "moderate", "marked"]])), article, unit: "visit", duration: "1 visit", requires_exam: false,
+  code, name, addresses: Object.fromEntries(addresses.map((c) => [c, ["mild", "moderate", "marked"]])), article, unit: "visit", duration: "1 visit", requires_exam: false, first: [], for_good: null, afterwards: null,
 });
 const TREATMENTS = [
   treatment("EXAM", "Dental examination", [], "prevention-and-aftercare"),
   treatment("CLEAN", "Professional cleaning", ["discoloration"], "cleaning"),
-  treatment("WHITEN_HOME", "Home whitening", ["discoloration"], "whitening"),
+  { ...treatment("WHITEN_HOME", "Home whitening", ["discoloration"], "whitening"), first: [{ text: "Gums come first.", article: "gums" }] },
 ];
 const article = (slug: string, sections: [string, string][]) => ({
   slug, title: slug, sections: sections.map(([heading, text]) => ({ heading, text })), sources: [{ label: `NHS on ${slug}`, url: "https://www.nhs.uk/" }],
@@ -70,6 +70,8 @@ describe("SolutionsPage", () => {
     expect(whitening).toHaveAttribute("aria-expanded", "true");
     await waitFor(() => expect(useStage.getState()).toMatchObject({ act: "fix", fix: { key: "discoloration:WHITEN_HOME" } }));
     expect(screen.getByText("A gel lightens.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "What comes first" })).toBeInTheDocument();
+    expect(screen.getByText("Gums come first.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "NHS on whitening" })).toHaveAttribute("href", "https://www.nhs.uk/");
     act(() => setStage({ step: 1 }));
     expect(screen.getByText("Worn every day for 2 to 4 weeks")).toHaveAttribute("aria-current", "step");

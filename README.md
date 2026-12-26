@@ -45,6 +45,7 @@ answer is worse than no answer**. So the core design rule is:
 | Two treatments for the same problem | **Least-invasive set cover**; one that does the whole job of another becomes its alternative | `agents/care_plan.py` |
 | Every plan step is backed by a source | **Validator**; uncited steps are dropped or sent back for a redraft | `agents/care_plan.py` |
 | The score out of 10, now and after a treatment | **Rules**: each part loses its worst note's points, and a treatment gives back only what it can change | `vision/scoring.py` |
+| Order of the steps | **Links between treatments**, each quoting an article | `knowledge/graph.yaml` |
 | Cost | **Clinic price sheet**, never the model; an unlisted price is shown as unknown | `knowledge/catalog.yaml` |
 | Final say | **The dentist** (graph interrupt + resume) | `services/plans.py` |
 | Diagnostic wording ("you have…") | **Guardrail** rewrites it to screening language | `guardrails/safety.py` |

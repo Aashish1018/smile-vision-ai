@@ -8,8 +8,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from smileos.agents.care_plan import PHASE, PlanDraft
+from smileos.agents.care_plan import PlanDraft
 from smileos.agents.catalog import Catalog, Clinic, CostEstimate, Treatment
+from smileos.agents.knowledge_graph import About
 from smileos.db.models import CarePlan, Scan
 from smileos.guardrails.safety import screening_text
 from smileos.rag.documents import Document
@@ -169,6 +170,11 @@ class ClinicOut(BaseModel):
         return cls(slug=c.slug, name=c.name, currency=c.currency)
 
 
+class Quote(BaseModel):
+    text: str = Field(description="A sentence of an article, in Markdown.")
+    article: str = Field(description="Slug of the article that says it.")
+
+
 class TreatmentOut(BaseModel):
     code: str
     name: str
@@ -179,16 +185,27 @@ class TreatmentOut(BaseModel):
     )
     requires_exam: bool = Field(description="A dentist has to look first; never chosen from a photo.")
     phase: int = Field(description="Where it belongs in a plan: 0 is checks, then in clinical order.")
+    first: list[Quote] = Field(description="What our library says has to come before it.")
+    for_good: Quote | None = Field(
+        description="Set if our library says that nobody can undo it. Empty doesn't mean that somebody can."
+    )
+    afterwards: Quote | None = Field(description="What somebody is in for once it's done.")
     article: str = Field(description="Slug of the knowledge article about it.")
     low: int | None = Field(default=None, description="Lowest price per unit at the clinic asked for, in its currency.")
     high: int | None = None
 
     @classmethod
-    def of(cls, t: Treatment, clinic: Clinic | None) -> TreatmentOut:
+    def of(cls, t: Treatment, catalog: Catalog, clinic: Clinic | None) -> TreatmentOut:
+        def _quote(links: list[About]) -> Quote | None:
+            return next((Quote(**link.said()) for link in links if t.code in link.treatments and link.quote), None)
+
         low, high = (clinic.prices if clinic else {}).get(t.code, (None, None))
         return cls(
             **t.model_dump(exclude={"kb", "passage", "leaves"}),
-            phase=PHASE.get(t.code, 9),
+            phase=catalog.place(t.code),
+            first=[Quote(**x.said()) for x in catalog.graph.before if t.code in x.then and x.quote],
+            for_good=_quote(catalog.graph.for_good),
+            afterwards=_quote(catalog.graph.afterwards),
             article=t.kb,
             low=low,
             high=high,
