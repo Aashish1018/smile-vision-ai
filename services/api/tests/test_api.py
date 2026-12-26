@@ -561,3 +561,10 @@ async def test_a_new_visitors_first_page_may_ask_for_several_things_at_once(clie
     me = {"Authorization": f"Bearer {login.json()['access_token']}"}
     answers = await asyncio.gather(*(client.get("/api/scans", headers=me) for _ in range(8)))
     assert [a.status_code for a in answers] == [200] * 8
+
+
+async def test_searching_has_a_limit_too(client, monkeypatch):
+    monkeypatch.setattr("smileos.api.routes.chat.search_limit.limit", 2)
+    me = await _login(client, "curious@example.com")
+    answers = [(await client.get("/api/knowledge/search?q=gums", headers=me)).status_code for _ in range(3)]
+    assert answers == [200, 200, 429]
