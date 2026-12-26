@@ -17,7 +17,7 @@ from smileos.container import Container, ingest_knowledge
 from smileos.core.config import Settings, get_settings
 from smileos.core.errors import install_error_handlers
 from smileos.core.logging import configure_logging, log
-from smileos.observability.tracing import configure_tracing
+from smileos.observability.tracing import configure_tracing, trace_requests
 from smileos.services.scans import forget_old
 
 
@@ -43,6 +43,8 @@ def create_app(settings: Settings | None = None, container_factory=None) -> Fast
         version="0.1.0",
         summary="AI screening, grounded patient education and dentist-reviewed care plans.",
         lifespan=lifespan,
+        # Its own traces and logs hold the whole address and an exception's words. `trace_requests` does without.
+        telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False},
     )
     app.add_middleware(
         CORSMiddleware,
@@ -51,6 +53,8 @@ def create_app(settings: Settings | None = None, container_factory=None) -> Fast
         allow_headers=["Authorization", "Content-Type", *AI_HEADERS],
         max_age=600,
     )
+
+    trace_requests(app)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):

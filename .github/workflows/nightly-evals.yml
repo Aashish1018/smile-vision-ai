@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: Ollama model for answers and judging
+        description: Ollama model that writes the answers
         default: qwen2.5:3b
 
 permissions:
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   answers:
-    name: LLM-judged answer quality (Ollama)
+    name: Answer quality (Ollama writes, MiniCheck checks)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -39,11 +39,19 @@ jobs:
           # nights. Without its build for them it takes the next best one. -print makes sure that there was one to remove.
           docker exec ollama find / -xdev -name 'libggml-cpu-sapphirerapids.so' -print -delete | grep .
           docker exec ollama ollama pull "$MODEL"
-      - run: uv sync --locked
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: judge-${{ hashFiles('services/api/evals/judge.py') }}
+      - run: uv sync --locked --group judge
+      - name: Can the judge be trusted? (gated)
+        run: uv run --group judge python -m evals.run --suite judge --out judge-report.json
+        env:
+          ENV: test
       - name: Run answer evals (tracked, not gated)
         run: |
           export LLM_PROVIDERS="[{\"name\":\"ollama\",\"base_url\":\"http://localhost:11434/v1\",\"chat_model\":\"$MODEL\",\"vision_model\":\"$MODEL\"}]"
-          uv run python -m evals.run --suite answers --no-gate
+          uv run --group judge python -m evals.run --suite answers --no-gate
         env:
           ENV: test
       - name: It didn't run, so there's no result
@@ -60,3 +68,4 @@ jobs:
             services/api/eval-report.json
             services/api/ollama.log
             services/api/cpu.txt
+            services/api/judge-report.json

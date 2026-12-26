@@ -21,6 +21,7 @@ from smileos.llm import client as llm_client
 from smileos.llm.faults import YourAIFailed
 from smileos.llm.prices import CHECKED, INR_PER_USD, price_of
 from smileos.llm.providers import AIs, Choice, SeeingModels
+from smileos.observability import tracing
 from smileos.observability.usage import MemoryUsageRecorder
 from smileos.vision.schemas import Findings
 from tests.conftest import make_findings
@@ -245,7 +246,7 @@ async def test_thinking_first_takes_longer_and_only_what_was_picked_is_asked():
 def spans(monkeypatch) -> InMemorySpanExporter:
     exporter, provider = InMemorySpanExporter(), TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(exporter))
-    monkeypatch.setattr(llm_client, "tracer", provider.get_tracer("test"))
+    monkeypatch.setattr(tracing, "tracer", provider.get_tracer("test"))
     return exporter
 
 

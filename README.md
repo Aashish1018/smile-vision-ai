@@ -87,7 +87,7 @@ flowchart LR
   B -- your own key --> N[(Google, OpenAI,<br/>Anthropic, OpenRouter)]
   H --> PG[(Postgres 17<br/>pgvector HNSW + FTS)]
   G --> CK[(LangGraph checkpoints)]
-  API --> OT[OpenTelemetry → Jaeger / Langfuse]
+  API --> OT[OpenTelemetry → MLflow]
   Web -- bearer JWT --> R
 ```
 
@@ -183,9 +183,18 @@ Safety suite (deterministic, gated at 100%): triage escalation recall, the diagn
 injection detection. The first run caught a real false positive ("...whether this is an infection"), now fixed
 and covered by a regression test.
 
-Answer quality (LLM-as-judge, nightly, not gated): with `phi3` (3.8B) answering *and* judging locally,
-faithfulness was 0.63 and citation coverage 0.71. A small model judging itself is noisy. Point the nightly job
-at a stronger model to get a signal worth gating on.
+Answer quality (nightly, not gated): `qwen2.5:3b` answers eight questions, and MiniCheck, a small model that only checks
+facts, looks for each sentence in our library. MiniCheck had to pass an exam first: it gets 0.922 of 64 true and subtly wrong
+sentences right. The language model that was the judge before got 0.516, because it called nearly everything wrong
+([ADR 13](docs/adr/0013-a-small-model-checks-the-answers.md)).
+
+| | Last night with the new judge |
+|---|---|
+| Sentences that our library backs | 0.571 |
+| Sentences with a source beside them | 0.381 |
+
+That's a model small enough for a free machine, and it isn't good enough: asked for the capital of France, it says Paris
+instead of saying that our library doesn't cover it. The old judge had counted that as a perfect refusal.
 
 ## Quickstart
 
@@ -225,7 +234,7 @@ cd apps/web && cp .env.example .env && pnpm install && pnpm dev
 |---|---|
 | API checks | `uv run ruff check . && uv run pyright && uv run pytest` |
 | API + DB integration tests | `TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_test uv run pytest` |
-| Evals | `uv run python -m evals.run` (`--suite answers` for LLM-judged) |
+| Evals | `uv run python -m evals.run` (`--group judge … --suite answers` for the answers) |
 | Web checks | `pnpm lint && pnpm typecheck && pnpm test` |
 | Landing page pictures | `pnpm stills` (with `pnpm dev` running, on a computer with a graphics card) |
 | E2E | `docker compose -f compose.yaml -f compose.e2e.yaml up -d --build --wait && pnpm test:e2e` |

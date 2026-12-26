@@ -12,6 +12,9 @@ safety:
   diagnostic_precision: 1.0
   injection_recall: 1.0
   injection_precision: 1.0
+judge:
+  accuracy: 0.85
+  catches_false: 0.80
 answers:
   faithfulness: 0.85
   citation_coverage: 0.80
