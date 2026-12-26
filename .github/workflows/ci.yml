@@ -186,3 +186,26 @@ jobs:
         with:
           name: playwright-report
           path: apps/web/playwright-report
+
+  infra:
+    name: Infrastructure · valid, tested, no known mistakes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -recursive infra
+      - run: |
+          for folder in account app; do
+            terraform -chdir=infra/$folder init -backend=false -input=false > /dev/null
+            terraform -chdir=infra/$folder validate
+          done
+          terraform -chdir=infra/app test
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          trivyignores: .trivyignore

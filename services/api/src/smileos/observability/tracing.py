@@ -68,7 +68,7 @@ def trace_requests(app: FastAPI) -> None:
 
     @app.middleware("http")
     async def _traced(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
-        if request.url.path in ("/healthz", "/readyz"):
+        if not request.url.path.startswith("/api/"):  # the page's own files, and whoever asks whether we're alive
             return await call_next(request)
         with span(request.method) as current:
             try:

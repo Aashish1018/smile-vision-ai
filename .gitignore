@@ -48,3 +48,8 @@ apps/web/playwright-report/
 
 # What the photo studio downloads and renders (see apps/web/scripts/people/README.md)
 apps/web/scripts/people/.work/
+
+# Terraform keeps its downloads here. The lock files belong in git.
+.terraform/
+*.tfstate*
+*.tfplan

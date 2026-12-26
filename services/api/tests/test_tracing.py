@@ -106,7 +106,7 @@ async def test_a_photo_and_a_picture_model_answer_stay_out(spans):
 def test_a_request_is_named_by_its_route_and_never_by_what_is_in_the_link(spans):
     api = TestClient(create_app(Settings(env="test")), raise_server_exceptions=False)  # no database, so it fails inside
     assert api.get(f"/api/public/share/{TOKEN}?q={TYPED}", headers={"X-AI-Key": KEY}).status_code == 500
-    api.get(f"/{TYPED}")
+    api.get(f"/api/{TYPED}")
     api.get("/healthz")
     assert _names(spans) == ["GET /api/public/share/{token}", "GET, no such page"]
     _nothing_private(spans)
