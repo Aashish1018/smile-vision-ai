@@ -1,4 +1,4 @@
-"""Who decides whether a sentence is backed by our library, and an exam for whoever wants that job.
+"""Who decides whether a sentence is backed by our library, and the exam that it has to pass.
 
 A judge gets one sentence and the passages that the answer was written from, and says how likely it is that one of them
 backs it. It only grades: nothing in the app asks it anything. Needs the `judge` dependency group (PyTorch), which the
@@ -7,6 +7,7 @@ API's image doesn't have.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from functools import cached_property
 from typing import Any, Protocol
@@ -21,7 +22,7 @@ class Judge(Protocol):
 
 
 class MiniCheck:
-    """A fact checker of 1.4 GB (Tang et al., EMNLP 2024, MIT licence)."""
+    """A fact checker of 1.4 GB (Tang et al., EMNLP 2024, MIT licence). ADR 13 says why this one."""
 
     name = "MiniCheck-RoBERTa-Large"
     source, revision = "lytang/MiniCheck-RoBERTa-Large", "74c8919647e61ed0f71bc177d94f10930f090068"
@@ -38,41 +39,36 @@ class MiniCheck:
 
         tokenizer, model = self._parts
         texts = [f"{p}{tokenizer.eos_token}{claim}" for p in passages]  # the way that it was trained
-        inputs = tokenizer(texts, padding=True, truncation=True, max_length=512, return_tensors="pt")
+        inputs = tokenizer(texts, padding=True, return_tensors="pt")
+        if inputs["input_ids"].shape[1] > 512:  # it would cut the claim off, because that comes last
+            raise ValueError("A passage is too long for the judge.")
         with torch.inference_mode():
             return float(model(**inputs).logits.softmax(-1)[:, 1].max())
 
 
-class Hhem:
-    """A hallucination detector of 0.4 GB (Vectara, Apache-2.0). We build it ourselves, so none of its own code runs."""
+_AFTER_THE_STOP = re.compile(r"([.!?])\s*((?:\[\d+\]\s*)+)")
+_ASK = re.compile(r"\b(ask|consult|talk to|speak (to|with)|check with|contact)\b.*\bdentist", re.I)
+_REFUSAL = re.compile(
+    r"\b(sources?|passages?|materials?|information)\b[^.!?]{0,40}\b(do(es)?( not|n['’]t)|cannot|can['’]t|not)\b"
+    r"|\b(cannot|can['’]t|unable to|not able to)\b[^.!?]{0,40}\b(answer|sources?)\b",
+    re.I,
+)
 
-    name = "HHEM-2.1-Open"
-    source, revision = "vectara/hallucination_evaluation_model", "de9a5e6ba9ba49531a022dba17e35ffeb2a6fad8"
-    base, base_revision = "google/flan-t5-base", "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2"
-    prompt = "<pad> Determine if the hypothesis is true given the premise?\n\nPremise: {}\n\nHypothesis: {}"
 
-    @cached_property
-    def _parts(self) -> tuple[Any, Any]:
-        from huggingface_hub import hf_hub_download
-        from safetensors.torch import load_file
-        from transformers import AutoConfig, AutoTokenizer, T5ForTokenClassification
+def refuses(answer: str) -> bool:
+    """The answer prompt asks for these words when the library has nothing on a question."""
+    return bool(_REFUSAL.search(answer))
 
-        model = T5ForTokenClassification(AutoConfig.from_pretrained(self.base, revision=self.base_revision))
-        weights = load_file(hf_hub_download(self.source, "model.safetensors", revision=self.revision))
-        lost = model.load_state_dict({k.removeprefix("t5."): v for k, v in weights.items()}, strict=False)
-        # The word table is stored once and used in two places, so the copies may be missing. Nothing else may.
-        if lost.unexpected_keys or any("embed_tokens" not in k for k in lost.missing_keys):
-            raise RuntimeError(f"These aren't the weights we know: {lost}")
-        model.tie_weights()
-        return AutoTokenizer.from_pretrained(self.base, revision=self.base_revision), model.eval()
 
-    async def supported(self, claim: str, passages: Sequence[str]) -> float:
-        import torch
-
-        tokenizer, model = self._parts
-        inputs = tokenizer([self.prompt.format(p, claim) for p in passages], padding=True, return_tensors="pt")
-        with torch.inference_mode():
-            return float(model(**inputs).logits[:, 0, :].softmax(-1)[:, 1].max())
+def sentences(answer: str) -> list[tuple[str, bool]]:
+    """What an answer states, and whether each has a source. "Ask your dentist" states nothing."""
+    moved = _AFTER_THE_STOP.sub(r" \2\1 ", answer.replace("*", ""))
+    said = [line.strip(" -•") for line in re.split(r"(?<=[.!?])\s+|\n+", moved)]
+    return [
+        (re.sub(r"\s*\[\d+\]\s*(?=[.!?])|\s*\[\d+\]", "", s).strip(), "[" in s)
+        for s in said
+        if len(s.split()) > 3 and not _ASK.search(s)
+    ]
 
 
 async def examine(judge: Judge, claims: list[dict[str, str]], passages: dict[str, str]) -> dict[str, Any]:

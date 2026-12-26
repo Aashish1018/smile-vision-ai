@@ -221,7 +221,7 @@ cd apps/web && cp .env.example .env && pnpm install && pnpm dev
 |---|---|
 | API checks | `uv run ruff check . && uv run pyright && uv run pytest` |
 | API + DB integration tests | `TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_test uv run pytest` |
-| Evals | `uv run python -m evals.run` (`--suite answers` for LLM-judged) |
+| Evals | `uv run python -m evals.run` (`--group judge … --suite answers` for the answers) |
 | Web checks | `pnpm lint && pnpm typecheck && pnpm test` |
 | Landing page pictures | `pnpm stills` (with `pnpm dev` running, on a computer with a graphics card) |
 | E2E | `docker compose -f compose.yaml -f compose.e2e.yaml up -d --build --wait && pnpm test:e2e` |

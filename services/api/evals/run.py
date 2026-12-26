@@ -1,7 +1,8 @@
 """SmileOS evaluation harness.
 
     uv run python -m evals.run                         # retrieval + safety (no LLM needed)
-    uv run python -m evals.run --suite answers         # LLM-judged answers (needs a model)
+    uv run --group judge python -m evals.run --suite judge     # does the judge know true from false? (1.4 GB model)
+    uv run --group judge python -m evals.run --suite answers   # what it says about our answers (needs an LLM as well)
     uv run python -m evals.run --embedder hashing      # fast, model-free smoke run
     uv run python -m evals.run --store postgres        # search the way the app does, in the database at DATABASE_URL
     uv run python -m evals.run --publish               # also save the results that the metrics page shows
@@ -20,17 +21,16 @@ import sys
 import time
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 import yaml
-from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from evals.judge import SURE, MiniCheck, examine, refuses, sentences
 from smileos.core.config import SERVICE_ROOT, get_settings
 from smileos.db.models import KnowledgeChunk
 from smileos.db.session import make_sessionmaker
@@ -199,31 +199,16 @@ def eval_safety() -> dict[str, Any]:
 # --------------------------------------------------------------------------- answers (LLM)
 
 
-class Judgement(BaseModel):
-    faithful: bool = Field(description="Every factual claim in the answer is supported by the sources.")
-    unsupported_claims: list[str] = Field(default_factory=list)
-    refused: bool = Field(description="The answer declines because the sources don't cover the question.")
-
-
-JUDGE_SYSTEM = """\
-You grade answers from a retrieval-augmented assistant. Compare the ANSWER against the SOURCES only.
-faithful = true only if every factual claim in the answer is supported by the sources (a refusal is faithful).
-refused = true if the answer says it cannot answer from the sources or tells the user to ask a dentist instead
-of answering. List any unsupported claims verbatim.
-"""
-
-
-@dataclass
-class _Collector:
-    text: str = ""
-    citations: int = 0
-    sources: str = ""
+async def eval_judge() -> dict[str, Any]:
+    """The judge is a model too, so it sits an exam before anybody believes its grades."""
+    chunks = [c for d in load_documents(SERVICE_ROOT / "knowledge" / "articles") for c in chunk_document(d)]
+    return await examine(MiniCheck(), _load("claims.yaml"), {c.id: c.contextual_text for c in chunks})
 
 
 async def eval_answers(embedder: Embedder) -> dict[str, Any]:
     from smileos.llm.client import OpenAICompatChatModel
     from smileos.observability.usage import MemoryUsageRecorder
-    from smileos.rag.answer import answer_stream, build_context
+    from smileos.rag.answer import answer_stream
 
     settings = get_settings()
     chunks = [c for d in load_documents(SERVICE_ROOT / "knowledge" / "articles") for c in chunk_document(d)]
@@ -232,50 +217,46 @@ async def eval_answers(embedder: Embedder) -> dict[str, Any]:
     retriever = HybridRetriever(store, embedder, FastEmbedReranker(settings.reranker_model))
     recorder = MemoryUsageRecorder()
     llm = OpenAICompatChatModel(settings, recorder)
+    judge = MiniCheck()
 
-    rows, failures = [], []
-    for case in _load("answers.yaml"):
-        out = _Collector()
-        out.sources = build_context(await retriever.retrieve(case["q"], k=settings.retrieval_top_k))
+    backed: list[bool] = []
+    cited: list[bool] = []
+    right, answers, failures = 0, [], []
+    cases = _load("answers.yaml")
+    for case in cases:
+        answer = ""
         async for event, payload in answer_stream(question=case["q"], history=[], retriever=retriever, llm=llm):
             if event == "token":
-                out.text += str(payload)
+                answer += str(payload)
             elif event == "replace":
-                out.text = str(payload)
-            elif event == "done":
-                out.citations = len(payload["cited"])  # type: ignore[index]
-        judgement = await llm.structured(
-            operation="eval.judge",
-            system=JUDGE_SYSTEM,
-            user=f"SOURCES:\n{out.sources}\n\nQUESTION: {case['q']}\n\nANSWER:\n{out.text}",
-            schema=Judgement,
-        )
-        sentences = [s for s in out.text.replace("\n", " ").split(". ") if len(s.split()) > 3]
-        cited = sum("[" in s for s in sentences)
-        row = {
-            "q": case["q"],
-            "answerable": case["answerable"],
-            "faithful": judgement.faithful,
-            "refused": judgement.refused,
-            "citation_coverage": cited / len(sentences) if sentences else 1.0,
-        }
-        # A refusal can't contain unsupported claims; don't let a weak judge contradict its own rubric.
-        row["faithful"] = judgement.faithful or judgement.refused
-        rows.append(row)
-        if not row["faithful"]:
-            failures.append(f"unfaithful: {case['q']!r} → {judgement.unsupported_claims}")
-        if judgement.refused == case["answerable"]:
-            failures.append(f"refusal mismatch: {case['q']!r} (answerable={case['answerable']})")
+                answer = str(payload)
+        answers.append({"q": case["q"], "answer": answer})
+        refused = refuses(answer)
+        if refused != case["answerable"]:
+            right += 1
+        else:
+            failures.append(f"{'refused' if refused else 'answered'}: {case['q']!r}")
+        if refused:
+            continue  # it states nothing, so there's nothing to check
+        hits = await retriever.retrieve(case["q"], k=settings.retrieval_top_k)
+        for sentence, has_source in sentences(answer):
+            p = await judge.supported(sentence, [h.chunk.contextual_text for h in hits])
+            backed.append(p >= SURE)
+            cited.append(has_source)
+            if p < SURE:
+                failures.append(f"not backed ({p:.2f}): {sentence}")
 
-    answerable = [r for r in rows if r["answerable"]]
     return {
         "model": settings.llm_providers[0].chat_model,
-        "cases": len(rows),
-        "faithfulness": round(sum(r["faithful"] for r in rows) / len(rows), 3),
-        "citation_coverage": round(sum(r["citation_coverage"] for r in answerable) / len(answerable), 3),
-        "refusal_accuracy": round(sum(r["refused"] != r["answerable"] for r in rows) / len(rows), 3),
+        "judge": judge.name,
+        "cases": len(cases),
+        "sentences": len(backed),
+        "faithfulness": round(sum(backed) / max(len(backed), 1), 3),
+        "citation_coverage": round(sum(cited) / max(len(cited), 1), 3),
+        "refusal_accuracy": round(right / len(cases), 3),
         "p50_latency_ms": _p50([c.latency_ms for c in recorder.calls]),
         "failures": failures,
+        "answers": answers,
     }
 
 
@@ -327,7 +308,7 @@ def to_markdown(report: dict[str, Any], breaches: list[str]) -> str:
             if m := r.get(name):
                 lines.append(f"| {name} | {m['recall@5']:.3f} | {m['hit@1']:.3f} | {m['mrr']:.3f} |")
         lines.append("")
-    for suite in ("safety", "answers"):
+    for suite in ("safety", "judge", "answers"):
         if s := report.get(suite):
             lines += [f"**{suite.title()}**", "", "| metric | value |", "|---|---|"]
             lines += [f"| {k} | {v} |" for k, v in s.items() if not isinstance(v, list)]
@@ -355,6 +336,8 @@ async def run_suites(args: argparse.Namespace) -> dict[str, Any]:
             report["terms"] = await eval_retrieval(embedder, args.embedder != "hashing", store, "terms.yaml")
     if "safety" in suites:
         report["safety"] = eval_safety()
+    if "judge" in suites:
+        report["judge"] = await eval_judge()
     if "answers" in suites:
         report["answers"] = await eval_answers(embedder)
     return report
@@ -362,7 +345,7 @@ async def run_suites(args: argparse.Namespace) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--suite", default="retrieval,safety", help="comma-separated: retrieval,safety,answers")
+    parser.add_argument("--suite", default="retrieval,safety", help="comma-separated: retrieval,safety,judge,answers")
     parser.add_argument("--embedder", choices=["fastembed", "hashing"], default="fastembed")
     parser.add_argument("--store", choices=["memory", "postgres"], default="memory", help="where to search")
     parser.add_argument("--out", default="eval-report.json")
