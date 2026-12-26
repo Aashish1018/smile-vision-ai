@@ -1,0 +1,9 @@
+# On Linux, Ollama answers this computer only, and a container counts as another one. This lets the containers in, and
+# nobody else: it listens on Docker's own network. (Docker Desktop on a Mac or Windows doesn't need it.)
+#   docker compose -f compose.yaml -f compose.linux.yaml up --build
+services:
+  door:
+    image: alpine/socat:1.8.0.3
+    restart: unless-stopped
+    network_mode: host
+    command: TCP-LISTEN:11434,bind=${DOCKER_ADDRESS:-172.17.0.1},fork,reuseaddr TCP:127.0.0.1:11434

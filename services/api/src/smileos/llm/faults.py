@@ -45,10 +45,16 @@ _SAYS = {
 _STATUS = {Fault.KEY: 400, Fault.CREDIT: 402, Fault.MODEL: 400, Fault.LIMIT: 429, Fault.SLOW: 504, Fault.UNABLE: 400}
 
 LOCAL_NAME = "The AI on this computer"
+YOURS_NAME = "The AI on your computer"
 _SAYS_HERE = {
     Fault.MODEL: "This computer doesn't have this model any more. Pick another one from the list.",
     Fault.AWAY: "The AI on this computer isn't running. Start Ollama, or pick another AI.",
 }
+_SAYS_YOURS = {
+    Fault.MODEL: "Your computer doesn't have this model any more. Pick another one from the list.",
+    Fault.AWAY: "This page can't reach the AI on your computer. Start Ollama, keep this page open and try again.",
+}
+_SAYS_ABOUT = {LOCAL_NAME: _SAYS_HERE, YOURS_NAME: _SAYS_YOURS}
 
 
 class YourAIFailed(ModelUnavailable):
@@ -58,7 +64,7 @@ class YourAIFailed(ModelUnavailable):
         self.fault = fault
         self.code = f"ai_{fault}"
         self.status_code = _STATUS.get(fault, 503)
-        says = says or (who == LOCAL_NAME and _SAYS_HERE.get(fault)) or _SAYS[fault].format(who=who)
+        says = says or _SAYS_ABOUT.get(who, {}).get(fault) or _SAYS[fault].format(who=who)
         super().__init__(says, detail=f"{who}: {fault}")
 
 

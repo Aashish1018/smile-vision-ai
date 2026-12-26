@@ -15,8 +15,8 @@ server {
   # Together, these two let a page use several cores at once. Finding teeth in a photo takes half as long then.
   add_header Cross-Origin-Opener-Policy same-origin always;
   add_header Cross-Origin-Embedder-Policy require-corp always;
-  # OpenRouter hands this page the key of somebody who signs in there (src/lib/openrouter.ts).
-  add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; connect-src 'self' https://openrouter.ai; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'" always;
+  # OpenRouter hands this page the key of somebody who signs in there (src/lib/openrouter.ts), and Ollama may run next to the browser.
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; connect-src 'self' https://openrouter.ai http://localhost:11434 http://127.0.0.1:11434; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'" always;
 
   # `expires` (not add_header) so the server-level security headers above are still inherited.
   location /assets/ {

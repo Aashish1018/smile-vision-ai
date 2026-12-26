@@ -144,7 +144,7 @@ describe("WhatIf", () => {
   }
   const open = async () => {
     vi.stubGlobal("fetch", async (url: string) => {
-      const body = url.endsWith("/dev-login") ? { access_token: "t" } : url.endsWith("/clinics") ? [{ slug: "andheri", name: "Andheri clinic", currency: "INR" }] : treatments;
+      const body = url.endsWith("/auth/visitor") ? { access_token: "t" } : url.endsWith("/clinics") ? [{ slug: "andheri", name: "Andheri clinic", currency: "INR" }] : treatments;
       return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
     });
     render(

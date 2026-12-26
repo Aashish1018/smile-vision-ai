@@ -34,4 +34,4 @@ USER app
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn smileos.main:app --host 0.0.0.0 --port 8000 --proxy-headers"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn smileos.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]

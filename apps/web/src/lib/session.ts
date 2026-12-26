@@ -56,13 +56,13 @@ export function chooseClinic(slug: string) {
 /** A cached token for this side. `issue` calls the API; a failed request isn't cached. */
 export function sessionToken(
   side: Side,
-  issue: (email: string, side: Side) => Promise<string>,
+  issue: (visitor: string, side: Side) => Promise<string>,
   { fresh = false } = {},
 ): Promise<string> {
   if (fresh) tokens.delete(side);
   let token = tokens.get(side);
   if (!token) {
-    token = issue(`${side}-${visitorId()}@example.com`, side);
+    token = issue(visitorId(), side);
     tokens.set(side, token);
     token.catch(() => tokens.delete(side));
   }

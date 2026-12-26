@@ -34,6 +34,7 @@ When two designs both work, take the one that:
 | A phone may send what it measured, but only as numbers. `vision/measured.py` finds the words, and a scan escalates or doesn't as if they weren't there. | Now |
 | Never state that someone *has* a condition. Say what was noticed and who should look. | Now |
 | Never invent. An unknown price, tooth or date is shown as unknown, not dropped or guessed. If something isn't real yet, the page says so. | Now |
+| Online, a visitor sees their own scans and nobody else's, on the patient's side and on the clinic's. | Now |
 | Photos are private, redrawn on the phone and re-encoded on the server to lose EXIF, and served only through authorised routes. | Now |
 | A key that somebody brings for their own AI stays in their browser. The server uses it for one request and never stores, logs or repeats it. | Now |
 | A look changes only what its treatment can change. Cleaning doesn't straighten, braces don't whiten. | Now |
@@ -79,7 +80,8 @@ services/api/             FastAPI, Python 3.12 (uv)
   knowledge/              sourced articles and catalog.yaml (treatments, demo clinic prices)
   evals/                  datasets, thresholds, runner
   examples/               records treatments, prices and answers, for a web app without a server
-docs/                     ROADMAP.md (plan), landing-page.md, adr/ (decisions), history/, prototype/ (of the replaced plan)
+deploy/                   Google Cloud setup (once), and a compose file for a server of your own
+docs/                     ROADMAP.md (plan), deploy.md, landing-page.md, adr/ (decisions), history/, prototype/ (of the replaced plan)
 ```
 
 ## Commands
@@ -125,12 +127,12 @@ cd apps/web && pnpm test:e2e
 - New dependencies go in `container.py`.
 - **Landing page:** nothing it loads at the start may import `three` as a value, nothing may come from another site, and
   no `backdrop-filter`. Reasons are in `docs/landing-page.md`. The landing page and the app never load each other's code.
-- **The online version has no server.** `EXAMPLE` in `lib/api.ts` is true there, and `src/example/server.ts` answers
-  every request from recordings. Whatever a page says about AI, sending or saving has to be true there as well. A new
-  endpoint, or a new rule for a dentist's changes, goes in there too.
-- **There is no sign-in, on purpose.** `apps/web/src/lib/session.ts` gives each browser its own id. Anyone can open the
-  clinic side, so the online version has no server. Your own photo works there only for the try-on, which sends it nowhere:
-  painted looks need the server, so they aren't offered there.
+- **A build without `VITE_API_URL` has no server.** `EXAMPLE` in `lib/api.ts` is true there, and `src/example/server.ts` answers
+  from recordings. Whatever a page says about AI, sending or saving has to be true there as well.
+- **There is no sign-in, on purpose** (ADR 11). `apps/web/src/lib/session.ts` gives each browser its own id. Online
+  (`VISITORS=own`) that id sees its own scans only, on the clinic's side too: every query for the clinic goes through
+  `on_the_desk` or `may_read` in `services/scans.py`.
+- **The API runs as one instance.** Rate limits and the lines to visitors' own AIs (`llm/relay.py`) are in memory.
 - A decision that is hard to reverse gets an ADR. If it overturns an old one, mark the old one superseded.
 - Never commit a real person's mouth. Fixtures are synthetic or licensed, with the licence noted. Need a photo? Make a
   person up with `apps/web/scripts/people`.
@@ -139,7 +141,7 @@ cd apps/web && pnpm test:e2e
 
 ## Left over from the rebuild
 
-1. **Sign-in, before real photos go online.** The API refuses to start in production without it.
+1. **Sign-in for real clinics.** Visitors see only themselves (ADR 11). A clinician's account would see everybody at the clinic.
 2. **Docs.** `apps/web/src/stage/` has no page in `docs/` yet.
 3. **Prompts, with a real model.** See the end of `docs/ROADMAP.md`.
 4. **Not checked yet.** Safari, a real phone, a real webcam, printing, and the sounds by ear.

@@ -6,19 +6,19 @@
   "version": "0.1.0"
  },
  "paths": {
-  "/api/auth/dev-login": {
+  "/api/auth/visitor": {
    "post": {
     "tags": [
      "auth"
     ],
-    "summary": "Dev Login",
-    "description": "Local/demo only: issues a signed token without an identity provider.",
-    "operationId": "dev_login_api_auth_dev_login_post",
+    "summary": "Visitor",
+    "description": "A token for a browser without an account, for the random id that it made up for itself.",
+    "operationId": "visitor_api_auth_visitor_post",
     "requestBody": {
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DevLoginIn"
+        "$ref": "#/components/schemas/VisitorIn"
        }
       }
      },
@@ -374,6 +374,138 @@
         }
        }
       }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/relay": {
+   "get": {
+    "tags": [
+     "ai"
+    ],
+    "summary": "Lend us the AI on your computer, for as long as this stays open",
+    "operationId": "lend_api_relay_get",
+    "parameters": [
+     {
+      "name": "X-AI-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 32,
+       "maxLength": 64,
+       "pattern": "^[0-9A-Za-z-]+$",
+       "title": "X-Ai-Key"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/relay/{about}": {
+   "post": {
+    "tags": [
+     "ai"
+    ],
+    "summary": "What your AI answered",
+    "operationId": "answer_api_relay__about__post",
+    "parameters": [
+     {
+      "name": "about",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "About"
+      }
+     },
+     {
+      "name": "X-AI-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 32,
+       "maxLength": 64,
+       "pattern": "^[0-9A-Za-z-]+$",
+       "title": "X-Ai-Key"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnswerIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
      },
      "422": {
       "description": "Validation Error",
@@ -1529,6 +1661,28 @@
  },
  "components": {
   "schemas": {
+   "AnswerIn": {
+    "properties": {
+     "status": {
+      "type": "integer",
+      "maximum": 599.0,
+      "minimum": 0.0,
+      "title": "Status",
+      "description": "What Ollama answered with, or 0 if it can't be reached."
+     },
+     "body": {
+      "type": "string",
+      "maxLength": 1000000,
+      "title": "Body"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "body"
+    ],
+    "title": "AnswerIn"
+   },
    "ArticleOut": {
     "properties": {
      "slug": {
@@ -1942,40 +2096,6 @@
     ],
     "title": "Deduction",
     "description": "What one note takes from its part of the score. Only the worst note of a part counts."
-   },
-   "DevLoginIn": {
-    "properties": {
-     "email": {
-      "type": "string",
-      "format": "email",
-      "title": "Email"
-     },
-     "role": {
-      "type": "string",
-      "enum": [
-       "patient",
-       "dentist"
-      ],
-      "title": "Role",
-      "default": "patient"
-     },
-     "clinic": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Clinic"
-     }
-    },
-    "type": "object",
-    "required": [
-     "email"
-    ],
-    "title": "DevLoginIn"
    },
    "Evidence": {
     "properties": {
@@ -3292,6 +3412,42 @@
      "type"
     ],
     "title": "ValidationError"
+   },
+   "VisitorIn": {
+    "properties": {
+     "visitor": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 32,
+      "pattern": "^[0-9A-Za-z-]+$",
+      "title": "Visitor"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "patient",
+       "dentist"
+      ],
+      "title": "Role",
+      "default": "patient"
+     },
+     "clinic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clinic"
+     }
+    },
+    "type": "object",
+    "required": [
+     "visitor"
+    ],
+    "title": "VisitorIn"
    }
   }
  }

@@ -5,7 +5,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 export interface AiChoice {
-  provider: "local" | "google" | "openai" | "anthropic" | "openrouter";
+  provider: "local" | "yours" | "google" | "openai" | "anthropic" | "openrouter";
   /** Empty for the one that the server is set up with. */
   model: string;
   key?: string;
@@ -16,6 +16,7 @@ export type AiProvider = AiChoice["provider"];
 
 export const AI_NAMES: Record<AiProvider, string> = {
   local: "This computer",
+  yours: "Your computer",
   google: "Google",
   openai: "OpenAI",
   anthropic: "Anthropic",
@@ -79,8 +80,8 @@ export function forgetAi(provider: AiProvider) {
   write({ at: "local", picks: { ...picks, [provider]: undefined } });
 }
 
-/** Whether a photo can be sent off like this. A company needs a key and a model first. */
-export const aiReady = ({ provider, model, key }: AiChoice) => provider === "local" || Boolean(model && key);
+/** Whether a photo can be sent off like this. A company needs a key and a model first, and your own computer a model. */
+export const aiReady = ({ provider, model, key }: AiChoice) => provider === "local" || Boolean(model && (key || provider === "yours"));
 
 /** For every request that ends up at an AI. Empty means the server's own. */
 export function aiHeaders(choice = aiChoice()): Record<string, string> {
@@ -89,7 +90,7 @@ export function aiHeaders(choice = aiChoice()): Record<string, string> {
     "X-AI-Provider": choice.provider,
     "X-AI-Model": choice.model,
     "X-AI-Think": choice.think ? "1" : "0",
-    ...(choice.provider !== "local" && { "X-AI-Key": choice.key! }),
+    ...(choice.key && { "X-AI-Key": choice.key }),
   };
 }
 

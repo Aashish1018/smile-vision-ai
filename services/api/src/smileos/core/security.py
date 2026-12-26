@@ -1,8 +1,8 @@
 """Bearer-token verification.
 
 * Supabase projects sign access tokens with asymmetric keys (RS256/ES256) published as a JWKS.
-* HS256 covers legacy Supabase projects and the local dev-login flow (`ALLOW_DEV_LOGIN`), so
-  the stack runs end-to-end without a Supabase account.
+* HS256 covers legacy Supabase projects and the tokens we sign for visitors (`VISITORS`), who have no
+  account but a random id in their browser. See docs/adr/0011-visitors-without-accounts.md.
 """
 
 from __future__ import annotations
@@ -26,6 +26,8 @@ class Principal(BaseModel):
     sub: str
     role: Role = "patient"
     clinic: str | None = None
+    # A visitor on the clinic's side sees the scans of this one patient, themselves. None means all of the clinic's.
+    only: str | None = None
     # True for software acting on a clinic's behalf, such as the MCP server. It can read and draft,
     # but never confirm: see `require_clinician`.
     is_agent: bool = False
@@ -52,14 +54,22 @@ class TokenVerifier:
         except jwt.PyJWTError as exc:
             raise Unauthorized(detail=str(exc)) from exc
 
-    def issue_dev_token(self, email: str, role: Role, clinic: str | None, ttl_s: int = 8 * 3600) -> tuple[str, str]:
-        sub = str(uuid.uuid5(uuid.NAMESPACE_URL, f"smileos-dev:{email.lower()}"))
+    def visitor_token(self, visitor: str, role: Role, clinic: str | None, *, own: bool, ttl_s: int = 8 * 3600) -> str:
+        """For a browser that sent its random id. With `own`, its clinic side is about its own scans only."""
         now = int(time.time())
         claims = {
-            "sub": sub,
+            "sub": visitor_sub(visitor, role),
             "aud": self._audience,
             "iat": now,
             "exp": now + ttl_s,
-            "app_metadata": {"smileos_role": role, "smileos_clinic": clinic},
+            "app_metadata": {
+                "smileos_role": role,
+                "smileos_clinic": clinic,
+                "smileos_only": visitor_sub(visitor, "patient") if own and role == "dentist" else None,
+            },
         }
-        return jwt.encode(claims, self._secret, algorithm="HS256"), sub
+        return jwt.encode(claims, self._secret, algorithm="HS256")
+
+
+def visitor_sub(visitor: str, role: Role) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"smileos-dev:{role}-{visitor.lower()}@example.com"))

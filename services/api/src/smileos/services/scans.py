@@ -1,17 +1,17 @@
 """Scan lifecycle and access control.
 
 Access rules: patients see only their own scans. Dentists see scans submitted to their
-clinic. Public share links expose only the before/after images and scores, and only after the
-owner explicitly opts in.
+clinic, and a visitor who looks at the clinic's side sees only their own there. Public share links
+expose only the before/after images and scores, and only after the owner explicitly opts in.
 """
 
 from __future__ import annotations
 
 import secrets
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, select
 from sqlalchemy.orm import selectinload
 
 from smileos.container import Container
@@ -23,10 +23,31 @@ from smileos.vision.screening import StageCallback, screen_photo
 from smileos.vision.triage import TriageLevel
 
 
-def _can_read(principal: Principal, scan: Scan) -> bool:
+def may_read(principal: Principal, scan: Scan) -> bool:
     if scan.owner_id == principal.sub:
         return True
-    return principal.role == "dentist" and principal.clinic == scan.clinic_slug
+    at_their_clinic = principal.role == "dentist" and principal.clinic == scan.clinic_slug
+    return at_their_clinic and principal.only in (None, scan.owner_id)
+
+
+def on_the_desk(principal: Principal) -> ColumnElement[bool]:
+    """The scans that this person may see on the clinic's side. The same rule as above, for a query."""
+    clinic = Scan.clinic_slug == require_dentist(principal)
+    return and_(clinic, Scan.owner_id == principal.only) if principal.only else clinic
+
+
+async def forget_old(c: Container) -> int:
+    """Deletes what's older than KEEP_PHOTOS_DAYS, with its photos and its plan."""
+    if c.settings.keep_photos_days is None:
+        return 0
+    before = datetime.now(UTC) - timedelta(days=c.settings.keep_photos_days)
+    async with c.sessionmaker.begin() as session:
+        old = list((await session.execute(select(Scan).where(Scan.created_at < before))).scalars())
+        for scan in old:
+            await session.delete(scan)
+    for scan in old:
+        await c.objects.delete_prefix(f"scans/{scan.id}")
+    return len(old)
 
 
 async def create_scan(
@@ -97,7 +118,7 @@ async def get_scan(c: Container, principal: Principal, scan_id: uuid.UUID) -> Sc
         scan = await session.get(Scan, scan_id, options=[selectinload(Scan.plan)])
     if scan is None:
         raise NotFound()
-    if not _can_read(principal, scan):
+    if not may_read(principal, scan):
         raise NotFound()  # don't reveal existence
     return scan
 
@@ -119,7 +140,7 @@ async def dentist_first(c: Container, principal: Principal) -> bool:
 async def list_scans(c: Container, principal: Principal) -> list[Scan]:
     stmt = select(Scan).options(selectinload(Scan.plan)).order_by(Scan.created_at.desc()).limit(100)
     if principal.role == "dentist" and principal.clinic:
-        stmt = stmt.where(Scan.clinic_slug == principal.clinic)
+        stmt = stmt.where(on_the_desk(principal))
     else:
         stmt = stmt.where(Scan.owner_id == principal.sub)
     async with c.sessionmaker() as session:

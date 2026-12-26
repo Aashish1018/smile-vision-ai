@@ -22,7 +22,7 @@ beforeEach(() => {
   asked = [];
   answer = () => json(GOOGLE);
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-    if (url.endsWith("/api/auth/dev-login")) return json({ access_token: "t" });
+    if (url.endsWith("/api/auth/visitor")) return json({ access_token: "t" });
     if (url === "https://openrouter.ai/api/v1/auth/keys") return json({ key: "sk-or-mine" });
     const headers = new Headers(init?.headers);
     if (headers.get("X-AI-Provider") === "local") return json(here);
@@ -71,7 +71,7 @@ describe("picking an AI", () => {
   it("checks a key, and says what a photo costs before anybody sends one", async () => {
     open();
     await userEvent.click(screen.getByRole("radio", { name: /Your own key/ }));
-    expect(screen.getByText("First check your key, or let this computer look")).toBeInTheDocument();
+    expect(screen.getByText("First pick an AI that's ready")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Get a key from Google" })).toHaveAttribute("href", "https://aistudio.google.com/api-keys");
     await pasteKey(" AQ.mine ");
 

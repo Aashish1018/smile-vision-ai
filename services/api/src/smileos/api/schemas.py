@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 
 from smileos.agents.care_plan import PHASE, PlanDraft
 from smileos.agents.catalog import Catalog, Clinic, CostEstimate, Treatment
@@ -141,8 +141,9 @@ class ChatIn(BaseModel):
     scan_id: uuid.UUID | None = None
 
 
-class DevLoginIn(BaseModel):
-    email: EmailStr
+class VisitorIn(BaseModel):
+    # Whoever knows it sees that visitor's photos, so it has to be long and random.
+    visitor: str = Field(min_length=32, max_length=64, pattern=r"^[0-9A-Za-z-]+$")
     role: Literal["patient", "dentist"] = "patient"
     clinic: str | None = None
 

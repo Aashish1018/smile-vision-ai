@@ -19,7 +19,7 @@ from smileos.core.errors import BadRequest, Conflict, NotFound
 from smileos.core.security import Principal
 from smileos.db.models import CarePlan, Scan
 from smileos.rag.retriever import HybridRetriever
-from smileos.services.scans import get_scan, require_clinician, require_dentist
+from smileos.services.scans import get_scan, may_read, on_the_desk, require_clinician
 
 
 def _config(thread_id: str) -> dict[str, Any]:
@@ -60,12 +60,11 @@ async def generate_plan(c: Container, principal: Principal, scan_id: uuid.UUID) 
 
 
 async def pending_reviews(c: Container, principal: Principal) -> list[CarePlan]:
-    clinic = require_dentist(principal)
     stmt = (
         select(CarePlan)
         .join(Scan)
         .options(selectinload(CarePlan.scan))
-        .where(Scan.clinic_slug == clinic, CarePlan.status.in_(["pending_review", "escalated"]))
+        .where(on_the_desk(principal), CarePlan.status.in_(["pending_review", "escalated"]))
         .order_by(CarePlan.created_at)
     )
     async with c.sessionmaker() as session:
@@ -104,10 +103,10 @@ async def review_plan(
     notes: str | None,
     edited_draft: dict[str, Any] | None,
 ) -> CarePlan:
-    clinic = require_clinician(principal)
+    require_clinician(principal)
     async with c.sessionmaker() as session:
         plan = await session.get(CarePlan, plan_id, options=[selectinload(CarePlan.scan)])
-    if plan is None or plan.scan.clinic_slug != clinic:
+    if plan is None or not may_read(principal, plan.scan):
         raise NotFound()
     if plan.status not in ("pending_review", "escalated"):
         raise Conflict("This plan has already been reviewed.")

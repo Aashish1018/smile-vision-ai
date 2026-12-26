@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/auth/dev-login": {
+    "/api/auth/visitor": {
         parameters: {
             query?: never;
             header?: never;
@@ -14,10 +14,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Dev Login
-         * @description Local/demo only: issues a signed token without an identity provider.
+         * Visitor
+         * @description A token for a browser without an account, for the random id that it made up for itself.
          */
-        post: operations["dev_login_api_auth_dev_login_post"];
+        post: operations["visitor_api_auth_visitor_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -160,6 +160,40 @@ export interface paths {
         get: operations["seeing_models_api_models_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lend us the AI on your computer, for as long as this stays open */
+        get: operations["lend_api_relay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relay/{about}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What your AI answered */
+        post: operations["answer_api_relay__about__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -405,6 +439,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnswerIn */
+        AnswerIn: {
+            /**
+             * Status
+             * @description What Ollama answered with, or 0 if it can't be reached.
+             */
+            status: number;
+            /** Body */
+            body: string;
+        };
         /** ArticleOut */
         ArticleOut: {
             /** Slug */
@@ -575,22 +619,6 @@ export interface components {
             after: {
                 [key: string]: number;
             };
-        };
-        /** DevLoginIn */
-        DevLoginIn: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /**
-             * Role
-             * @default patient
-             * @enum {string}
-             */
-            role: "patient" | "dentist";
-            /** Clinic */
-            clinic?: string | null;
         };
         /** Evidence */
         Evidence: {
@@ -1147,6 +1175,19 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VisitorIn */
+        VisitorIn: {
+            /** Visitor */
+            visitor: string;
+            /**
+             * Role
+             * @default patient
+             * @enum {string}
+             */
+            role: "patient" | "dentist";
+            /** Clinic */
+            clinic?: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -1156,7 +1197,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    dev_login_api_auth_dev_login_post: {
+    visitor_api_auth_visitor_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -1165,7 +1206,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DevLoginIn"];
+                "application/json": components["schemas"]["VisitorIn"];
             };
         };
         responses: {
@@ -1397,6 +1438,74 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SeeingModels"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lend_api_relay_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-AI-Key": string;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_api_relay__about__post: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-AI-Key": string;
+                authorization?: string | null;
+            };
+            path: {
+                about: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

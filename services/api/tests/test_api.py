@@ -10,6 +10,7 @@ import asyncio
 import io
 import json
 import os
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -30,11 +31,18 @@ from smileos.core.errors import ModelUnavailable
 from smileos.db.models import LLMCallRecord
 from smileos.main import create_app
 from smileos.rag.models import HashingEmbedder
+from smileos.services.scans import forget_old
 from tests.conftest import FakeChatModel, make_findings
 from tests.test_imaging import synthetic_smile
 from tests.test_painting import KEY, FakePainter, mouth
 
 DB_URL = os.environ.get("TEST_DATABASE_URL")
+PLAN = PlanDraft.model_validate(
+    {
+        "steps": [{"code": "WHITEN_OFFICE", "quantity": 1, "rationale": "Yellowing.", "citations": [1]}],
+        "patient_summary": "Draft pending your dentist's review.",
+    }
+)
 pytestmark = [pytest.mark.db, pytest.mark.skipif(not DB_URL, reason="TEST_DATABASE_URL not set")]
 
 
@@ -54,9 +62,9 @@ def _sse(body: str) -> list[tuple[str, dict]]:
 
 
 @asynccontextmanager
-async def open_app(data_dir: Path, **parts: Any) -> AsyncIterator[httpx.AsyncClient]:
-    """The whole API on an empty database. `parts` go to `Container.open`, in place of the real ones."""
-    settings = Settings(env="test", database_url=DB_URL, allow_dev_login=True, data_dir=data_dir)
+async def open_app(data_dir: Path, how: dict[str, Any] | None = None, **parts: Any) -> AsyncIterator[httpx.AsyncClient]:
+    """The whole API on an empty database, with the settings in `how`. `parts` go to `Container.open`, in place of the real ones."""
+    settings = Settings(env="test", database_url=DB_URL, data_dir=data_dir, **{"visitors": "shared", **(how or {})})
     engine = create_async_engine(DB_URL)
     async with engine.begin() as conn:
         await conn.execute(text("DROP SCHEMA public CASCADE"))
@@ -81,12 +89,7 @@ async def client(tmp_path_factory):
     llm = FakeChatModel(
         responses={
             "Findings": make_findings(("discoloration", "moderate", 0.8), ("chipped_or_worn", "mild", 0.6)),
-            "PlanDraft": PlanDraft.model_validate(
-                {
-                    "steps": [{"code": "WHITEN_OFFICE", "quantity": 1, "rationale": "Yellowing.", "citations": [1]}],
-                    "patient_summary": "Draft pending your dentist's review.",
-                }
-            ),
+            "PlanDraft": PLAN,
         }
     )
     painter = FakePainter()
@@ -97,7 +100,8 @@ async def client(tmp_path_factory):
 
 
 async def _login(client, email, role="patient", clinic=None) -> dict:
-    r = await client.post("/api/auth/dev-login", json={"email": email, "role": role, "clinic": clinic})
+    visitor = re.sub(r"\W", "-", email).ljust(32, "0")
+    r = await client.post("/api/auth/visitor", json={"visitor": visitor, "role": role, "clinic": clinic})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
@@ -413,8 +417,13 @@ async def test_scans_outlive_their_clinic(client):
 
 
 async def test_dentist_login_requires_known_clinic(client):
-    r = await client.post("/api/auth/dev-login", json={"email": "d@example.com", "role": "dentist", "clinic": "fake"})
+    r = await client.post("/api/auth/visitor", json={"visitor": "d" * 32, "role": "dentist", "clinic": "fake"})
     assert r.status_code == 400
+
+
+async def test_a_visitor_needs_an_id_that_nobody_can_guess(client):
+    r = await client.post("/api/auth/visitor", json={"visitor": "me", "role": "patient"})
+    assert r.status_code == 422
 
 
 async def test_treatments_come_with_the_clinics_own_prices(client):
@@ -489,3 +498,59 @@ async def test_health_endpoints(client):
     assert (await client.get("/healthz")).json() == {"status": "ok"}
     ready = (await client.get("/readyz")).json()
     assert ready["status"] == "ready" and ready["knowledge_chunks"] > 60
+
+
+@pytest.fixture
+async def online(tmp_path):
+    """As it's deployed: no accounts, no disk, and photos that go away by themselves."""
+    how = {"visitors": "own", "photos_in": "database", "keep_photos_days": 30}
+    llm = FakeChatModel(responses={"Findings": make_findings(("discoloration", "moderate", 0.8)), "PlanDraft": PLAN})
+    async with open_app(tmp_path, how, llm=llm) as c:
+        yield c
+
+
+async def _scan(client, headers) -> str:
+    r = await client.post(
+        "/api/scans",
+        headers=headers,
+        data={"clinic": "demo-andheri"},
+        files={"image": ("smile.jpg", _jpeg(), "image/jpeg")},
+    )
+    return next(d["id"] for e, d in _sse(r.text) if e == "scan")
+
+
+async def test_online_the_clinics_side_shows_visitors_their_own_scans_only(online):
+    me, me_as_dentist = await _login(online, "me"), await _login(online, "me", "dentist", "demo-andheri")
+    stranger = await _login(online, "stranger", "dentist", "demo-andheri")
+    sid = await _scan(online, me)
+    plan = (await online.post(f"/api/scans/{sid}/plan", headers=me)).json()
+
+    for path in (f"/api/scans/{sid}", f"/api/scans/{sid}/image/original"):
+        assert (await online.get(path, headers=me_as_dentist)).status_code == 200
+        assert (await online.get(path, headers=stranger)).status_code == 404
+    for path in ("/api/scans", "/api/clinic/reviews"):
+        assert [s["id"] for s in (await online.get(path, headers=me_as_dentist)).json()] == [sid]
+        assert (await online.get(path, headers=stranger)).json() == []
+    assert (await online.get("/api/clinic/metrics", headers=stranger)).json()["triage"] == {}
+
+    stamp = {"action": "reject", "notes": "Not mine"}
+    assert (
+        await online.post(f"/api/clinic/plans/{plan['id']}/review", headers=stranger, json=stamp)
+    ).status_code == 404
+    assert (await online.post(f"/api/clinic/plans/{plan['id']}/review", headers=me_as_dentist, json=stamp)).is_success
+
+
+async def test_old_photos_go_away_by_themselves(online, tmp_path):
+    me = await _login(online, "me")
+    old, new = await _scan(online, me), await _scan(online, me)
+    assert not list(tmp_path.rglob("*.jpg"))  # none of it is on the disk
+    async with online.container.sessionmaker.begin() as session:
+        long_ago = {"id": old, "days": timedelta(days=31)}
+        await session.execute(
+            text("UPDATE scans SET created_at = now() - CAST(:days AS interval) WHERE id = :id"), long_ago
+        )
+    assert await forget_old(online.container) == 1
+    assert [s["id"] for s in (await online.get("/api/scans", headers=me)).json()] == [new]
+    async with online.container.sessionmaker() as session:
+        keys = (await session.execute(text("SELECT key FROM objects"))).scalars().all()
+    assert keys and all(k.startswith(f"scans/{new}/") for k in keys)

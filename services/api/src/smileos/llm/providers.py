@@ -12,6 +12,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from functools import partial
 from typing import Any
 
 import httpx2
@@ -20,26 +21,39 @@ from pydantic import BaseModel, Field, SecretStr
 from smileos.core.config import LLMProvider, Settings
 from smileos.core.errors import BadRequest
 from smileos.core.logging import log
-from smileos.llm.client import ChatModel, OpenAICompatChatModel
-from smileos.llm.faults import LOCAL_NAME, YourAIFailed, fault_in, fault_of, said
+from smileos.llm.client import ChatModel, OpenAICompatChatModel, Rationed
+from smileos.llm.faults import LOCAL_NAME, YOURS_NAME, Fault, YourAIFailed, fault_in, fault_of, said
 from smileos.llm.prices import CHECKED, READ, WRITTEN, WRITTEN_THINKING, Price, price_of
+from smileos.llm.relay import Relay, RelayTransport
 from smileos.observability.usage import UsageRecorder
 
 LOCAL = "local"
+YOURS = "yours"  # the visitor's computer, through their browser (relay.py)
 
 
 @dataclass(frozen=True, slots=True)
 class Host:
     label: str
     base_url: str
+    default: str  # the one a server takes if it only has a key
     start_with: tuple[str, ...]  # what we'd try first, best first: quick, good at pictures and not the dearest
 
 
 HOSTS = {
-    "google": Host("Google", "https://generativelanguage.googleapis.com/v1beta/openai/", ("gemini-3.8-flash", "flash")),
-    "openai": Host("OpenAI", "https://api.openai.com/v1", ("terra", "mini")),
-    "anthropic": Host("Anthropic", "https://api.anthropic.com/v1", ("sonnet",)),
-    "openrouter": Host("OpenRouter", "https://openrouter.ai/api/v1", ("gemini-flash-latest", "gemini.*flash")),
+    "google": Host(
+        "Google",
+        "https://generativelanguage.googleapis.com/v1beta/openai/",
+        "gemini-3.8-flash",
+        ("gemini-3.8-flash", "flash"),
+    ),
+    "openai": Host("OpenAI", "https://api.openai.com/v1", "gpt-6.1-terra", ("terra", "mini")),
+    "anthropic": Host("Anthropic", "https://api.anthropic.com/v1", "claude-sonnet-5-6", ("sonnet",)),
+    "openrouter": Host(
+        "OpenRouter",
+        "https://openrouter.ai/api/v1",
+        "google/gemini-3.8-flash",
+        ("gemini-flash-latest", "gemini.*flash"),
+    ),
 }
 
 _MODEL = re.compile(r"[\w~][\w.:/@+~-]{0,95}")
@@ -72,6 +86,8 @@ def checked_key(provider: str, key: str | None) -> SecretStr:
     """Checked by hand. FastAPI would send a key that it doesn't like right back in the error."""
     if provider == LOCAL:
         return SecretStr("")
+    if provider == YOURS:
+        return SecretStr(key or "")  # the name of the line, which only finds one that's open
     if provider not in HOSTS:
         raise BadRequest("We don't know this AI.")
     if not key:
@@ -98,21 +114,58 @@ class SeeingModels(BaseModel):
     prices_from: date | None = Field(default=None, description="The day the prices are from. Nothing if they're free.")
 
 
+OWN = "own"
+
+
+def own_provider(settings: Settings) -> list[LLMProvider]:
+    """The AI that the server was given: a key, or whole addresses in LLM_PROVIDERS. Nothing if it has none."""
+    if settings.ai_key is None:
+        return settings.llm_providers
+    host = HOSTS[settings.ai_provider]
+    model = settings.ai_model or host.default
+    # Under a name of its own, so what visitors ask with their own key at the same company isn't counted with it.
+    return [
+        LLMProvider(
+            name=OWN,
+            base_url=host.base_url,
+            api_key=settings.ai_key,
+            chat_model=model,
+            vision_model=model,
+            reasoning_effort="low",
+        )
+    ]
+
+
 class AIs:
-    def __init__(self, settings: Settings, recorder: UsageRecorder, http: httpx2.AsyncClient) -> None:
+    def __init__(
+        self, settings: Settings, recorder: UsageRecorder, http: httpx2.AsyncClient, relay: Relay | None = None
+    ) -> None:
         self._settings = settings
         self._recorder = recorder
         self._http = http
+        self._relay = relay or Relay()
 
     @property
-    def _own(self) -> LLMProvider:
-        return self._settings.llm_providers[0]
+    def _own(self) -> LLMProvider | None:
+        return next(iter(self._settings.llm_providers), None)
 
     def model(self, choice: Choice) -> ChatModel:
         both = {"chat_model": choice.model, "vision_model": choice.model}
+        http = self._http
         if choice.provider == LOCAL:
             label = LOCAL_NAME
-            provider = self._own.model_copy(update={**both, "reasoning_effort": "medium" if choice.think else "none"})
+            if self._own is None:
+                raise YourAIFailed(Fault.AWAY, LOCAL_NAME, "This server has no AI of its own. Pick another one.")
+            hosted = not _is_here(self._own.base_url)
+            if hosted and choice.model != self._own.vision_model:
+                raise BadRequest("This server's own AI is the only one you can use without a key.")  # it's paid for
+            quick = self._own.reasoning_effort or "none" if hosted else "none"
+            provider = self._own.model_copy(update={**both, "reasoning_effort": "medium" if choice.think else quick})
+        elif choice.provider == YOURS:
+            label = YOURS_NAME
+            http = httpx2.AsyncClient(transport=RelayTransport(self._relay, choice.key.get_secret_value()))
+            effort = "medium" if choice.think else "none"
+            provider = LLMProvider(name=YOURS, base_url="http://your-computer/v1", reasoning_effort=effort, **both)  # type: ignore[arg-type]
         else:
             host = HOSTS[choice.provider]
             label = host.label
@@ -127,13 +180,20 @@ class AIs:
         settings = self._settings.model_copy(
             update={"llm_providers": [provider], "llm_timeout_s": self.patience(choice, self._settings.llm_timeout_s)}
         )
-        return OpenAICompatChatModel(settings, self._recorder, http_client=self._http, picked=label)
+        model = OpenAICompatChatModel(settings, self._recorder, http_client=http, picked=label)
+        return self.rationed(model) if choice.provider == LOCAL else model
+
+    def rationed(self, model: ChatModel) -> ChatModel:
+        """The server's own AI, as often a day as its owner allows."""
+        if self._settings.ai_calls_a_day is None or self._own is None:
+            return model
+        return Rationed(model, self._settings.ai_calls_a_day, partial(self._recorder.asked_today, self._own.name))
 
     def who(self, choice: Choice | None) -> dict[str, str] | None:
         """Which AI that was, to keep with a scan. With several of our own we can't tell which one it came to."""
         if choice:
             return {"provider": choice.provider, "model": choice.model}
-        if len(self._settings.llm_providers) == 1:
+        if self._own and len(self._settings.llm_providers) == 1:
             return {"provider": LOCAL, "model": self._own.vision_model}
         return None
 
@@ -144,6 +204,8 @@ class AIs:
         """What there is to pick from. With a wrong key this says so, before anybody sends a photo."""
         if provider == LOCAL:
             return await self._on_this_computer()
+        if provider == YOURS:
+            raise BadRequest("Only your browser can see what's on your computer.")
         host, secret = HOSTS[provider], key.get_secret_value()
         bearer = {"Authorization": f"Bearer {secret}"}
 
@@ -171,6 +233,8 @@ class AIs:
 
     async def _on_this_computer(self) -> SeeingModels:
         """What Ollama has. Another server doesn't say what it has, and then there's the one from the settings."""
+        if self._own is None:
+            return SeeingModels(models=[], start_with=None)
         root = self._own.base_url.rstrip("/").removesuffix("/v1")
         here = _is_here(self._own.base_url)
         price = Price(0, 0) if here else price_of(self._own.vision_model)
