@@ -3,6 +3,7 @@
     uv run python -m evals.run                         # retrieval + safety (no LLM needed)
     uv run python -m evals.run --suite answers         # LLM-judged answers (needs a model)
     uv run python -m evals.run --embedder hashing      # fast, model-free smoke run
+    uv run python -m evals.run --store postgres        # search the way the app does, in the database at DATABASE_URL
     uv run python -m evals.run --publish               # also save the results that the metrics page shows
 
 Writes a JSON report and a Markdown summary (appended to $GITHUB_STEP_SUMMARY in CI). Exits
@@ -17,22 +18,28 @@ import json
 import os
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import yaml
 from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from smileos.core.config import SERVICE_ROOT, get_settings
+from smileos.db.models import KnowledgeChunk
+from smileos.db.session import make_sessionmaker
 from smileos.guardrails.injection import looks_like_injection
 from smileos.guardrails.safety import find_diagnostic_claims
 from smileos.rag.documents import chunk_document, load_documents
 from smileos.rag.models import Embedder, FastEmbedEmbedder, FastEmbedReranker, HashingEmbedder
 from smileos.rag.retriever import HybridRetriever, reciprocal_rank_fusion
-from smileos.rag.store import MemoryChunkStore
+from smileos.rag.store import ChunkStore, MemoryChunkStore, PgChunkStore
 from smileos.vision.schemas import Findings
 from smileos.vision.triage import triage
 
@@ -68,10 +75,32 @@ def _metrics(rankings: list[tuple[list[str], set[str]]], k: int = 5) -> dict[str
     return {f"recall@{k}": round(recall / n, 3), "hit@1": round(hit1 / n, 3), "mrr": round(mrr / n, 3)}
 
 
-async def eval_retrieval(embedder: Embedder, rerank: bool) -> dict[str, Any]:
+@asynccontextmanager
+async def open_store(kind: str) -> AsyncIterator[ChunkStore]:
+    """An empty store. The one in Postgres lives in a schema of its own that's dropped afterwards, so a run never
+    touches the passages that the app at this database is answering from."""
+    if kind == "memory":
+        yield MemoryChunkStore()
+        return
+    schema = f"evals_{uuid4().hex[:12]}"
+    url = get_settings().database_url
+    engine = create_async_engine(url, connect_args={"server_settings": {"search_path": f"{schema},public"}})
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector SCHEMA public"))
+            await conn.execute(text(f"CREATE SCHEMA {schema}"))
+            # checkfirst would find the app's own table in `public` and use that one.
+            await conn.run_sync(lambda c: KnowledgeChunk.__table__.create(c, checkfirst=False))
+        yield PgChunkStore(make_sessionmaker(engine))
+    finally:
+        async with engine.begin() as conn:
+            await conn.execute(text(f"DROP SCHEMA IF EXISTS {schema} CASCADE"))
+        await engine.dispose()
+
+
+async def eval_retrieval(embedder: Embedder, rerank: bool, store: ChunkStore) -> dict[str, Any]:
     settings = get_settings()
     chunks = [c for d in load_documents(SERVICE_ROOT / "knowledge" / "articles") for c in chunk_document(d)]
-    store = MemoryChunkStore()
     await store.replace_all(chunks, embedder.embed_documents([c.contextual_text for c in chunks]))
     cases = _load("retrieval.yaml")
     n_candidates = settings.retrieval_candidates
@@ -97,6 +126,7 @@ async def eval_retrieval(embedder: Embedder, rerank: bool) -> dict[str, Any]:
         "cases": len(cases),
         "chunks": len(chunks),
         "embedder": type(embedder).__name__,
+        "store": type(store).__name__,
         "latency_ms_per_query": round((time.perf_counter() - started) * 1000 / len(cases), 1),
         **{name: _metrics(r) for name, r in configs.items()},
     }
@@ -278,7 +308,7 @@ def to_markdown(report: dict[str, Any], breaches: list[str]) -> str:
     lines = ["## SmileOS eval report", ""]
     if r := report.get("retrieval"):
         lines += [
-            f"**Retrieval**: {r['cases']} questions over {r['chunks']} chunks ({r['embedder']}, "
+            f"**Retrieval**: {r['cases']} questions over {r['chunks']} chunks ({r['embedder']}, {r['store']}, "
             f"{r['latency_ms_per_query']} ms/query)",
             "",
             "| config | recall@5 | hit@1 | MRR |",
@@ -311,7 +341,8 @@ async def run_suites(args: argparse.Namespace) -> dict[str, Any]:
     suites = set(args.suite.split(","))
     report: dict[str, Any] = {}
     if "retrieval" in suites:
-        report["retrieval"] = await eval_retrieval(embedder, rerank=args.embedder != "hashing")
+        async with open_store(args.store) as store:
+            report["retrieval"] = await eval_retrieval(embedder, rerank=args.embedder != "hashing", store=store)
     if "safety" in suites:
         report["safety"] = eval_safety()
     if "answers" in suites:
@@ -323,12 +354,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--suite", default="retrieval,safety", help="comma-separated: retrieval,safety,answers")
     parser.add_argument("--embedder", choices=["fastembed", "hashing"], default="fastembed")
+    parser.add_argument("--store", choices=["memory", "postgres"], default="memory", help="where to search")
     parser.add_argument("--out", default="eval-report.json")
     parser.add_argument("--no-gate", action="store_true", help="report only; always exit 0")
     parser.add_argument("--publish", action="store_true", help="save the gated results to evals/latest.json")
     args = parser.parse_args()
     if args.publish and args.embedder == "hashing":
         parser.error("--publish needs the real embedder: the smoke run isn't held to the same floors")
+    if args.publish and args.store == "memory":
+        parser.error("--publish needs --store postgres: the app doesn't search in memory")
     report = asyncio.run(run_suites(args))
 
     thresholds = yaml.safe_load((HERE / "thresholds.yaml").read_text())
