@@ -1,14 +1,14 @@
 import { create } from "zustand";
 
-export const CHAPTERS = ["top", "scan", "treatments", "compare", "visit", "safety", "views", "end"] as const;
+export const CHAPTERS = ["top", "scan", "visit", "treatments", "compare", "safety", "views", "end"] as const;
 export type ChapterId = (typeof CHAPTERS)[number];
 
 /** The chapters with a name. The footer has them all. */
 export const SECTIONS: { id: ChapterId; label: string }[] = [
   { id: "scan", label: "Smile scan" },
+  { id: "visit", label: "Look inside" },
   { id: "treatments", label: "Treatments" },
   { id: "compare", label: "Why SmileOS" },
-  { id: "visit", label: "Look inside" },
   { id: "safety", label: "Safety" },
   { id: "views", label: "Uses" },
 ];

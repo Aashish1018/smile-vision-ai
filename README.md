@@ -216,7 +216,7 @@ On Linux, containers can't reach your Ollama by themselves. Start it with
 
 No model and no graphics card? Start it all the same, and pick **Your own key** under "Which AI looks at it?" on the scan page.
 
-Open http://localhost:5173. There is nothing to sign in to: **Try it out** opens the patient side, and the
+Open http://localhost:5173. There is nothing to sign in to: **Try it yourself** opens the patient side, and the
 switch at the top opens the clinic side, with the review queue and metrics. If port 5173 is taken:
 `WEB_PORT=5174 docker compose up`.
 

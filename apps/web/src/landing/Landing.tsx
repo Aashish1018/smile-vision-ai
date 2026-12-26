@@ -63,9 +63,9 @@ export function Landing() {
       <main>
         <Hero />
         <Scan />
+        <Visit />
         <Treatments />
         <Compare />
-        <Visit />
         <Safety />
         <Views />
         <End />

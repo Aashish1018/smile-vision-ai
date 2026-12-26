@@ -18,7 +18,7 @@ export function Hero() {
         </p>
         <div className="l-actions">
           <Link to="/app/scan" className="l-btn">
-            Try it out
+            Try it yourself
           </Link>
           <ChapterLink id="scan" className="l-btn l-btn-soft">
             See how it works

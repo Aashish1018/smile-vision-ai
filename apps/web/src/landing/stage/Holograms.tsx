@@ -195,7 +195,7 @@ export function Holograms() {
 
   useFrame(({ size }, delta) => {
     const here = useLanding.getState().chapter;
-    root.visible = here === "treatments" || here === "scan" || here === "compare";
+    root.visible = here === "visit" || here === "treatments" || here === "compare";
     if (!root.visible) return;
     const dt = Math.min(delta, 1 / 20);
     if (!calm) time.value += dt;

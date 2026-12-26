@@ -88,7 +88,7 @@ function Smile({ shared: { scores, clinic_name, created_at }, from }: { shared: 
 function TryIt({ variant }: { variant?: "secondary" }) {
   return (
     <Button asChild size="lg" variant={variant}>
-      <Link to="/app/scan">Try it out</Link>
+      <Link to="/app/scan">Try it yourself</Link>
     </Button>
   );
 }

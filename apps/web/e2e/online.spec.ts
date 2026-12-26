@@ -16,7 +16,7 @@ test.afterEach(() => expect(trouble).toEqual([]));
 
 test("a photo from the scan page goes on to the try-on, without a server and without leaving the device", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("banner").getByRole("link", { name: "Try it out" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Try it yourself" }).click();
   await expect(page.getByText("No server is connected here yet")).toBeVisible();
   await expect(page.getByRole("button", { name: "Try treatments on it" })).toBeDisabled();
   await page.getByTestId("file-input").setInputFiles("e2e/fixtures/people/crowded.webp");

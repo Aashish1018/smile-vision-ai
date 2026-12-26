@@ -54,18 +54,9 @@ const KEYS: Key[] = [
   { chapter: "scan", at: 0.04, pose: { x: 0.2, y: -0.03, s: 1.18, rx: -1.42, ry: 0, rz: 0, drop: 1, follow: 0.15 }, tall: { room: "scan", fill: 1.02 } },
   { chapter: "scan", at: 0.24, rest: -0.35, pose: { flat: 1, follow: 0 } },
   { chapter: "scan", at: 0.94, pose: { flat: 1 } },
-  // The map turns back into a jaw and lifts away, leaving the stage to the holograms.
-  { chapter: "treatments", at: -0.4, pose: { flat: 0, y: 0.45, rx: -0.7, follow: 0.4 } },
-  { chapter: "treatments", at: 0, rest: -0.35, pose: { y: 1.3 } },
-  // Shrunk to nothing while the lower jaw comes back, then it waits below the screen.
-  { chapter: "treatments", at: 0.25, pose: { s: 0 } },
-  { chapter: "treatments", at: 0.45, pose: { drop: 0, open: 0.25, x: -0.25, y: -1.1, rx: 0.02, ry: 0.5, rz: 0 }, tall: { x: 0, y: -1.1 } },
-  { chapter: "treatments", at: 0.6, pose: { s: 0.7 } },
-  // Beside the pile of cards, chomping each time one lands.
-  { chapter: "compare", at: -0.5, pose: { y: -0.7 }, tall: { y: -1.1 } },
-  { chapter: "compare", at: 0, rest: -0.35, pose: { y: -0.215, ry: 0.36, follow: 0.7 }, tall: { y: -1.1 } },
-  { chapter: "compare", at: 1, pose: {} },
-  { chapter: "visit", at: -0.2, pose: { x: 0.22, y: 0, s: 1, ry: -0.3, rx: 0.06, rz: 0, open: 0.8, follow: 0.5, dirt: 1 }, tall: { room: "visit", ry: -0.2 } },
+  // The map gets its depth and its lower half back, and turns to face you.
+  { chapter: "visit", at: -0.6, pose: { flat: 0, rx: -0.8, drop: 0.45, follow: 0.4 } },
+  { chapter: "visit", at: -0.2, pose: { x: 0.22, y: 0, s: 1, ry: -0.3, rx: 0.06, rz: 0, open: 0.8, drop: 0, follow: 0.5, dirt: 1 }, tall: { room: "visit", ry: -0.2 } },
   { chapter: "visit", at: 0.121, rest: -0.35, pose: {} },
   { chapter: "visit", at: 0.242, pose: { x: 0, ry: 0, open: 1, follow: 0.1 }, tall: { y: 0, s: 0.9 } },
   { chapter: "visit", at: 0.436, rest: 0.3, pose: { inside: 1, open: 0.72 }, tall: { open: 0.95 } },
@@ -73,6 +64,17 @@ const KEYS: Key[] = [
   // Out again, and the teeth leave cleaner than they came in.
   { chapter: "visit", at: 0.92, rest: 0.8, pose: { inside: 0, open: 0.05, s: 1.2, rx: 0.02, follow: 0.25, dirt: 0 }, tall: { x: 0, y: 0, s: 1.05 } },
   { chapter: "visit", at: 1, pose: {} },
+  // Clean and shut, it lifts away and leaves the stage to the holograms.
+  { chapter: "treatments", at: -0.4, pose: { y: 0.62, s: 0.9, rx: -0.3 } },
+  { chapter: "treatments", at: 0, rest: -0.35, pose: { y: 1.3 } },
+  // Shrunk to nothing on its way down, then it waits below the screen.
+  { chapter: "treatments", at: 0.25, pose: { s: 0 } },
+  { chapter: "treatments", at: 0.45, pose: { open: 0.25, x: -0.25, y: -1.1, rx: 0.02, ry: 0.5, rz: 0 }, tall: { x: 0, y: -1.1 } },
+  { chapter: "treatments", at: 0.6, pose: { s: 0.51 } },
+  // Beside the pile of cards, chomping each time one lands.
+  { chapter: "compare", at: -0.5, pose: { y: -0.7 }, tall: { y: -1.1 } },
+  { chapter: "compare", at: 0, rest: -0.35, pose: { y: -0.305, ry: 0.36, follow: 0.7 }, tall: { y: -1.1 } },
+  { chapter: "compare", at: 1, pose: {} },
   // The jaw shuts its mouth and sinks away: nothing left on screen but the words.
   { chapter: "safety", at: -0.55, pose: { dark: 0.55, open: 0, follow: 0.1 } },
   { chapter: "safety", at: -0.05, pose: { dark: 1, y: -1.1, follow: 0 }, tall: { y: -1.1 } },
