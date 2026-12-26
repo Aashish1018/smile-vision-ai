@@ -43,17 +43,25 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: judge-${{ hashFiles('services/api/evals/judge.py') }}
-      - run: uv sync --locked --group judge
+      - run: uv sync --locked --group judge --group track
       - name: Can the judge be trusted? (gated)
-        run: uv run --group judge python -m evals.run --suite judge --out judge-report.json
+        run: uv run --group judge --group track python -m evals.run --suite judge --out judge-report.json --track
         env:
           ENV: test
+          # Every run on main lands next to the earlier ones. Without these it's only not tracked.
+          MLFLOW_TRACKING_URI: ${{ github.ref == 'refs/heads/main' && vars.MLFLOW_TRACKING_URI || '' }}
+          MLFLOW_TRACKING_USERNAME: ${{ vars.MLFLOW_TRACKING_USERNAME }}
+          MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
       - name: Run answer evals (tracked, not gated)
         run: |
           export LLM_PROVIDERS="[{\"name\":\"ollama\",\"base_url\":\"http://localhost:11434/v1\",\"chat_model\":\"$MODEL\",\"vision_model\":\"$MODEL\"}]"
-          uv run --group judge python -m evals.run --suite answers --no-gate
+          uv run --group judge --group track python -m evals.run --suite answers --no-gate --track
         env:
           ENV: test
+          # Every run on main lands next to the earlier ones. Without these it's only not tracked.
+          MLFLOW_TRACKING_URI: ${{ github.ref == 'refs/heads/main' && vars.MLFLOW_TRACKING_URI || '' }}
+          MLFLOW_TRACKING_USERNAME: ${{ vars.MLFLOW_TRACKING_USERNAME }}
+          MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
       - name: It didn't run, so there's no result
         if: failure()
         run: |
