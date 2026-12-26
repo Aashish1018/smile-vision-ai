@@ -432,7 +432,9 @@ async def test_treatments_come_with_the_clinics_own_prices(client):
 
     andheri = {t["code"]: t for t in (await client.get("/api/treatments", params={"clinic": "demo-andheri"})).json()}
     bandra = {t["code"]: t for t in (await client.get("/api/treatments", params={"clinic": "demo-bandra"})).json()}
-    assert (andheri["BONDING"]["low"], andheri["BONDING"]["high"]) == (5000, 8000)
+    assert (andheri["BONDING"]["low"], andheri["BONDING"]["high"]) == (5000, 5800)
+    assert [k["name"] for k in andheri["BONDING"]["kinds"]] == ["Small repair", "Large repair"]
+    assert plain["BONDING"]["kinds"] == []
     assert bandra["BONDING"]["low"] == 10000
     assert "spacing" in andheri["BONDING"]["addresses"] and andheri["IMPLANT"]["requires_exam"]
 
