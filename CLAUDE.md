@@ -99,6 +99,7 @@ uv run python -m evals.run                     # retrieval and safety; CI fails 
 uv run python -m evals.run --store postgres --publish   # ...as the app searches, saved for the metrics page
 uv run --group judge python -m evals.run --suite judge,answers  # who checks the answers, and the answers (needs Ollama)
 uv run python -m evals.run --suite photos,plans  # what our prompts get out of a model (needs Ollama; slow)
+gh workflow run photo-exam.yml                 # the photos through a hosted model. Costs money, so ask first
 docker compose up -d db && uv run alembic upgrade head
 uv run uvicorn smileos.main:app --reload       # :8000/docs
 TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_test uv run pytest
