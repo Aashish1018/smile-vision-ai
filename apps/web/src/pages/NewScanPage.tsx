@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Camera as CameraIcon, ImageUp } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +13,6 @@ import { Gummy } from "@/components/Gummy";
 import { Outlines } from "@/components/Outlines";
 import { PageError } from "@/components/PageError";
 import { Button } from "@/components/ui/button";
-import { Mouths } from "@/example/Mouths";
 import { aiReady, useAiChoice } from "@/lib/ai";
 import { api, EXAMPLE, type Clinic, type Measured } from "@/lib/api";
 import { formatMoney } from "@/lib/labels";
@@ -37,7 +36,7 @@ export default function NewScanPage() {
   const [camera, setCamera] = useState(false);
   const { step, failed, screen, stop, forgive } = useScreening();
   const teeth = useTeeth(photo?.file);
-  const ready = aiReady(useAiChoice()) || EXAMPLE;
+  const ready = aiReady(useAiChoice());
   const clinic = chosen ?? clinics.data?.[0]?.slug;
   const busy = step !== null;
 
@@ -91,15 +90,11 @@ export default function NewScanPage() {
 
   return (
     <div className="steady">
-      <Gummy as="h1" lines={[EXAMPLE ? "Borrow a smile" : "Show us your smile"]} className="verdict" />
-      <p className="part-lead">
-        {EXAMPLE ? "Online there's no server that could look at yours, so here are three people we made up" : "One photo, straight on, teeth showing"}
-      </p>
+      <Gummy as="h1" lines={["Show us your smile"]} className="verdict" />
+      <p className="part-lead">One photo, straight on, teeth showing</p>
 
       <div className="mt-7">
-        {EXAMPLE ? (
-          <Mouths chosen={photo?.url} onChoose={setPhoto} />
-        ) : camera ? (
+        {camera ? (
           <Camera onPhoto={take} onClose={() => setCamera(false)} />
         ) : photo ? (
           <Chosen url={photo.url} teeth={teeth.found} onRemove={() => setPhoto(null)} />
@@ -108,37 +103,59 @@ export default function NewScanPage() {
         )}
       </div>
 
-      <fieldset className="mt-7">
-        <legend className="mb-3 text-xl font-bold tracking-[-0.025em]">Which clinic?</legend>
-        <div className="choices">
-          {clinics.data?.map((c) => (
-            <ClinicChoice key={c.slug} clinic={c} checked={clinic === c.slug} onChange={() => setChosen(c.slug)} />
-          ))}
-        </div>
-      </fieldset>
+      {EXAMPLE ? (
+        <NoServer photo={photo?.file} />
+      ) : (
+        <>
+          <fieldset className="mt-7">
+            <legend className="mb-3 text-xl font-bold tracking-[-0.025em]">Which clinic?</legend>
+            <div className="choices">
+              {clinics.data?.map((c) => (
+                <ClinicChoice key={c.slug} clinic={c} checked={clinic === c.slug} onChange={() => setChosen(c.slug)} />
+              ))}
+            </div>
+          </fieldset>
 
-      {!EXAMPLE && (
-        <div className="mt-8">
-          <AiSettings />
-        </div>
-      )}
+          <div className="mt-8">
+            <AiSettings />
+          </div>
 
-      {failed && (
-        <p role="alert" className="mt-6 rounded-3xl bg-secondary p-5 font-semibold">
-          {failed}
-          <span className="mt-1 block font-normal">Your photo is still here, so just try again</span>
-        </p>
+          {failed && (
+            <p role="alert" className="mt-6 rounded-3xl bg-secondary p-5 font-semibold">
+              {failed}
+              <span className="mt-1 block font-normal">Your photo is still here, so just try again</span>
+            </p>
+          )}
+          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Button size="lg" onClick={submit} disabled={!photo || !clinic || !ready}>
+              Screen my photo
+            </Button>
+            <p className="max-w-[40ch] text-sm text-muted-foreground">
+              Nothing is sent until you press this, and location data never leaves your device
+              <WhereTo />
+              <span className="mt-1 block">A screening, not a diagnosis</span>
+            </p>
+          </div>
+        </>
       )}
-      <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Button size="lg" onClick={submit} disabled={!photo || !clinic || !ready}>
-          {EXAMPLE ? "Screen this smile" : "Screen my photo"}
-        </Button>
-        <p className="max-w-[40ch] text-sm text-muted-foreground">
-          {EXAMPLE ? "Nothing leaves this browser" : "Nothing is sent until you press this, and location data never leaves your device"}
-          {!EXAMPLE && <WhereTo />}
-          <span className="mt-1 block">A screening, not a diagnosis</span>
-        </p>
-      </div>
+    </div>
+  );
+}
+
+/** Notes and scores come from the server. The try-on doesn't need one, so the photo isn't for nothing. */
+function NoServer({ photo }: { photo?: File }) {
+  return (
+    <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <Button size="lg" disabled={!photo} asChild={!!photo}>
+        {photo ? (
+          <Link to="/app/try" state={{ photo }}>
+            Try treatments on it
+          </Link>
+        ) : (
+          "Try treatments on it"
+        )}
+      </Button>
+      <p className="max-w-[40ch] text-sm text-muted-foreground">Your photo stays on this device. Notes, a score and a plan need our server, which isn't connected here yet</p>
     </div>
   );
 }

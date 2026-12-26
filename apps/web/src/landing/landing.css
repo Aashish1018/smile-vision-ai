@@ -796,6 +796,9 @@ html.on-tooth body {
 .l-compare .gummy {
   font-size: clamp(2.6rem, min(6vw, 11.5vh), 7rem);
 }
+.l-compare-head .l-lead {
+  max-width: 26ch;
+}
 .l-deck {
   position: absolute;
   right: calc(var(--edge) + 1.5vw);
@@ -815,31 +818,20 @@ html.on-tooth body {
   flex-direction: column;
   padding: clamp(1.4rem, 3.6vh, 2.6rem) clamp(1.5rem, 2.4vw, 2.8rem);
   border-radius: 2.2rem;
-  background: #fff7ee;
+  /* Glazed like a tooth: light from the top left, a warm shade towards the root. */
+  background: linear-gradient(160deg, #fff 0%, #fffaf3 42%, #fbeede 100%);
   color: #2a0c12;
   box-shadow:
-    0 1.4rem 3.4rem rgb(122 37 48 / 0.2),
-    inset 0 0 0 1px rgb(255 255 255 / 0.5);
+    0 1.6rem 3.4rem rgb(122 37 48 / 0.24),
+    0 0.2rem 0.5rem rgb(122 37 48 / 0.12),
+    inset 0 2px 0 #fff,
+    inset 0 -0.6rem 1.4rem rgb(224 150 120 / 0.14);
   transform-origin: 50% 20%;
   will-change: transform;
 }
 .l-compare {
   /* How far each card peeks out above the next. */
   --peek: 1.1rem;
-}
-/* From nude to plum, like a row of lipsticks. */
-.l-deck [data-shade="1"] {
-  background: #fde6db;
-}
-.l-deck [data-shade="2"] {
-  background: #f9d3c6;
-}
-.l-deck [data-shade="3"] {
-  background: #f0b9ac;
-}
-.l-deck [data-shade="4"] {
-  background: #57172a;
-  color: #fff1ea;
 }
 .l-deck h3 {
   margin: 0;
@@ -849,32 +841,40 @@ html.on-tooth body {
   line-height: 1;
   text-wrap: balance;
 }
+.l-deck h3 small {
+  display: block;
+  margin-bottom: 0.7em;
+  font-size: max(0.85rem, 0.26em);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #7a3a40;
+}
 .l-us {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 1.1rem;
   margin: auto 0;
-  font-size: clamp(1.4rem, min(2.5vw, 5vh), 2.8rem);
+  padding: clamp(0.9rem, 2.6vh, 1.6rem) clamp(1rem, 1.6vw, 1.7rem);
+  border-radius: 1.5rem;
+  background: linear-gradient(120deg, #3145d0, #1f2e9e);
+  color: #fff;
+  font-size: clamp(1.25rem, min(1.95vw, 3.9vh), 2.1rem);
   font-weight: 640;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
 }
 .l-us svg {
   flex: none;
-  width: clamp(2.8rem, 9vh, 5.4rem);
+  width: clamp(2.2rem, 6.4vh, 3.6rem);
   height: auto;
-  color: var(--blue);
 }
 .l-us small {
   display: block;
   margin-bottom: 0.3em;
-  font-size: 0.42em;
+  font-size: max(0.8rem, 0.5em);
   font-weight: 560;
   letter-spacing: 0;
   opacity: 0.75;
-}
-.l-deck [data-shade="4"] svg {
-  color: #f9b9ae;
 }
 .l-deck dl {
   margin: 0;
@@ -886,15 +886,12 @@ html.on-tooth body {
   font-size: 0.94em;
   line-height: 1.3;
 }
-.l-deck [data-shade="4"] dl {
-  border-color: rgb(255 241 234 / 0.25);
-}
 .l-deck dt {
-  font-weight: 620;
+  color: #7a3a40;
 }
 .l-deck dd {
   margin: 0.2rem 0 0;
-  opacity: 0.78;
+  font-weight: 640;
 }
 .l-source {
   position: absolute;

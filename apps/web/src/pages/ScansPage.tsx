@@ -11,7 +11,7 @@ import { Part } from "@/components/shell/Part";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MOST_COLUMNS } from "@/jaw/three/chart";
-import { api, EXAMPLE, type Scan } from "@/lib/api";
+import { api, type Scan } from "@/lib/api";
 import { formatDay } from "@/lib/labels";
 import { toColumns } from "@/lib/score";
 import { isTall } from "@/lib/screen";
@@ -36,9 +36,9 @@ function NoScans() {
   return (
     <div className="steady">
       <Gummy as="h1" lines={["No scans yet"]} className="verdict" />
-      <p className="part-lead">{EXAMPLE ? "Borrow a smile and see what happens to it" : "One photo starts it, and it takes about a minute"}</p>
+      <p className="part-lead">One photo starts it, and it takes about a minute</p>
       <Button asChild size="lg" className="mt-8">
-        <Link to="/app/scan">{EXAMPLE ? "Pick a smile" : "Take the first photo"}</Link>
+        <Link to="/app/scan">Take the first photo</Link>
       </Button>
     </div>
   );

@@ -28,7 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useApiImage } from "@/hooks/useApiImage";
 import { MouthMap } from "@/jaw/MouthMap";
 import { aiReady, useAiChoice } from "@/lib/ai";
-import { api, ApiError, EXAMPLE, fetchPhoto, type Scan } from "@/lib/api";
+import { api, ApiError, fetchPhoto, type Scan } from "@/lib/api";
 import { formatDate } from "@/lib/labels";
 import { scoreWith, toColumns } from "@/lib/score";
 import { clearStage, setStage, usePrint } from "@/stage/store";
@@ -175,12 +175,8 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
       <Part
         id="ask"
         act="talk"
-        title={[EXAMPLE ? "Ask away" : "Ask anything"]}
-        lead={
-          EXAMPLE
-            ? "There's no AI online to read a question of your own. These come with a passage from our cited dental library, word for word"
-            : "Answers come only from our cited dental library. Personal details are removed before anything reaches the model"
-        }
+        title={["Ask anything"]}
+        lead="Answers come only from our cited dental library. Personal details are removed before anything reaches the model"
       >
         <div className="mt-8">
           <ChatPanel scanId={scan.id} serious={serious} />
@@ -192,11 +188,7 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
           id="share"
           act={scan.share_token ? "print" : "hello"}
           title={["Show someone"]}
-          lead={
-            EXAMPLE
-              ? "A link with the two photos and the score, without the notes. Online, it only opens in this browser"
-              : "A public link with your two photos and the score, without the notes or your details. Switch it off any time"
-          }
+          lead="A public link with your two photos and the score, without the notes or your details. Switch it off any time"
         >
           <div className="mt-6">
             <ShareControl scan={scan} />
@@ -210,7 +202,7 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
             {failed}
           </p>
         )}
-        {!unseen && !serious && !scan.plan && !EXAMPLE && (
+        {!unseen && !serious && !scan.plan && (
           <Button variant="secondary" onClick={onLookAgain} disabled={!ready}>
             <ScanSearch /> Look again
           </Button>
@@ -219,7 +211,7 @@ function Results({ scan, failed, onLookAgain }: { scan: Scan; failed: string | n
           <Printer /> Print or save as PDF
         </Button>
         <DeleteScan id={scan.id} />
-        {!unseen && !serious && !scan.plan && !EXAMPLE && (
+        {!unseen && !serious && !scan.plan && (
           <div className="mt-4 w-full print:hidden">
             <AnotherAi />
             <div className="mt-3 text-sm">
@@ -252,9 +244,7 @@ function PlanPart({ scan }: { scan: Scan }) {
           ? "Treatments and prices wait until a dentist has looked"
           : scan.plan
             ? after > now && `All of it could take your score from ${now} to ${after} out of 10. An example, not a prediction of your result`
-            : EXAMPLE
-              ? "We wrote the steps where an AI would, and the prices are the clinic's own. The last word is yours if you switch to the dentist's side"
-              : "AI drafts the steps, the prices are your clinic's own, and a dentist has the last word"
+            : "AI drafts the steps, the prices are your clinic's own, and a dentist has the last word"
       }
     >
       {scan.plan && (

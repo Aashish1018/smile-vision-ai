@@ -74,7 +74,7 @@ export function fill(outline: Point[], width: number, height: number): Float32Ar
 }
 
 /** Every pixel becomes the mean of those around it, first across and then down. */
-function blur(values: Float32Array, width: number, height: number, reach: number): Float32Array {
+export function blur(values: Float32Array, width: number, height: number, reach: number): Float32Array {
   const r = Math.max(1, Math.round(reach));
   const pass = (from: Float32Array, along: number, lines: number, step: number, line: number) => {
     const out = new Float32Array(from.length);

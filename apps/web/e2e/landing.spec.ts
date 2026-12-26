@@ -3,12 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 const MENU = [
   ["Smile scan", "Your mouth, as a map."],
   ["Treatments", "Spotted in a photo. Fixed in a chair."],
-  ["Look inside", "In the chair, minus the nerves."],
+  ["Look inside", "Small stuff, sorted before the chair."],
   ["Uses", "Nothing starts without a dentist."],
 ] as const;
 const FOOTER_ONLY = [
-  ["Why SmileOS", "Ask everyone the same five things."],
-  ["Safety", "When it's serious, we stop."],
+  ["Why SmileOS", "Five things to ask any dental app."],
+  ["Safety", "Some things can't wait."],
 ] as const;
 
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
@@ -22,7 +22,7 @@ test("menu and footer reach every section, and nothing is fetched from other sit
     if (r.url().startsWith("http") && !r.url().startsWith(baseURL!)) elsewhere.push(r.url());
   });
   await page.goto("/?3d=off");
-  await expect(heading(page, "Open wide. No surprises.")).toBeInViewport();
+  await expect(heading(page, "See your next smile.")).toBeInViewport();
   const menu = page.getByRole("navigation", { name: "Sections" });
   await expect(menu.getByRole("link")).toHaveCount(MENU.length);
   for (const [label, title] of MENU) {
@@ -35,7 +35,7 @@ test("menu and footer reach every section, and nothing is fetched from other sit
     await expect(heading(page, title)).toBeInViewport();
   }
   await page.goBack();
-  await expect(heading(page, "Ask everyone the same five things.")).toBeInViewport();
+  await expect(heading(page, "Five things to ask any dental app.")).toBeInViewport();
   expect(elsewhere).toEqual([]);
 });
 
@@ -63,7 +63,7 @@ test("every link on the page leads somewhere", async ({ page }) => {
 
 test("a footer link reached with the keyboard is on screen", async ({ page }) => {
   await page.goto("/?3d=off");
-  await expect(heading(page, "Open wide. No surprises.")).toBeVisible();
+  await expect(heading(page, "See your next smile.")).toBeVisible();
   await page.keyboard.press("Shift+Tab");
   const last = page.locator("footer").getByRole("link", { name: "Back to top" });
   await expect(last).toBeFocused();
@@ -94,7 +94,7 @@ test.describe("on a phone", () => {
     const menu = page.getByRole("dialog", { name: "Menu" });
     await menu.getByRole("link", { name: "Look inside" }).click();
     await expect(menu).toBeHidden();
-    await expect(heading(page, "In the chair, minus the nerves.")).toBeInViewport();
+    await expect(heading(page, "Small stuff, sorted before the chair.")).toBeInViewport();
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sideways).toBeLessThanOrEqual(0);
   });

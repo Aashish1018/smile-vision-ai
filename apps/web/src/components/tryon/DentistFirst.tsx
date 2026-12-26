@@ -7,7 +7,7 @@ import { unstopped } from "@/lib/labels";
 import { setStage } from "@/stage/store";
 
 /** Something hurts, bleeds or doesn't heal: nothing to try on, no prices, only how to get seen. */
-export function DentistFirst({ scan, onBack }: { scan?: Scan; onBack?: () => void }) {
+export function DentistFirst({ scan }: { scan: Scan }) {
   useEffect(() => {
     setStage({ act: "hello", serious: true });
     return () => setStage({ serious: false });
@@ -15,11 +15,9 @@ export function DentistFirst({ scan, onBack }: { scan?: Scan; onBack?: () => voi
   return (
     <div className="steady">
       <Gummy as="h1" lines={["See a dentist first,", "looks can wait"]} className="verdict" />
-      {scan && (
-        <p role="alert" className="mt-7 rounded-3xl bg-primary p-5 text-lg font-semibold leading-snug text-primary-foreground">
-          {unstopped(scan.triage.reasons[0])}
-        </p>
-      )}
+      <p role="alert" className="mt-7 rounded-3xl bg-primary p-5 text-lg font-semibold leading-snug text-primary-foreground">
+        {unstopped(scan.triage.reasons[0])}
+      </p>
       <ul className="mt-7 grid gap-4 text-lg leading-snug">
         <li>Book a check-up, and say what you noticed, where it is and since when</li>
         <li>A sore, a patch or a lump that lasts more than two weeks should always be looked at, and most turn out to be harmless</li>
@@ -27,18 +25,9 @@ export function DentistFirst({ scan, onBack }: { scan?: Scan; onBack?: () => voi
           Go to a hospital's emergency department if swelling reaches your eye or neck, or makes it hard to breathe, swallow or speak
         </li>
       </ul>
-      <div className="mt-8 flex flex-wrap gap-3">
-        {scan && (
-          <Button asChild size="lg">
-            <Link to={`/app/scans/${scan.id}`}>See what was noticed</Link>
-          </Button>
-        )}
-        {onBack && (
-          <Button size="lg" variant="secondary" onClick={onBack}>
-            Go back
-          </Button>
-        )}
-      </div>
+      <Button asChild size="lg" className="mt-8">
+        <Link to={`/app/scans/${scan.id}`}>See what was noticed</Link>
+      </Button>
     </div>
   );
 }

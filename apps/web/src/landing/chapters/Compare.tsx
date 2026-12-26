@@ -11,11 +11,11 @@ import { useTick } from "../ui/hooks";
 const OTHERS = ["AI for clinics", "Smile simulators", "Quote checkers"];
 
 const QUESTIONS: { ask: string; us: string; them: [string, string, string] }[] = [
-  { ask: "How sure are you?", us: "It says so. On every note.", them: ["Doesn't say", "Doesn't say", "No photo to read"] },
-  { ask: "What if it looks serious?", us: "It stops. It sends you in.", them: ["Doesn't say", "Doesn't say", "Doesn't say"] },
-  { ask: "Whose prices are these?", us: "Your clinic's own sheet.", them: ["No treatment prices", "No treatment prices", "“Publicly available” data"] },
-  { ask: "Did a dentist check it?", us: "Every plan. Signed off.", them: ["Dentists use it", "Dentists use it", "Doesn't say"] },
-  { ask: "Who is it for?", us: "You. And your dentist.", them: ["The clinic", "The clinic", "You"] },
+  { ask: "Is it made for me?", us: "Yes. You scan, you choose, and your dentist checks it.", them: ["No, for clinics", "No, for clinics", "Yes"] },
+  { ask: "Will I see the price?", us: "Yes. From the clinic's own price list.", them: ["No", "No", "Yes, without naming the source"] },
+  { ask: "Does it tell me how sure it is?", us: "Yes. Next to everything it finds.", them: ["Not mentioned", "Not mentioned", "It reads no photos"] },
+  { ask: "Will a dentist look at my plan?", us: "Yes. Nothing is final until one approves it.", them: ["Yes, they use it", "Yes, they use it", "Not mentioned"] },
+  { ask: "What if it spots something serious?", us: "No treatments, no prices. It tells you to see a dentist first.", them: ["Not mentioned", "Not mentioned", "Not mentioned"] },
 ];
 const TILT = [-1.6, 1.3, -0.9, 1.7, -0.5];
 const COUNT = QUESTIONS.length;
@@ -29,7 +29,7 @@ const Tooth = () => (
   </svg>
 );
 
-/** The same five questions put to everyone, dealt one card at a time onto a pile. */
+/** Five questions to ask any dental app, with our answer and what others say, dealt one card at a time onto a pile. */
 export function Compare() {
   const ref = useChapter("compare");
   const deck = useRef<HTMLOListElement>(null);
@@ -59,12 +59,18 @@ export function Compare() {
     <section ref={ref} id="compare" className="l-chapter" style={{ height: "430vh" }} aria-label="Why SmileOS">
       <div data-fade="pin" className="l-pin l-compare">
         <div className="l-compare-head">
-          <Gummy lines={["Ask everyone", "the same", "five things."]} className="l-h3" />
+          <Gummy lines={["Five things", "to ask any", "dental app."]} className="l-h3" />
+          <p className="l-lead">Our answer on top. What others say on their own websites below.</p>
         </div>
         <ol className="l-deck" ref={deck}>
           {QUESTIONS.map((q, i) => (
-            <li key={q.ask} data-shade={i}>
-              <h3>{q.ask}</h3>
+            <li key={q.ask}>
+              <h3>
+                <small>
+                  {i + 1} of {COUNT}
+                </small>
+                {q.ask}
+              </h3>
               <p className="l-us">
                 <Tooth />
                 <span>
@@ -83,7 +89,7 @@ export function Compare() {
             </li>
           ))}
         </ol>
-        <p className="l-source">From six products' public pages. Read 24 December 2026.</p>
+        <p className="l-source">From the public pages of six products, read in December 2026</p>
       </div>
     </section>
   );

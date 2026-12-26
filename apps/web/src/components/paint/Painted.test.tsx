@@ -56,7 +56,7 @@ describe("a picture that costs money", () => {
   it("is only painted when somebody presses the button, which says what it costs, and where the photo goes", async () => {
     open();
     expect(await button()).toBeEnabled();
-    expect(screen.getByText(/then goes to Google, with your own key/)).toBeVisible();
+    expect(screen.getByText(/then goes to the company your key is from/)).toBeVisible();
     for (const look of ["Cleaned", "Gap closed", "Veneers", "Whiter", "Straight"]) await choose(look);
     expect(sent).toHaveLength(0);
     expect(examine).not.toHaveBeenCalled();
@@ -96,7 +96,7 @@ describe("a picture that costs money", () => {
     const page = open();
     await userEvent.click(await button());
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(screen.getByRole("status")).toHaveTextContent("Google is painting");
+    expect(screen.getByRole("status")).toHaveTextContent("AI is painting");
     for (const look of ["Whiter", "Straight"]) {
       await choose(look);
       expect(screen.queryByRole("button", { name: /₹4/ })?.matches(":enabled") ?? false).toBe(false); // one at a time
@@ -152,11 +152,11 @@ describe("when it doesn't work", () => {
     expect(sent[0].headers.get("X-AI-Key")).toBe("AIza-mine");
   });
 
-  it.each([undefined, "openai"] as const)("has nothing to press without a key for Google (%s)", async (provider) => {
+  it.each([undefined, "openai"] as const)("has nothing to press without a key that can paint (%s)", async (provider) => {
     localStorage.clear();
     if (provider) saveAiChoice({ provider, model: "gpt", key: "sk-mine", think: false });
     open();
-    expect(await screen.findByText(/needs your own Google key/)).toBeVisible();
+    expect(await screen.findByText(/needs your own AI key/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Add your key" })).toHaveAttribute("href", "/app/scan");
     expect(screen.queryByRole("button", { name: /₹4/ })).toBeNull();
   });

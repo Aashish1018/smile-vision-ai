@@ -25,7 +25,7 @@ test("a look that AI paints is only paid for with a press, and only once", async
   await open();
   await page.getByRole("radio", { name: "Veneers" }).check({ force: true });
   await expect(page.getByText("This can't be undone")).toBeVisible();
-  await expect(page.getByText(/then goes to Google, with your own key/)).toBeVisible();
+  await expect(page.getByText(/then goes to the company your key is from/)).toBeVisible();
   expect(sent).toHaveLength(0);
   await button.click();
   await expect(picture).toBeVisible({ timeout: 60_000 });

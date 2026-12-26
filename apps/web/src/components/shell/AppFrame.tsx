@@ -74,7 +74,7 @@ export default function AppFrame() {
           <Brand />
           {guest ? (
             <nav className="app-links">
-              <Link to="/app/scan">Try a screening</Link>
+              <Link to="/app/scan">Scan my smile</Link>
             </nav>
           ) : (
             <Menu className="app-links" />
@@ -87,7 +87,7 @@ export default function AppFrame() {
         </div>
       </Stage>
       <main className="sheet">
-        {EXAMPLE && pathname !== "/app/try" && <p className="made-up">An example with made-up people and recorded answers</p>}
+        {EXAMPLE && pathname !== "/app/try" && <p className="made-up">No server is connected here yet, so scans are off. The try-on works</p>}
         {/* A new page slides in; the stage beside it doesn't. */}
         <div className="sheet-page" key={pathname}>
           <Suspense fallback={null}>

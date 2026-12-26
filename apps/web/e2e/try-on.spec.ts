@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /** People we made up (scripts/people), not real ones: one in a dim room, and one with crooked teeth from close up. */
 const PHOTO = "e2e/dim-room.jpg";
-const CROOKED = "src/example/photos/crowded.webp";
+const CROOKED = "e2e/fixtures/people/crowded.webp";
 
 /** Everything that this page sends, or asks another site for. Only the id that the app gives each browser may go out. */
 let sent: string[];
@@ -62,9 +62,9 @@ test("a picture of only a mouth is enough, from the nose to the chin", async ({ 
 
 test("a borrowed smile goes into line at once", async ({ page }) => {
   await page.goto("/app/try");
-  await page.getByRole("button", { name: "Crooked canines" }).click();
+  await page.getByRole("button", { name: "Crooked front teeth" }).click();
   await expect(teeth(page, "as it is today")).toBeVisible();
-  await expect(page.getByText("The upper right canine (13) comes down about 2 mm")).toBeVisible();
+  await expect(page.getByText("The upper right front tooth (11) goes up about 1.5 mm")).toBeVisible();
   expect(sent).toEqual([]);
 });
 

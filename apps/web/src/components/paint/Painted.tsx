@@ -12,7 +12,7 @@ import { forget, keep, paintingsOf, type Painting } from "./kept";
 import "@/components/capture/capture.css";
 import "@/components/tryon/tryon.css";
 
-/** What Google charges for one: 4.3 to 4.5 US cents, measured in December 2026. */
+/** What one costs with today's model: 4.3 to 4.5 US cents, measured in December 2026. */
 const PRICE = "about ₹4";
 
 /** Every look, the treatments in the catalogue that lead to it, and what those can't do. */
@@ -35,11 +35,12 @@ interface Props {
 }
 
 /**
- * A look that a model at Google paints on the teeth, for whoever has a key for it. It's the only part of the try-on that sends
+ * A look that an AI paints on the teeth, for whoever has a key for one that can. Today that's Google's (services/api painting/painter.py),
+ * and the page doesn't name it, because that may change. It's the only part of the try-on that sends
  * a photo anywhere, and that costs money. So it takes a press every time, never tries again by itself, and keeps what it gets.
  */
 export function Painted({ photo, own, treatments = [], clinic }: Props) {
-  const google = useAiChoice("google"); // also if another AI looks at the photos
+  const painter = useAiChoice("google"); // also if another AI looks at the photos
   const [look, setLook] = useState<PaintedLook>("straight");
   const [paintings, setPaintings] = useState<Painting[]>(); // nothing until we know what there is already
   const [busy, setBusy] = useState<string>();
@@ -62,8 +63,8 @@ export function Painted({ photo, own, treatments = [], clinic }: Props) {
       const found = await import("@/teeth").then((finder) => finder.examine(photo)).catch(() => null);
       if (!found?.teeth.length) throw new Error("We couldn't find teeth in this photo, so nothing was sent");
       const part = await partOf(photo, found.teeth);
-      setBusy(`Google is painting “${LOOKS[look].name}”, that takes about 10 seconds`);
-      const painted = await api.paint(part.photo, part.teeth, look, aiHeaders(google));
+      setBusy(`AI is painting “${LOOKS[look].name}”, that takes about 10 seconds`);
+      const painted = await api.paint(part.photo, part.teeth, look, aiHeaders(painter));
       const painting = { at: Date.now(), look, print: printOf(photo), before: part.photo, teeth: painted };
       await keep(painting).catch(() => {}); // it's paid for, so it shows even where a browser keeps nothing
       setPaintings((all = []) => [...all, painting]);
@@ -83,7 +84,7 @@ export function Painted({ photo, own, treatments = [], clinic }: Props) {
   return (
     <section className="part">
       <Gummy lines={["Painted by AI"]} className="part-title" />
-      <p className="part-lead">The looks above are drawn on your device. Google's Gemini can paint one that's closer to a real photo, and a closed gap or veneers too</p>
+      <p className="part-lead">The looks above are drawn on your device. AI can paint one that's closer to a real photo, and a closed gap or veneers too</p>
       <fieldset className="mt-6">
         <legend className="sr-only">Which look</legend>
         <div className="flex flex-wrap gap-2">
@@ -113,13 +114,13 @@ export function Painted({ photo, own, treatments = [], clinic }: Props) {
 
       {painting ? (
         <Result key={painting.at} painting={painting} own={own} onDelete={() => remove(painting)} />
-      ) : !aiReady(google) ? (
+      ) : !aiReady(painter) ? (
         <div className="mt-6">
-          <p className="font-semibold">This needs your own Google key, with billing switched on</p>
+          <p className="font-semibold">This needs your own AI key, with billing switched on</p>
           <Button asChild variant="secondary" className="mt-4">
             <Link to="/app/scan">Add your key</Link>
           </Button>
-          <p className="mt-3 max-w-[52ch] text-sm text-muted-foreground">Add it on the scan page, where you pick the AI. It works here even if another one looks at your photos, and a picture costs you {PRICE}</p>
+          <p className="mt-3 max-w-[52ch] text-sm text-muted-foreground">Add it on the scan page, where you pick the AI. The one that can paint says so there, and a picture costs you {PRICE}</p>
         </div>
       ) : (
         paintings && (
@@ -128,8 +129,8 @@ export function Painted({ photo, own, treatments = [], clinic }: Props) {
               Paint it for {PRICE}
             </Button>
             <p className="mt-4 max-w-[52ch] text-sm text-muted-foreground">
-              The part of {own ? "your" : "this"} photo around the mouth then goes to Google, with your own key, and Google charges you {PRICE}. We keep
-              nothing, but Google may hold on to it for a while to look for misuse. The picture stays in this browser. For adults only, as Google's rules say
+              The part of {own ? "your" : "this"} photo around the mouth then goes to the company your key is from, and it charges you {PRICE}. We keep
+              nothing, but that company may hold on to it for a while to look for misuse. The picture stays in this browser. For adults only
             </p>
           </div>
         )

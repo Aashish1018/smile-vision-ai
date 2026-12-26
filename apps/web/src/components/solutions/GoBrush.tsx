@@ -28,8 +28,8 @@ export function GoBrush({ timer: { left, end, done = 0, stop }, onStart }: { tim
 
   return (
     <section ref={ref} className="part">
-      <Gummy lines={["The free one"]} className="part-title" />
-      <p className="part-lead">Two minutes, twice a day, half a minute a corner. Brush along</p>
+      <Gummy lines={["Free solutions"]} className="part-title" />
+      <p className="part-lead">Brushing costs nothing and does the most. Two minutes, twice a day, half a minute a corner</p>
       <div id="brush" className="go" data-open={running || undefined}>
         <div className="go-gum">
           <p>

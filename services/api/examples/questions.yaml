@@ -1,0 +1,21 @@
+# What can be asked. The app suggests the first three that fit. Without a server these are all there is, each answered with a
+# passage of our library, word for word. Only `serious` ones are offered when a dentist comes first.
+- ask: How long does whitening last?
+  cites: teeth-whitening#timeline-and-results
+- ask: Is bonding reversible?
+  cites: dental-bonding#who-it-suits
+- ask: Do teeth move back after aligners?
+  cites: clear-aligners#timeline-and-results
+- ask: Does whitening hurt?
+  cites: teeth-whitening#risks-and-side-effects
+- ask: Can veneers come off again?
+  cites: porcelain-veneers#timeline-and-results
+- ask: What can't a photo tell?
+  cites: crowding-and-spacing#what-a-photo-can-and-can-t-tell
+  serious: true
+- ask: When can't it wait?
+  cites: prevention-and-aftercare#check-ups
+  serious: true
+- ask: What if a sore doesn't heal?
+  cites: mouth-cancer-warning-signs#warning-signs-to-get-checked
+  serious: true

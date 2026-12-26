@@ -48,7 +48,7 @@ describe("SharePage", () => {
     expect(await screen.findByAltText("Their photo")).toHaveAttribute("src", "blob:photo");
     expect(await screen.findByAltText("Whitening preview")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "8 out of 10" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Try a screening" })).toHaveAttribute("href", "/app/scan");
+    expect(screen.getByRole("link", { name: "Scan my smile" })).toHaveAttribute("href", "/app/scan");
     expect(asked.every((a) => a.url.includes("/api/public/share/good") && a.auth === null)).toBe(true);
 
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex");
@@ -69,7 +69,7 @@ describe("SharePage", () => {
   it("says so when the link was switched off", async () => {
     open("/share/gone");
     await waitFor(() => expect(heading()).toHaveAccessibleName("This link is switched off"));
-    expect(screen.getByRole("link", { name: "Try a screening" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Scan my smile" })).toBeVisible();
   });
 });
 

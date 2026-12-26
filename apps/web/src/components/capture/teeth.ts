@@ -18,12 +18,13 @@ export function useTeeth(photo: Blob | undefined) {
   const looking = useRef<Promise<Measured | null>>(null);
 
   useEffect(() => {
-    if (!EXAMPLE) finder().then((f) => f.getReady()).catch(() => {}); // it says so when a photo needs it
+    finder().then((f) => f.getReady()).catch(() => {}); // it says so when a photo needs it
   }, []);
   useEffect(() => {
     setFound(undefined);
     looking.current = null;
-    if (!photo || EXAMPLE) return;
+    if (EXAMPLE) return setFound(null); // nobody to send it to, and the try-on looks for itself
+    if (!photo) return;
     let current = true;
     looking.current = examined(photo).catch(() => null);
     void looking.current.then((measured) => current && setFound(measured));

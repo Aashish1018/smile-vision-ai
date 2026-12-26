@@ -1,5 +1,5 @@
 import { word } from "@/components/scan/notes";
-import { EXAMPLE, type Metrics } from "@/lib/api";
+import type { Metrics } from "@/lib/api";
 import type { Act, Column } from "@/stage/store";
 
 export type Kind = Metrics["llm"][number];
@@ -59,7 +59,7 @@ export function agreement({ plans, plans_edited: changed }: Pick<Metrics, "plans
 }
 
 function inWords(kept: number, changed: number, back: number, all: number): { lines: string[]; lead: string } {
-  if (!all) return { lines: ["No plan", "stamped yet"], lead: `Once a few are, this page shows how often dentists agree with ${EXAMPLE ? "our drafts" : "the AI"}` };
+  if (!all) return { lines: ["No plan", "stamped yet"], lead: "Once a few are, this page shows how often dentists agree with the AI" };
   const lead =
     changed && back ? `Dentists changed ${small(changed)} and sent ${small(back)} back`
     : changed ? `Dentists changed ${small(changed)} before approving ${changed === 1 ? "it" : "them"}`

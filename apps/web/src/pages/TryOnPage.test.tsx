@@ -100,12 +100,6 @@ describe("somebody who needs a dentist gets nothing to try on and no price, only
     await answer("Try again");
     await onlyTheWayThere();
   });
-
-  it("with the borrowed smile that needs one", async () => {
-    await open();
-    await userEvent.click(screen.getByRole("button", { name: "Dentist first" }));
-    await onlyTheWayThere();
-  });
 });
 
 describe("the looks", () => {
