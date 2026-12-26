@@ -1,20 +1,21 @@
 """Private object storage for patient photos.
 
 Objects are never publicly addressable. They're streamed through authorised API routes. On a computer with a
-disk they're files. Where the host keeps no files, such as Cloud Run, they're rows in the database: at most a few
-hundred KB each, and deleted with their scan.
+disk they're files. Where the host keeps no files they're in a private bucket, whose own rule deletes them even while
+the app is switched off, or rows in the database: at most a few hundred KB each, and deleted with their scan.
 """
 
 from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from smileos.core.config import Settings
 from smileos.db.models import StoredObject
 
 
@@ -69,3 +70,43 @@ class PgObjectStore:
         inside = StoredObject.key.startswith(f"{prefix}/", autoescape=True)
         async with self._sm.begin() as session:
             await session.execute(delete(StoredObject).where(inside))
+
+
+class BucketObjectStore:
+    """Amazon S3. The keys come from the role that the server runs as, so there's none to keep."""
+
+    def __init__(self, bucket: str) -> None:
+        import boto3
+
+        self._s3: Any = boto3.client("s3")
+        self._bucket = bucket
+
+    async def put(self, key: str, data: bytes) -> None:
+        await asyncio.to_thread(self._s3.put_object, Bucket=self._bucket, Key=key, Body=data)
+
+    async def get(self, key: str) -> bytes:
+        def _read() -> bytes:
+            try:
+                return self._s3.get_object(Bucket=self._bucket, Key=key)["Body"].read()
+            except self._s3.exceptions.NoSuchKey:
+                raise FileNotFoundError(key) from None
+
+        return await asyncio.to_thread(_read)
+
+    async def delete_prefix(self, prefix: str) -> None:
+        def _delete() -> None:
+            for page in self._s3.get_paginator("list_objects_v2").paginate(Bucket=self._bucket, Prefix=f"{prefix}/"):
+                if found := page.get("Contents"):
+                    gone = self._s3.delete_objects(
+                        Bucket=self._bucket, Delete={"Objects": [{"Key": o["Key"]} for o in found], "Quiet": True}
+                    )
+                    if errors := gone.get("Errors"):  # it answers 200 even if it kept some
+                        raise OSError(f"{len(errors)} photos weren't deleted: {errors[0].get('Code')}")
+
+        await asyncio.to_thread(_delete)
+
+
+def object_store(settings: Settings, sm: async_sessionmaker[AsyncSession]) -> ObjectStore:
+    if settings.photos_in == "bucket" and settings.photos_bucket:
+        return BucketObjectStore(settings.photos_bucket)
+    return PgObjectStore(sm) if settings.photos_in == "database" else LocalObjectStore(settings.data_dir / "objects")
