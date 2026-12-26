@@ -45,6 +45,7 @@ jobs:
           curl -sf --retry 90 --retry-delay 1 --retry-all-errors http://localhost:8099/readyz
           curl -sf http://localhost:8099/ | grep -q '<div id="root"'
       - name: 20 visitors at once
+        shell: bash # with pipefail. Otherwise tee is happy, and nobody hears that a limit was broken
         run: |
           docker run --rm --network host -v "$PWD/services/api/load:/load:ro" grafana/k6:2.4.0 run -q \
             -e URL=http://localhost:8099 /load/visitors.js | tee load.txt

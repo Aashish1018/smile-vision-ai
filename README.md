@@ -49,6 +49,8 @@ answer is worse than no answer**. So the core design rule is:
 | Final say | **The dentist** (graph interrupt + resume) | `services/plans.py` |
 | Diagnostic wording ("you have…") | **Guardrail** rewrites it to screening language | `guardrails/safety.py` |
 
+**[Every technology here, what it's for, what was turned down and the hardest question about it](docs/stack.md)**
+
 ## Online
 
 **[smile-vision-ai.vercel.app](https://smile-vision-ai.vercel.app)** has the landing page and the try-on. Everything else needs the

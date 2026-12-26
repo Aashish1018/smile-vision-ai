@@ -22,6 +22,12 @@ const page = await browser.newPage();
 page.setDefaultTimeout(180_000);
 await page.route("**/exam/*", (route) => route.fulfill({ body: readFileSync(join(folder, decodeURIComponent(route.request().url().split("/exam/")[1]))) }));
 await page.goto(`${SITE}/app/try`);
+// The first time that somebody asks for the finder, the dev server prepares its libraries and loads the page again.
+const start = () => page.evaluate(async (source) => (await import(/* @vite-ignore */ source)).getReady(), "/src/teeth/index.ts");
+await start().catch(async () => {
+  await page.waitForLoadState("networkidle");
+  await start();
+});
 
 interface Marks {
   right: number;
