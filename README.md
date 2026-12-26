@@ -51,9 +51,10 @@ answer is worse than no answer**. So the core design rule is:
 
 ## Online
 
-The site runs on Vercel, the API on Google Cloud Run and the database at Neon, deployed by GitHub Actions without a key in
-GitHub. **[How to put it online](docs/deploy.md)** has the few steps that need an account. Nobody signs in: every visitor sees
-only their own scans, on the patient's and on the dentist's side, and photos are deleted after 30 days
+**[smile-vision-ai.vercel.app](https://smile-vision-ai.vercel.app)** has the landing page and the try-on. Everything else needs the
+server, and that's ready to go online: the API on Google Cloud Run, the database at Neon, deployed by GitHub Actions without a
+key in GitHub. **[How to put it online](docs/deploy.md)** has the few steps that need an account. Nobody signs in there: every
+visitor sees only their own scans, on the patient's and on the dentist's side, and photos are deleted after 30 days
 ([why](docs/adr/0011-visitors-without-accounts.md)).
 
 A build without a server works too, with less. **Try it on** needs none, because all of it happens on your device, with your
