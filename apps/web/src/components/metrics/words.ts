@@ -105,6 +105,8 @@ export const CHECKS: Record<string, [name: string, about: string]> = {
   "retrieval.hybrid_rerank.recall@5": ["The right articles are in the top five", "Search by words and meaning, then a second look"],
   "retrieval.hybrid_rerank.mrr": ["The right article is near the top", "Mean reciprocal rank, where 1 is always first"],
   "retrieval.hybrid.recall@5": ["Without that second look", "Still in the top five, by words and meaning alone"],
+  "judge.accuracy": ["The model that checks answers is right", "64 sentences, half of them subtly wrong"],
+  "judge.catches_false": ["It turns down what our library doesn't say", "Only the wrong ones of those sentences"],
 };
 /** A mean rank isn't a share of anything, so it stays a plain number. */
 export const checkValue = (metric: string, value: number) => (metric.endsWith("mrr") ? value.toFixed(2) : `${+(value * 100).toFixed(1)}%`);

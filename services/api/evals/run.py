@@ -404,12 +404,15 @@ def main() -> None:
     parser.add_argument("--no-gate", action="store_true", help="report only; always exit 0")
     parser.add_argument("--publish", action="store_true", help="save the gated results to evals/latest.json")
     parser.add_argument("--track", action="store_true", help="log the run to MLFLOW_TRACKING_URI (--group track)")
+    parser.add_argument("--add", type=Path, help="also publish what this report from the nightly run says")
     args = parser.parse_args()
     if args.publish and args.embedder == "hashing":
         parser.error("--publish needs the real embedder: the smoke run isn't held to the same floors")
     if args.publish and args.store == "memory":
         parser.error("--publish needs --store postgres: the app doesn't search in memory")
     report = asyncio.run(run_suites(args))
+    if args.add:  # a suite that needs more than this computer has
+        report |= json.loads(args.add.read_text())
 
     thresholds = yaml.safe_load((HERE / "thresholds.yaml").read_text())
     if args.embedder == "hashing":  # smoke mode: lexical embedder, not held to production floors

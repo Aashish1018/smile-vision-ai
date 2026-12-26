@@ -94,7 +94,7 @@ function Numbers({ data }: { data: Metrics }) {
           id="checks"
           act="smile"
           title={["What it has to", "get right first"]}
-          lead={`${data.checks.cases} test cases run on every change to the code, and a result below its floor fails the build. These are from ${formatDate(`${data.checks.ran_on}T00:00`)}`}
+          lead={`${data.checks.cases} test cases run on every change to the code, or every night, and a result below its floor is an alarm. These are from ${formatDate(`${data.checks.ran_on}T00:00`)}`}
         >
           <Checks results={data.checks.results} />
         </Part>
