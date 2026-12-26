@@ -1,9 +1,9 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "node:path";
-import { headers as hosting } from "./vercel";
+import { config as hosting } from "./vercel";
 
-const headers = Object.fromEntries(hosting[0].headers.map((h) => [h.key, h.value]));
+const headers = Object.fromEntries(hosting.headers![0].headers.map((h) => [h.key, h.value]));
 /** Only a page that shuts everybody else out may use several cores at once, which finding teeth in a photo needs. */
 const alone = Object.fromEntries(Object.entries(headers).filter(([name]) => name.startsWith("Cross-Origin-")));
 

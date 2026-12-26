@@ -192,6 +192,9 @@ ollama pull gemma3:4b
 docker compose up --build
 ```
 
+On Linux, containers can't reach your Ollama by themselves. Start it with
+`docker compose -f compose.yaml -f compose.linux.yaml up --build` instead. Another model: `VISION_MODEL=… CHAT_MODEL=…`.
+
 No model and no graphics card? Start it all the same, and pick **Your own key** under "Which AI looks at it?" on the scan page.
 
 Open http://localhost:5173. There is nothing to sign in to: **Scan my smile** opens the patient side, and the

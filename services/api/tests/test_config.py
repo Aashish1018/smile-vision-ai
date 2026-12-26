@@ -7,7 +7,7 @@ from smileos.core.config import Settings
 from smileos.core.errors import BadRequest, EnoughForToday
 from smileos.core.security import TokenVerifier, visitor_sub
 from smileos.llm.client import Rationed
-from smileos.llm.providers import AIs, Choice, own_provider
+from smileos.llm.providers import HOSTS, AIs, Choice, own_provider
 from smileos.observability.usage import MemoryUsageRecorder
 from tests.conftest import FakeChatModel
 
@@ -50,7 +50,7 @@ async def test_a_visitors_clinic_side_is_about_themselves():
 
 def test_a_key_is_enough_for_an_ai_of_its_own():
     [own] = own_provider(_online(ai_key="k" * 20, ai_provider="google"))
-    assert own.base_url.startswith("https://generativelanguage.googleapis.com") and own.vision_model
+    assert own.base_url == HOSTS["google"].base_url and own.vision_model
     assert own_provider(_online()) == own_provider(_online(ai_key="")) == []
 
 

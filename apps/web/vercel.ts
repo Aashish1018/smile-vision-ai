@@ -1,3 +1,5 @@
+import type { VercelConfig } from "@vercel/config/v1";
+
 /**
  * How Vercel serves the site. With API_ORIGIN set there (docs/deploy.md), `/api` is passed on to the server, at the page's own
  * address, so nothing has to be allowed across sites. Without it the site works without a server (src/example).
@@ -7,7 +9,7 @@ const api = process.env.API_ORIGIN?.trim().replace(/\/$/, "");
 /** Where a page may send something: OpenRouter hands it a key (src/lib/openrouter.ts), and Ollama may run next to the browser. */
 const ELSEWHERE = "https://openrouter.ai http://localhost:11434 http://127.0.0.1:11434";
 
-export const headers = [
+const headers: VercelConfig["headers"] = [
   {
     source: "/(.*)",
     headers: [
@@ -25,7 +27,7 @@ export const headers = [
   { source: "/assets/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
 ];
 
-export const config = {
+export const config: VercelConfig = {
   framework: "vite",
   buildCommand: api ? "VITE_API_URL=/ pnpm build" : "pnpm build",
   rewrites: [
