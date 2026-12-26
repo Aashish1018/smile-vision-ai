@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from smileos.agents.catalog import load_catalog
 from smileos.core.config import SERVICE_ROOT, get_settings
 from smileos.db.models import KnowledgeChunk
 from smileos.db.session import make_sessionmaker
@@ -137,6 +138,41 @@ async def eval_retrieval(
         "latency_ms_per_query": round((time.perf_counter() - started) * 1000 / len(cases), 1),
         **{name: _metrics(r) for name, r in configs.items()},
     }
+
+
+async def eval_two_articles(embedder: Embedder, store: ChunkStore) -> dict[str, Any]:
+    """Does following a link of the knowledge graph bring the second article? Counted on the passages that the app hands to
+    the model. With links, the last of them makes room for the best linked passage of an article that isn't there yet."""
+    settings = get_settings()
+    catalog = load_catalog(settings.knowledge_dir / "catalog.yaml")
+    reranker = FastEmbedReranker(settings.reranker_model)
+    retriever = HybridRetriever(store, embedder, reranker, candidates=settings.retrieval_candidates)
+    k = settings.retrieval_top_k
+    report: dict[str, Any] = {"cases": 0, "passages": k}
+    for name in ("two-articles.yaml", "retrieval.yaml"):
+        both = {"search": 0.0, "with_links": 0.0}
+        missed = []
+        cases = _load(name)
+        for case in cases:
+            found = [h.chunk for h in await retriever.retrieve(case["q"], k=k)]
+            articles = {c.id.split("#")[0] for c in found}
+            about = {t.code for t in catalog.treatments.values() if t.kb in articles}
+            linked = {
+                x.source for x in catalog.graph.before if x.source and about & {*x.first, *x.then}
+                and x.source.split("#")[0] not in articles
+            }  # fmt: skip
+            extra = await retriever.passages(sorted(linked))
+            if extra:
+                scores = reranker.score(case["q"], [c.contextual_text for c in extra])
+                extra = [max(zip(scores, extra, strict=True), key=lambda x: x[0])[1]]
+            for how, passages in (("search", found), ("with_links", [*found[: k - len(extra)], *extra])):
+                got = {c.id.split("#")[0] for c in passages} & set(case["relevant"])
+                both[how] += len(got) / len(case["relevant"])
+                if how == "search" and len(got) < len(case["relevant"]):
+                    missed.append(f"{case['q']} → {sorted(articles)}")
+        report["cases"] += len(cases)
+        report[name.removesuffix(".yaml")] = {h: round(v / len(cases), 3) for h, v in both.items()} | {"missed": missed}
+    return report
 
 
 # --------------------------------------------------------------------------- safety
@@ -352,6 +388,9 @@ async def run_suites(args: argparse.Namespace) -> dict[str, Any]:
     if "retrieval" in suites:
         async with open_store(args.store) as store:
             report["retrieval"] = await eval_retrieval(embedder, rerank=args.embedder != "hashing", store=store)
+            if args.embedder != "hashing":
+                report["two_articles"] = await eval_two_articles(embedder, store)
+                print(json.dumps(report["two_articles"], indent=2))
             report["terms"] = await eval_retrieval(embedder, args.embedder != "hashing", store, "terms.yaml")
     if "safety" in suites:
         report["safety"] = eval_safety()
