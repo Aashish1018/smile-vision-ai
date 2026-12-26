@@ -1,9 +1,9 @@
 """The AI on a visitor's own computer, for a server that's somewhere else.
 
 A server on the internet can't reach the Ollama on somebody's laptop, and nobody should open their laptop to the
-internet for it. But the page in their browser can. So the browser keeps a line open to us, we send the question down that line,
-the browser asks its Ollama and brings the answer back. To the model client it's an ordinary HTTP request, so the same
-prompts, schemas and checks apply.
+internet for it. But the page in their browser can. So the browser keeps a line open to us, we send the question down
+that line, the browser asks its Ollama and brings the answer back. To the model client it's an ordinary HTTP request, so
+the same prompts, schemas and checks apply.
 
 Lines and questions live in this process: one instance, like the rate limits (api/deps.py).
 """

@@ -151,7 +151,7 @@ stateDiagram-v2
   on the hosted site: the page carries the questions there and the answers back ([how](services/api/src/smileos/llm/relay.py)). The page says
   roughly what a photo costs and who gets it before you send it. Your key stays in your browser: the server uses it for one
   request and never stores or logs it, and a test looks for it in the database, the logs, the traces and the errors.
-- **Production hygiene.** Strict typing (pyright, TS `strict`), over 400 backend tests at 95% coverage and 250 for the
+- **Production hygiene.** Strict typing (pyright, TS `strict`), over 450 backend tests at 95% coverage and 275 for the
   web app, Playwright tests of the landing page, the full patient-to-dentist journey, the try-on and the online version, Alembic
   migrations, multi-stage non-root images with baked-in model weights, SBOM and provenance attestations, CodeQL and
   Dependabot.

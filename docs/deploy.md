@@ -40,7 +40,7 @@ browser ── smile-vision-ai.vercel.app ── /api ──► Cloud Run (servi
 
 ## Is it working?
 
-- `https://<your site>/api/healthz` says `{"status":"ok"}`. The first answer after a quiet time takes 10 to 30 seconds.
+- `https://<your site>/api/clinics` lists two demo clinics. The first answer after a quiet time takes 10 to 30 seconds.
 - Scan a smile, press "Draft my plan", switch to **Dentist** and approve it.
 - Open the site in a private window. It must not show that scan.
 
