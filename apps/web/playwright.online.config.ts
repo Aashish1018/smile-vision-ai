@@ -9,10 +9,7 @@ export default defineConfig({
   testIgnore: [],
   testMatch: ["online.spec.ts", "try-on.spec.ts"],
   fullyParallel: true, // every test has a browser of its own, and that is where everything is kept
-  // Finding the teeth without a graphics card takes a CI machine most of a minute, and longer if two do it at once.
-  workers: process.env.CI ? 1 : 2,
-  timeout: 180_000,
-  expect: { timeout: 60_000 },
+  workers: process.env.CI ? 1 : 2, // two at once take turns at the processor, and both get slow
   use: { ...base.use, baseURL: url },
   webServer: { command: "pnpm build && pnpm preview --port 4173 --strictPort", url, env: { VITE_API_URL: "" }, timeout: 120_000 },
 });

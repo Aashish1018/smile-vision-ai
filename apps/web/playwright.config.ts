@@ -4,8 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   testIgnore: "online.spec.ts",
-  timeout: 90_000,
-  expect: { timeout: 20_000 },
+  // Finding the teeth without a graphics card can take a CI machine more than 20 seconds.
+  timeout: process.env.CI ? 180_000 : 90_000,
+  expect: { timeout: process.env.CI ? 60_000 : 20_000 },
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
