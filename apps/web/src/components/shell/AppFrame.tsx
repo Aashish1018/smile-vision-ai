@@ -74,7 +74,7 @@ export default function AppFrame() {
           <Brand />
           {guest ? (
             <nav className="app-links">
-              <Link to="/app/scan">Scan my smile</Link>
+              <Link to="/app/scan">Try it out</Link>
             </nav>
           ) : (
             <Menu className="app-links" />

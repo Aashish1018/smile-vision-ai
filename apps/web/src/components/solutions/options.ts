@@ -100,8 +100,8 @@ export const inWords = (duration: string) => duration.replace(/(\d)-(\d)/g, "$1 
 
 const PER: Record<string, string> = { quadrant: "a quarter of the mouth" };
 
-/** "₹5,000 to ₹8,000" and "a tooth", or nothing when the clinic hasn't named a price. */
-export function priceOf({ low, high, unit }: Treatment, currency: string) {
+/** "₹5,000 to ₹5,800", "a tooth" and which kind that's for, or nothing when the clinic hasn't named a price. */
+export function priceOf({ low, high, unit, kinds = [] }: Treatment, currency: string) {
   if (low == null || high == null) return null;
-  return { range: `${formatMoney(low, currency)} to ${formatMoney(high, currency)}`, per: PER[unit] ?? `a ${unit}` };
+  return { range: `${formatMoney(low, currency)} to ${formatMoney(high, currency)}`, per: PER[unit] ?? `a ${unit}`, kind: kinds.length > 1 ? kinds[0].name : undefined };
 }

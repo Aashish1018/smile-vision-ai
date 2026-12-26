@@ -96,9 +96,10 @@ page.
 ## Where the Mumbai prices come from
 
 The two demo clinics in `services/api/knowledge/catalog.yaml` are placeholders, not real businesses. Where a Mumbai
-clinic publishes a starting price, the low end of the range follows it. **Everything not in this table is an
-estimate:** most of the high ends, home whitening, specialist referral, the ₹500 examination and the Bandra clinic's
-deep cleaning.
+clinic publishes prices, the cheapest and the dearest kind follow them. Each treatment comes in kinds, such as a metal or a
+zirconia crown, and no range is wider than a fifth, because "₹60,000 to ₹2,50,000" helps nobody. **Everything not in this
+table is an estimate:** the names of the kinds, the steps in between, the Bandra clinic's dearer kinds, home whitening,
+specialist referral, the ₹500 examination and the Bandra clinic's deep cleaning.
 
 | Treatment | Clove Dental, Mumbai | Dazzle Dental, Mumbai |
 |---|---|---|

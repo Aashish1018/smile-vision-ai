@@ -82,6 +82,7 @@ export function CarePlanCard({ plan }: { plan: Plan }) {
                   <td className="py-2">
                     {l.name}
                     {l.quantity > 1 && <span className="text-muted-foreground"> × {l.quantity}</span>}
+                    {l.kind && <span className="block text-sm text-muted-foreground">{l.kind}</span>}
                   </td>
                   <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{range(l.low, l.high)}</td>
                 </tr>

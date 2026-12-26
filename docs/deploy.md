@@ -7,6 +7,10 @@ There are two sites, on purpose:
 | **The landing page and the try-on** | [Vercel](https://smile-vision-ai.vercel.app) | Always | Nothing |
 | **Everything**, with scans, plans and the chat | AWS, at an address of its own | When you switch it on | About $0.07 an hour, from the free credits |
 
+Vercel's free plan allows a limited number of deployments a day, and refuses the rest with "Deployment rate limited". So only
+`main` deploys: `apps/web/vercel.json` switches every other branch off. The `vercel.json` in the root switches off any project
+that's connected to the whole repository by mistake.
+
 ```
 browser ──► AWS load balancer ──► ECS Fargate, one container (page + API)
                                      ├──► S3 (photos, deleted after 30 days by the bucket itself)

@@ -114,8 +114,8 @@ describe("the looks", () => {
     expect(screen.getByText("The gap of about 2 mm between the two upper front teeth (11 and 21) closes")).toBeVisible();
     for (const limit of [/doesn't move your teeth, or change the colour/, /doesn't change their colour or mend a chip/, /crowns, veneers and fillings keep/])
       expect(screen.getByText(limit)).toBeVisible();
-    // One way of each kind, from the cheapest of them to the dearest. And nobody has to do any of it.
-    expect(screen.getByText(/₹39,000 to ₹1,62,000 for all three at Clinic A.*waiting is fine too/)).toBeVisible();
+    // One way of each kind, the least expensive each time. And nobody has to do any of it.
+    expect(screen.getByText(/₹39,000 to ₹1,04,000 for all three at Clinic A.*waiting is fine too/)).toBeVisible();
     // A test has no layout, so the page counts as scrolled to its end. The picture there says what it is, and so does the text.
     expect(screen.getByRole("img", { name: "Your photo, with your teeth cleaned, straight and whiter" })).toBeVisible();
     expect(screen.getByRole("slider", { name: "From today to ideal" })).toHaveAttribute("aria-valuetext", "Whiter");

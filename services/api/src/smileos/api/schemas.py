@@ -9,7 +9,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from smileos.agents.care_plan import PlanDraft
-from smileos.agents.catalog import Catalog, Clinic, CostEstimate, Treatment
+from smileos.agents.catalog import Catalog, Clinic, CostEstimate, PriceKind, Treatment
 from smileos.agents.knowledge_graph import About
 from smileos.db.models import CarePlan, Scan
 from smileos.guardrails.safety import screening_text
@@ -191,15 +191,18 @@ class TreatmentOut(BaseModel):
     )
     afterwards: Quote | None = Field(description="What somebody is in for once it's done.")
     article: str = Field(description="Slug of the knowledge article about it.")
-    low: int | None = Field(default=None, description="Lowest price per unit at the clinic asked for, in its currency.")
+    low: int | None = Field(
+        default=None, description="Lowest price per unit of the usual kind at the clinic asked for, in its currency."
+    )
     high: int | None = None
+    kinds: list[PriceKind] = Field(default=[], description="Every kind the clinic has a price for, the usual first.")
 
     @classmethod
     def of(cls, t: Treatment, catalog: Catalog, clinic: Clinic | None) -> TreatmentOut:
         def _quote(links: list[About]) -> Quote | None:
             return next((Quote(**link.said()) for link in links if t.code in link.treatments and link.quote), None)
 
-        low, high = (clinic.prices if clinic else {}).get(t.code, (None, None))
+        kinds = clinic.prices.get(t.code, []) if clinic else []
         return cls(
             **t.model_dump(exclude={"kb", "passage", "leaves"}),
             phase=catalog.place(t.code),
@@ -207,8 +210,9 @@ class TreatmentOut(BaseModel):
             for_good=_quote(catalog.graph.for_good),
             afterwards=_quote(catalog.graph.afterwards),
             article=t.kb,
-            low=low,
-            high=high,
+            low=kinds[0].low if kinds else None,
+            high=kinds[0].high if kinds else None,
+            kinds=kinds,
         )
 
 

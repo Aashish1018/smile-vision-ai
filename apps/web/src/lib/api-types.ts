@@ -590,6 +590,11 @@ export interface components {
             quantity: number;
             /** Unit */
             unit: string;
+            /**
+             * Kind
+             * @description Which kind these prices are for, if there are several.
+             */
+            kind?: string | null;
             /** Low */
             low: number;
             /** High */
@@ -933,6 +938,18 @@ export interface components {
              */
             citations: number[];
         };
+        /**
+         * PriceKind
+         * @description One way to spend money on a treatment, such as a zirconia crown.
+         */
+        PriceKind: {
+            /** Name */
+            name: string;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+        };
         /** Quote */
         Quote: {
             /**
@@ -1155,11 +1172,17 @@ export interface components {
             article: string;
             /**
              * Low
-             * @description Lowest price per unit at the clinic asked for, in its currency.
+             * @description Lowest price per unit of the usual kind at the clinic asked for, in its currency.
              */
             low?: number | null;
             /** High */
             high?: number | null;
+            /**
+             * Kinds
+             * @description Every kind the clinic has a price for, the usual first.
+             * @default []
+             */
+            kinds: components["schemas"]["PriceKind"][];
         };
         /** Triage */
         Triage: {

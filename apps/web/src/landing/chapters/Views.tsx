@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import gsap from "gsap";
-import { freed, plain } from "../data/chair";
+import { growth, HOUR } from "../data/chair";
 import { MUMBAI, rupees } from "../data/prices";
 import { reducedMotion } from "@/lib/motion";
 import { goTo, progressOf, useChapter } from "../scroll";
@@ -53,14 +53,14 @@ function Patient() {
 
 /* ---- Clinic -------------------------------------------------------------------------------------- */
 /** What a year comes to when nothing has been moved yet. The tallest column is then half as high as it can get. */
-const USUAL = 432000;
+const USUAL = 2052000;
 
 function Clinic() {
-  const [visits, setVisits] = useState(120);
-  const [small, setSmall] = useState(30);
-  const [minutes, setMinutes] = useState(20);
-  const [worth, setWorth] = useState(3000);
-  const { sorted, hours, month, year } = freed(visits, small, minutes, worth);
+  const [asking, setAsking] = useState(30);
+  const [coming, setComing] = useState(30);
+  const [spend, setSpend] = useState(15000);
+  const [hours, setHours] = useState(12);
+  const { patients, year } = growth(asking, coming, spend, hours);
 
   // Month by month, the running total. The teeth stand on these.
   useEffect(() => {
@@ -71,18 +71,18 @@ function Clinic() {
   }, [year]);
 
   return (
-    <View title="Get your chair time back." line="Small questions get sorted from a scan, before they take a slot. Put in your own numbers and the hours add up, month by month.">
+    <View title="More patients. More money." line="People try on a smile, then look for a clinic. Join, and they find yours.">
       <div className="l-sums">
-        <Dial label="Visits each month" value={visits} min={10} max={600} step={10} onChange={setVisits} />
-        <Dial label="Small ones a scan could sort" value={small} min={0} max={80} step={5} unit="%" onChange={setSmall} />
-        <Dial label="Minutes each takes today" value={minutes} min={5} max={60} step={5} onChange={setMinutes} />
-        <Dial label="An hour in the chair earns" value={worth} min={500} max={15000} step={500} show={rupees(worth)} onChange={setWorth} />
+        <Dial label="People who ask you each month" value={asking} min={5} max={200} step={5} onChange={setAsking} />
+        <Dial label="Who become patients" value={coming} min={0} max={80} step={5} unit="%" onChange={setComing} />
+        <Dial label="What each one spends" value={spend} min={2000} max={100000} step={1000} show={rupees(spend)} onChange={setSpend} />
+        <Dial label="Chair hours saved each month" value={hours} min={0} max={60} step={2} onChange={setHours} />
       </div>
       <p className="l-total" aria-live="polite">
-        <b>{plain(hours)} hours</b> free each month, worth {rupees(year)} a year
+        <b>{rupees(year)}</b> more a year, from {patients} new {patients === 1 ? "patient" : "patients"} and {hours} free hours a month
       </p>
       <p className="l-fine">
-        {plain(sorted)} small visits × {minutes} min = {plain(hours)} hours. × {rupees(worth)} = {rupees(month)} a month, if you fill them. Your numbers, not a promise.
+        An hour counts as {rupees(HOUR)}. Your numbers, not a promise. Joining isn't open yet.
       </p>
     </View>
   );
@@ -103,18 +103,15 @@ function Dial(p: { label: string; value: number; min: number; max: number; step:
 /* ---- Engineer ------------------------------------------------------------------------------------ */
 // From the Evaluation and Highlights sections of the README.
 const PROOF: [string, string][] = [
-  ["97%", "of the right sources in the top 5, over 32 questions"],
-  ["0.96", "mean reciprocal rank, with a reranker"],
-  ["30 of 30", "safety cases pass, or CI blocks the merge"],
-  ["440", "backend tests, 96% coverage"],
+  ["97%", "right sources found"],
+  ["44", "safety checks, all passed"],
+  ["450+", "backend tests"],
 ];
-/** The dearest and the gentlest way to close one small gap, from the same price sheets as the rest of the page. */
-const GAP = { aligners: MUMBAI.ALIGNERS[1], bonding: MUMBAI.BONDING[1] * 2 };
 const PIPE = ["Photo", "Vision model", "Safety rules", "Plan agent", "Dentist"];
 
 function Engineer() {
   return (
-    <View title="The model drafts. Code decides." line={`For one small gap, a model may suggest aligners for up to ${rupees(GAP.aligners)}. Bonding two teeth closes it for ${rupees(GAP.bonding)} at most. A rule picks the gentler fix, and a test guards it.`}>
+    <View title="The model drafts. Code decides." line="A rule picks the gentler fix. A test guards it.">
       <ol className="l-pipe">
         {PIPE.map((p) => (
           <li key={p}>{p}</li>
@@ -128,12 +125,9 @@ function Engineer() {
           </div>
         ))}
       </dl>
-      <div className="l-stack">
-        <p className="l-fine">FastAPI, LangGraph, pgvector, React, three.js. Every tooth here is grown by code.</p>
-        <a href={REPO} className="l-text-link l-arrow" target="_blank" rel="noreferrer">
-          Read the code <ArrowUpRight size={18} aria-hidden="true" />
-        </a>
-      </div>
+      <a href={REPO} className="l-text-link l-arrow" target="_blank" rel="noreferrer">
+        Read the code <ArrowUpRight size={18} aria-hidden="true" />
+      </a>
     </View>
   );
 }

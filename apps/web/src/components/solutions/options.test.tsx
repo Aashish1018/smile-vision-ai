@@ -3,10 +3,11 @@ import { render, screen } from "@testing-library/react";
 import { Prose } from "@/components/Prose";
 import type { Observation, Scan, Treatment } from "@/lib/api";
 import { SHOWS, stepAt, teethFor } from "@/stage/fixes";
+import { Kinds } from "./FixGroup";
 import { inWords, priceOf, solutionLines, sortOut, type Group } from "./options";
 
 const treatment = (code: string, addresses: Observation["category"][], over: Partial<Treatment> = {}): Treatment => ({
-  code, name: code, addresses: Object.fromEntries(addresses.map((c) => [c, ["mild", "moderate", "marked"]])), unit: "tooth", duration: "1 visit", requires_exam: false, first: [], for_good: null, afterwards: null, phase: 1, article: "a", low: 1000, high: 2000, ...over,
+  code, name: code, addresses: Object.fromEntries(addresses.map((c) => [c, ["mild", "moderate", "marked"]])), unit: "tooth", duration: "1 visit", requires_exam: false, first: [], for_good: null, afterwards: null, phase: 1, article: "a", low: 1000, high: 2000, kinds: [], ...over,
 });
 /** Gentlest first, as the API lists them. */
 const CATALOG = [
@@ -83,6 +84,10 @@ describe("the words in a row", () => {
     expect(priceOf(treatment("SRP", [], { unit: "quadrant", low: 60000, high: 145000 }), "INR")).toEqual({
       range: "₹60,000 to ₹1,45,000", per: "a quarter of the mouth",
     });
+    const kinds = [{ name: "Porcelain on metal", low: 6000, high: 7000 }, { name: "Metal", low: 3300, high: 3900 }];
+    expect(priceOf(treatment("CROWN", [], { low: 6000, high: 7000, kinds }), "INR")).toEqual({ range: "₹6,000 to ₹7,000", per: "a tooth", kind: "Porcelain on metal" });
+    render(<Kinds treatment={treatment("CROWN", [], { kinds })} currency="INR" />);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Metal₹3,300 to ₹3,900", "Porcelain on metal₹6,000 to ₹7,000"]);
     expect(priceOf(treatment("SRP", [], { low: null, high: null }), "INR")).toBeNull();
   });
 
