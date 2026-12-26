@@ -858,6 +858,10 @@ html.on-tooth body {
 .l-deck [data-last] :is(h3 small, dt) {
   color: #f0b9ac;
 }
+.l-deck [data-last] .l-us {
+  background: linear-gradient(120deg, #ffe3b8, #f7b487);
+  color: #3a0f19;
+}
 .l-deck [data-last] dl {
   border-color: rgb(255 247 238 / 0.24);
 }

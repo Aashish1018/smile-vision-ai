@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const MENU = [
   ["Smile scan", "Your mouth, as a map."],
-  ["Treatments", "Spotted in a photo. Fixed in a chair."],
   ["Look inside", "Small stuff, sorted before the chair."],
+  ["Treatments", "Spotted in a photo. Fixed in a chair."],
   ["Uses", "Nothing starts without a dentist."],
 ] as const;
 const FOOTER_ONLY = [
