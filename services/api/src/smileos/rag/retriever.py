@@ -8,7 +8,8 @@ chunk together, which is too slow for the whole corpus but much more precise.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+import asyncio
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 
 from smileos.guardrails.injection import looks_like_injection
@@ -49,6 +50,12 @@ class HybridRetriever:
         self.embedder = embedder
         self.reranker = reranker
         self.candidates = candidates
+        self._models = asyncio.Semaphore(1)
+
+    async def _think[**P, T](self, model: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> T:
+        """Beside the event loop, so that others get answers, and one at a time, because it takes all the cores."""
+        async with self._models:
+            return await asyncio.to_thread(model, *args, **kwargs)
 
     async def passages(self, ids: Iterable[str]) -> list[Chunk]:
         """Passages by id, in that order and without repeats. One that a search would drop is missing here too."""
@@ -64,7 +71,7 @@ class HybridRetriever:
 
     async def _search(self, query: str, k: int) -> list[Retrieved]:
         with span("rag.dense"):
-            dense = await self.store.vector_search(self.embedder.embed_query(query), self.candidates)
+            dense = await self.store.vector_search(await self._think(self.embedder.embed_query, query), self.candidates)
         with span("rag.sparse"):
             sparse = await self.store.keyword_search(query, self.candidates)
         dense_ids = [i for i, _ in dense]
@@ -77,7 +84,7 @@ class HybridRetriever:
 
         if self.reranker and pool:
             with span("rag.rerank", **{"rag.candidates": len(pool)}):
-                scores = self.reranker.score(query, [chunks[cid].contextual_text for cid, _ in pool])
+                scores = await self._think(self.reranker.score, query, [chunks[cid].contextual_text for cid, _ in pool])
             pool = sorted(zip([cid for cid, _ in pool], scores, strict=True), key=lambda x: -x[1])
 
         def _rank(ids: list[str], cid: str) -> int | None:

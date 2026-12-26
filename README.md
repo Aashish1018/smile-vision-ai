@@ -268,6 +268,21 @@ deploy/                sets AWS up, or a server of your own
 .github/workflows/     ci · nightly-evals · release · deploy · codeql
 ```
 
+## Under strain
+
+What a company would ask before it goes live. All of it runs [in CI](.github/workflows/strain.yml), and each of the first three
+found something that the usual tests had missed.
+
+| We try | It has to | What it found |
+|---|---|---|
+| 20 visitors at once, and two questions a second, on one core and 2 GB ([k6](services/api/load/visitors.js)) | Answer a question within 1.5 s and a page within 0.3 s, for 95 of 100 | A question took up to a minute, and "are you alive?" 10 s. The search models used a thread for every core of the host and stood in everybody's way. Now 1.1 s and 0.04 s |
+| The same | Fail less than once in 100 | A new visitor's first page could fail, when two of its requests both wrote down who that is |
+| Cutting the database, and a deploy in the middle of a scan ([drills](services/api/tests/test_drills.py)) | Give an honest answer, and go on by itself | A deploy ended a running scan without a word. Now it's allowed to finish, or the person is told |
+| Thousands of odd requests, made up from our own schema ([Schemathesis](services/api/tests/fuzz.py)) | Never crash, and only answer what the schema says | Nothing |
+| Known holes in the image and mistakes in the Terraform files (Trivy) | Have none that's serious and can be fixed | Containers that ran as root. Two findings are [declined, with the reason](.trivyignore) |
+
+The times are from one run on a laptop, held to one core.
+
 ## Known limitations
 
 - **There are no accounts.** A visitor is a random id in their browser, so clearing its storage loses their scans. The server

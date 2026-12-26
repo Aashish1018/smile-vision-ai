@@ -1625,8 +1625,26 @@
       "required": false,
       "schema": {
        "type": "integer",
+       "maximum": 10,
+       "minimum": 1,
        "default": 5,
        "title": "K"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
       }
      }
     ],

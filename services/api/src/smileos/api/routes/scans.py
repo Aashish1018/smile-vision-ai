@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import json
 import uuid
 from collections.abc import Awaitable, Callable
@@ -12,9 +11,9 @@ from sse_starlette import EventSourceResponse
 
 from smileos.api.deps import ContainerDep, PrincipalDep, RateLimiter, YourContainerDep
 from smileos.api.schemas import LookIn, PlanOut, ScanOut, ShareIn
+from smileos.api.streams import Send, streamed
 from smileos.container import Container
-from smileos.core.errors import AppError, BadRequest, NotFound
-from smileos.core.logging import log
+from smileos.core.errors import BadRequest, NotFound
 from smileos.core.security import Principal
 from smileos.db.models import Scan
 from smileos.services import plans, scans
@@ -32,33 +31,13 @@ _EVENTS = (
 
 
 def _stream(c: Container, work: Callable[[StageCallback], Awaitable[Scan]]) -> EventSourceResponse:
-    queue: asyncio.Queue[tuple[str, str]] = asyncio.Queue()
+    async def run(send: Send) -> None:
+        async def on_stage(stage: str) -> None:
+            await send("stage", json.dumps({"stage": stage}))
 
-    async def on_stage(stage: str) -> None:
-        await queue.put(("stage", json.dumps({"stage": stage})))
+        await send("scan", ScanOut.of(await work(on_stage), c.catalog, include_plan=False).model_dump_json())
 
-    async def run() -> None:
-        try:
-            scan = await work(on_stage)
-            await queue.put(("scan", ScanOut.of(scan, c.catalog, include_plan=False).model_dump_json()))
-        except AppError as exc:
-            log.info("scan_failed", code=exc.code, detail=str(exc))
-            await queue.put(("error", json.dumps({"code": exc.code, "message": exc.public_message})))
-        except Exception:
-            log.exception("scan_crashed")
-            await queue.put(("error", json.dumps({"code": "internal_error", "message": AppError.public_message})))
-        finally:
-            await queue.put(("end", ""))
-
-    async def events():
-        task = asyncio.create_task(run())
-        try:
-            while (item := await queue.get())[0] != "end":
-                yield {"event": item[0], "data": item[1]}
-        finally:
-            task.cancel()
-
-    return EventSourceResponse(events(), ping=15)
+    return streamed(run, crashed="scan_crashed")
 
 
 @router.post("", summary="Upload a smile photo and stream screening progress", description=_EVENTS)

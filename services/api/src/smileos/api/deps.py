@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import Annotated
 
 from fastapi import Depends, Header, Request
+from sqlalchemy.dialects.postgresql import insert
 
 from smileos.container import Container
 from smileos.core.errors import AppError, Unauthorized
@@ -50,9 +51,9 @@ async def get_principal(c: ContainerDep, authorization: Annotated[str | None, He
 
     async with c.sessionmaker.begin() as session:
         profile = await session.get(Profile, sub)
-        if profile is None:
-            profile = Profile(user_id=sub, role="patient")
-            session.add(profile)
+        if profile is None:  # a new visitor's page asks for several things at once, and only one of them can be first
+            await session.execute(insert(Profile).values(user_id=sub, role="patient").on_conflict_do_nothing())
+            profile = await session.get_one(Profile, sub)
         # Role and clinic come from server-controlled app_metadata, never from user-editable fields.
         if role := meta.get("smileos_role"):
             profile.role = role
