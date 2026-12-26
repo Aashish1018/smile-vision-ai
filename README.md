@@ -86,7 +86,7 @@ flowchart LR
   B -- your own key --> N[(Google, OpenAI,<br/>Anthropic, OpenRouter)]
   H --> PG[(Postgres 17<br/>pgvector HNSW + FTS)]
   G --> CK[(LangGraph checkpoints)]
-  API --> OT[OpenTelemetry → Jaeger / Langfuse]
+  API --> OT[OpenTelemetry → MLflow]
   Web -- bearer JWT --> R
 ```
 
