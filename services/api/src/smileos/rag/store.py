@@ -2,7 +2,7 @@
 
 * `PgChunkStore`: pgvector HNSW index for cosine search plus Postgres full-text search
   (`websearch_to_tsquery` + `ts_rank_cd`) over a generated `tsvector` column.
-* `MemoryChunkStore`: NumPy cosine plus Okapi BM25. Used by tests and the offline eval harness,
+* `MemoryChunkStore`: NumPy cosine plus Okapi BM25. Used by tests and quick eval runs without a database,
   and when no database is configured.
 """
 
