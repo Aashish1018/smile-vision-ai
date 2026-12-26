@@ -98,6 +98,7 @@ uv run ruff check . && uv run ruff format --check . && uv run pyright
 uv run python -m evals.run                     # retrieval and safety; CI fails below evals/thresholds.yaml
 uv run python -m evals.run --store postgres --publish   # ...as the app searches, saved for the metrics page
 uv run --group judge python -m evals.run --suite judge,answers  # who checks the answers, and the answers (needs Ollama)
+uv run python -m evals.run --suite photos,plans  # what our prompts get out of a model (needs Ollama; slow)
 docker compose up -d db && uv run alembic upgrade head
 uv run uvicorn smileos.main:app --reload       # :8000/docs
 TEST_DATABASE_URL=postgresql+asyncpg://smileos:smileos@localhost:5432/smileos_test uv run pytest
@@ -149,5 +150,6 @@ cd apps/web && pnpm test:e2e
 ## Left over from the rebuild
 
 1. **Sign-in for real clinics.** Visitors see only themselves (ADR 11). A clinician's account would see everybody at the clinic.
-2. **Prompts, with a real model.** See the end of `docs/ROADMAP.md`.
+2. **The photo prompt, with a larger model.** Small ones see too little to tell two wordings apart. See the end of
+   `docs/ROADMAP.md`.
 3. **Not checked yet.** Safari itself (its engine is, in CI), a real phone, a real webcam, and the sounds by ear.

@@ -1,0 +1,18 @@
+# People who don't exist (apps/web/scripts/people), so we know what's in their mouths: it's written in people.json there.
+# `teeth` are FDI numbers. 1x and 4x are on the patient's right, which is the left of the photo.
+# `there` has to be noticed. `maybe` is there too, but so little of it that nobody has to mention it.
+# Each photo is also shown mirrored. What was on the left is then on the right, and nothing else changes.
+- photo: coffee
+  there:
+    - { category: chipped_or_worn, teeth: [21] }
+    - { category: discoloration }
+  maybe: [plaque_or_calculus, misalignment]
+- photo: gap
+  there:
+    - { category: spacing, teeth: [11, 21] }
+  maybe: [misalignment, crowding, plaque_or_calculus, discoloration]
+- photo: urgent
+  there:
+    - { category: visible_decay, teeth: [22, 23] }
+    - { category: gum_inflammation, teeth: [21, 22, 23, 24] }
+  maybe: [discoloration, plaque_or_calculus, misalignment]

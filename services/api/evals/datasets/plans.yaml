@@ -1,0 +1,28 @@
+# What a photo showed, for the model that drafts the plan. Rules put its draft right afterwards, so this looks at the draft.
+- name: a coffee drinker with a chip
+  noticed:
+    - [discoloration, moderate, "upper front teeth", "An even yellow tint, darker between the teeth."]
+    - [chipped_or_worn, mild, "upper left central incisor (21)", "The corner is missing."]
+- name: a gap between the front teeth
+  noticed:
+    - [spacing, moderate, "between the upper front teeth (11, 21)", "A gap that you can see through."]
+- name: crowded at the bottom
+  noticed:
+    - [crowding, moderate, "lower front teeth", "Two teeth stand in front of the others."]
+    - [plaque_or_calculus, mild, "lower gum line", "Yellowish deposits along the gums."]
+- name: gums first
+  noticed:
+    - [gum_inflammation, moderate, "upper gum line", "The edge of the gums is red and swollen."]
+    - [discoloration, mild, "upper front teeth", "Slightly yellow."]
+- name: a missing tooth
+  noticed:
+    - [missing_tooth, moderate, "upper left first premolar (24)", "There's a space where a tooth would be."]
+- name: worn and out of line
+  noticed:
+    - [chipped_or_worn, moderate, "upper front teeth", "The edges are flat."]
+    - [misalignment, moderate, "upper right canine (13)", "It stands higher than its neighbours."]
+- name: a small dark spot
+  noticed:
+    - [visible_decay, mild, "lower right first molar (46)", "A small brown spot in the groove."]
+- name: nothing to see
+  noticed: []
