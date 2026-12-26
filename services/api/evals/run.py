@@ -104,9 +104,11 @@ async def eval_retrieval(embedder: Embedder, rerank: bool, store: ChunkStore) ->
     await store.replace_all(chunks, embedder.embed_documents([c.contextual_text for c in chunks]))
     cases = _load("retrieval.yaml")
     n_candidates = settings.retrieval_candidates
+    texts = {c.id: c.contextual_text for c in chunks}
 
     configs: dict[str, list[tuple[list[str], set[str]]]] = {"dense": [], "sparse": [], "hybrid": []}
     if rerank:
+        configs["dense_rerank"] = []  # would we miss the word search if it were gone?
         configs["hybrid_rerank"] = []
     reranker = FastEmbedReranker(settings.reranker_model) if rerank else None
     retriever = HybridRetriever(store, embedder, reranker, candidates=n_candidates)
@@ -119,7 +121,10 @@ async def eval_retrieval(embedder: Embedder, rerank: bool, store: ChunkStore) ->
         configs["dense"].append((_doc_ranking(dense), relevant))
         configs["sparse"].append((_doc_ranking(sparse), relevant))
         configs["hybrid"].append((_doc_ranking([i for i, _ in reciprocal_rank_fusion(dense, sparse)]), relevant))
-        if rerank:
+        if reranker:
+            scores = reranker.score(case["q"], [texts[i] for i in dense])
+            ranked = [i for i, _ in sorted(zip(dense, scores, strict=True), key=lambda x: -x[1])]
+            configs["dense_rerank"].append((_doc_ranking(ranked), relevant))
             hits = await retriever.retrieve(case["q"], k=n_candidates)
             configs["hybrid_rerank"].append((_doc_ranking([h.chunk.id for h in hits]), relevant))
     return {
@@ -314,7 +319,7 @@ def to_markdown(report: dict[str, Any], breaches: list[str]) -> str:
             "| config | recall@5 | hit@1 | MRR |",
             "|---|---|---|---|",
         ]
-        for name in ("dense", "sparse", "hybrid", "hybrid_rerank"):
+        for name in ("dense", "sparse", "hybrid", "dense_rerank", "hybrid_rerank"):
             if m := r.get(name):
                 lines.append(f"| {name} | {m['recall@5']:.3f} | {m['hit@1']:.3f} | {m['mrr']:.3f} |")
         lines.append("")
