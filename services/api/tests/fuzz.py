@@ -33,6 +33,10 @@ def settings_with_real_things(api: httpx.Client) -> str:
     plan = api.post(f"/api/scans/{scan}/plan").raise_for_status().json()["id"]
     shared = api.put(f"/api/scans/{scan}/share", json={"enabled": True, "consent": True}).raise_for_status().json()
     return f"""
+# 503 is our word for "the AI or the database is away", with a message for people. Any other 5xx is a crash.
+[checks.not_a_server_error]
+expected-statuses = ["2xx", "3xx", "4xx", "503"]
+
 [parameters]
 "path.scan_id" = "{scan}"
 "path.plan_id" = "{plan}"
@@ -51,9 +55,13 @@ parameters = {{ "path.scan_id" = "{a_scan(api)}" }}
 
 def main(seconds: str = "60") -> int:
     env = {**os.environ, "ENV": "test", "VISITORS": "own", "PHOTOS_IN": "database"}
+    # Some made-up requests name a real AI company, or the Ollama on this computer. They get to talk to nobody.
+    nowhere = dict.fromkeys(("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"), "http://127.0.0.1:9") | {"NO_PROXY": ""}
     subprocess.run(["alembic", "upgrade", "head"], env=env, check=True, capture_output=True)
     log = tempfile.TemporaryFile("w+")  # noqa: SIM115 - closed with the process
-    server = subprocess.Popen(["uvicorn", "tests.fuzz_app:app", "--port", "8098"], env=env, stdout=log, stderr=log)
+    server = subprocess.Popen(
+        ["uvicorn", "tests.fuzz_app:app", "--port", "8098"], env=env | nowhere, stdout=log, stderr=log
+    )
     try:
         with httpx.Client(base_url=HERE, timeout=30, transport=httpx.HTTPTransport(retries=5)) as api:
             for _ in range(60):
