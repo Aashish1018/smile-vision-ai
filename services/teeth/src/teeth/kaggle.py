@@ -54,7 +54,7 @@ TRAIN = (
     + """
 run("pip install -q timm onnx onnxscript onnxruntime")
 run("mkdir -p /tmp/pictures")
-run("find /kaggle/input -name 'pictures-*.tar' -exec tar xf {} -C /tmp/pictures \\;")
+run("find /kaggle/input -name 'pictures-*.tar' | xargs -n1 tar xC /tmp/pictures -f")
 run(f"{sys.executable} -m teeth.train /tmp/pictures --out /kaggle/working/run --minutes MINUTES EXTRA")
 run(f"{sys.executable} -m teeth.export /kaggle/working/run/best.pt /kaggle/working/run/teeth.onnx")
 out = "/kaggle/working/run"
