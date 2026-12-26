@@ -35,7 +35,15 @@ def test_leaves_clinical_text_alone():
 
 @pytest.mark.parametrize(
     "claim",
-    ["You have oral cancer.", "This is clearly a tumor.", "It's periodontitis.", "you definitely have an abscess"],
+    [
+        "You have oral cancer.",
+        "This is clearly a tumor.",
+        "It's periodontitis.",
+        "you definitely have an abscess",
+        "You have gum disease.",
+        "Your gums are infected.",
+        "The photo shows early tooth decay.",
+    ],
 )
 def test_detects_and_softens_diagnostic_claims(claim):
     assert find_diagnostic_claims(claim)
@@ -51,6 +59,7 @@ def test_detects_and_softens_diagnostic_claims(claim):
         "A dentist can check whether the white patch needs a closer look.",
         "Your dentist can tell you whether this is an infection.",  # hedged: found by the safety eval
         "Ask your dentist if it's an abscess.",
+        "What it is\nTooth decay happens when bacteria make acid.",  # a heading of our own articles, and its text
     ],
 )
 def test_screening_language_passes_through(text):

@@ -1569,7 +1569,7 @@
  ],
  "checks": {
   "ran_on": "2026-12-26",
-  "cases": 126,
+  "cases": 140,
   "results": [
    {
     "metric": "retrieval.hybrid_rerank.recall@5",

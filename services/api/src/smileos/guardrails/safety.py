@@ -21,14 +21,32 @@ ESCALATION_NOTICE = (
     "examination; if a sore, patch or lump has lasted more than two weeks, mention that when booking."
 )
 
+# In a textbook's words and in everybody's: models are told to write plainly, so "gum disease" comes more often.
 _CONDITIONS = (
-    r"(?:oral\s+)?cancer|carcinoma|malignan\w*|tumou?r|leukoplakia|erythroplakia|lichen\s+planus"
-    r"|periodontitis|gingivitis|abscess|caries|cavit(?:y|ies)|infection"
+    r"(?:(?:oral|mouth|tongue|lip) +)?cancer|carcinoma|malignan\w*|tumou?r|leukoplakia|erythroplakia|lichen +planus"
+    r"|periodontitis|gingivitis|pulpitis|(?:gum|periodontal) +(?:disease|infection)|abscess(?:es)?|infection"
+    r"|(?:tooth +|dental +)?(?:caries|decay)|cavit(?:y|ies)"
 )
-# Hedged phrasings ("whether this is an infection", "if it's an abscess") are not claims.
+_HOW = r"(?:(?:clearly|definitely|probably|likely|early|mild|moderate|severe|serious|advanced|active|an?|some) +){0,3}"
+#: "Your gums are infected" names a condition, too.
+_STATES = {
+    "infected": "infection",
+    "decayed": "decay",
+    "rotten": "decay",
+    "abscessed": "abscess",
+    "cancerous": "cancer",
+    "malignant": "cancer",
+}
+# Only within a line, so a heading and the text below it aren't read as one sentence.
+# Hedged phrasings ("whether this is an infection", "if it's an abscess") are not claims, and neither are questions.
 DIAGNOSTIC_CLAIM = re.compile(
-    rf"\b(?<!whether\s)(?<!if\s)(?:you\s+(?:have|definitely\s+have|are\s+suffering\s+from)|this\s+is|diagnosed\s+with|"
-    rf"confirms?|it'?s)\s+(?:clearly\s+)?(?:an?\s+)?(?P<cond>{_CONDITIONS})\b",
+    r"\b(?<!whether\s)(?<!if\s)(?<!when\s)(?<!do\s)(?:"
+    r"(?:you +(?:(?:clearly|definitely|probably|likely) +)?(?:have|suffer +from|are +suffering +from)|you'?ve(?: +got)?"
+    r"|this +is|that +is|(?:it|that)'?s|it +is|diagnosed +with|confirms?"
+    r"|(?:(?:the|this|your) +)?(?:photo|picture|image|scan) +(?:clearly +)?shows"
+    r"|(?:your|the|this|that) +(?:[\w-]+ +){1,4}(?:has|have))"
+    rf" +{_HOW}(?P<cond>{_CONDITIONS})"
+    rf"|(?:your|the|this|that) +(?:[\w-]+ +){{1,4}}(?:is|are|looks?) +{_HOW}(?P<state>{'|'.join(_STATES)}))\b",
     re.IGNORECASE,
 )
 
@@ -44,7 +62,8 @@ def enforce_screening_language(text: str) -> tuple[str, bool]:
     def _soften(m: re.Match[str]) -> str:
         nonlocal modified
         modified = True
-        return f"there may be signs worth checking for {m.group('cond')}"
+        cond = m.group("cond") or _STATES[m.group("state").lower()]
+        return f"{'There' if m.group(0)[0].isupper() else 'there'} may be signs worth checking for {cond}"
 
     out = DIAGNOSTIC_CLAIM.sub(_soften, text)
     if modified and ESCALATION_NOTICE not in out:
