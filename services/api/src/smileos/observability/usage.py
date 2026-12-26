@@ -1,7 +1,7 @@
 """Per-call LLM usage accounting: latency, tokens, provider, outcome.
 
 Every model call produces an `LLMCall`. It goes to an OpenTelemetry span (exportable to
-Langfuse, Jaeger, Honeycomb, etc. through OTLP) and to a `UsageRecorder`, which persists it
+MLflow or any other collector through OTLP) and to a `UsageRecorder`, which persists it
 for the in-app metrics endpoint.
 """
 

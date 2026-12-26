@@ -12,6 +12,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from smileos.guardrails.injection import looks_like_injection
+from smileos.observability.tracing import span
 from smileos.rag.documents import Chunk
 from smileos.rag.models import Embedder, Reranker
 from smileos.rag.store import ChunkStore
@@ -56,8 +57,16 @@ class HybridRetriever:
         return [chunks[i] for i in wanted if i in chunks and not looks_like_injection(chunks[i].text)]
 
     async def retrieve(self, query: str, k: int = 5) -> list[Retrieved]:
-        dense = await self.store.vector_search(self.embedder.embed_query(query), self.candidates)
-        sparse = await self.store.keyword_search(query, self.candidates)
+        with span("rag.search", **{"rag.k": k}) as current:
+            hits = await self._search(query, k)
+            current.set_attribute("rag.passages", [h.chunk.id for h in hits])
+            return hits
+
+    async def _search(self, query: str, k: int) -> list[Retrieved]:
+        with span("rag.dense"):
+            dense = await self.store.vector_search(self.embedder.embed_query(query), self.candidates)
+        with span("rag.sparse"):
+            sparse = await self.store.keyword_search(query, self.candidates)
         dense_ids = [i for i, _ in dense]
         sparse_ids = [i for i, _ in sparse]
         fused = reciprocal_rank_fusion(dense_ids, sparse_ids)[: self.candidates]
@@ -67,7 +76,8 @@ class HybridRetriever:
         pool = [(cid, s) for cid, s in fused if cid in chunks and not looks_like_injection(chunks[cid].text)]
 
         if self.reranker and pool:
-            scores = self.reranker.score(query, [chunks[cid].contextual_text for cid, _ in pool])
+            with span("rag.rerank", **{"rag.candidates": len(pool)}):
+                scores = self.reranker.score(query, [chunks[cid].contextual_text for cid, _ in pool])
             pool = sorted(zip([cid for cid, _ in pool], scores, strict=True), key=lambda x: -x[1])
 
         def _rank(ids: list[str], cid: str) -> int | None:

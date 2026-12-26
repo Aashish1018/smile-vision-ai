@@ -33,6 +33,7 @@ from smileos.core.errors import BadRequest, ModelUnavailable
 from smileos.core.logging import log
 from smileos.guardrails.safety import screening_text
 from smileos.llm.client import ChatModel
+from smileos.observability.tracing import traced
 from smileos.rag.documents import Chunk
 from smileos.rag.retriever import HybridRetriever
 from smileos.vision.schemas import Category, Findings, Observation
@@ -439,7 +440,8 @@ def build_care_plan_graph(deps: AgentDeps, checkpointer: Any = None):
         ("gate", gate), ("retake", retake), ("escalate", escalate), ("retrieve", retrieve),
         ("draft", draft), ("validate", validate), ("estimate", estimate), ("review", review),
     ]:  # fmt: skip
-        g.add_node(name, fn)
+        # Waiting for a dentist stops the graph with an exception. That's no failure, and no work either.
+        g.add_node(name, fn if fn is review else traced(f"plan.{name}", fn))
     g.add_edge(START, "gate")
     g.add_conditional_edges("gate", route)
     g.add_edge("retake", END)

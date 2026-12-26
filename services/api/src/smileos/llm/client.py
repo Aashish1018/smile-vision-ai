@@ -28,7 +28,7 @@ from smileos.core.config import LLMProvider, Settings
 from smileos.core.errors import EnoughForToday, ModelUnavailable
 from smileos.core.logging import log
 from smileos.llm.faults import ERRORS, Fault, YourAIFailed, fault_in, fault_of, said
-from smileos.observability.tracing import tracer
+from smileos.observability.tracing import failed, span, span_beside
 from smileos.observability.usage import LLMCall, UsageRecorder
 
 T = TypeVar("T", bound=BaseModel)
@@ -174,10 +174,7 @@ class OpenAICompatChatModel:
             convo, repairs = list(messages), 0
             for more in range(max_repairs, -1, -1):
                 started = time.perf_counter()
-                with tracer.start_as_current_span(f"llm.{operation}") as span:
-                    span.set_attributes(
-                        {"gen_ai.system": provider.name, "gen_ai.request.model": model, "smileos.repair": repairs}
-                    )
+                with span(f"llm.{operation}", **_asking(provider, model), **{"smileos.repair": repairs}) as current:
                     try:
                         resp = await self._ask(
                             provider,
@@ -188,23 +185,20 @@ class OpenAICompatChatModel:
                         )
                     except ERRORS as exc:
                         fault = await self._went_wrong(operation, provider, model, started, exc)
+                        failed(current, fault)
                         if fault is Fault.BUSY and more and provider is self._providers[-1]:
                             await asyncio.sleep(BREATHER_S)
                             continue
                         break  # next provider
                     usage = resp.usage
                     if usage:
-                        span.set_attributes(
-                            {
-                                "gen_ai.usage.input_tokens": usage.prompt_tokens,
-                                "gen_ai.usage.output_tokens": _written(usage),
-                            }
-                        )
+                        current.set_attributes(_used(usage))
                     raw = resp.choices[0].message.content or ""
                     try:
                         parsed = schema.model_validate_json(_clean_json(raw))
                     except ValidationError as exc:
                         fault = Fault.ANSWER
+                        failed(current, fault)
                         await self._record(
                             operation, provider, model, started, ok=False, error=fault, usage=usage, repairs=repairs
                         )
@@ -231,6 +225,7 @@ class OpenAICompatChatModel:
             started = time.perf_counter()
             emitted = False
             usage = None
+            current = span_beside(f"llm.{operation}", **_asking(provider, provider.chat_model))
             try:
                 stream = await self._ask(
                     provider,
@@ -251,9 +246,14 @@ class OpenAICompatChatModel:
                     raise _NoAnswer(Fault.BUSY, "an answer without a word in it")
             except ERRORS as exc:
                 fault = await self._went_wrong(operation, provider, provider.chat_model, started, exc)
+                failed(current, fault)
                 if emitted:  # can't transparently switch providers mid-answer
                     break
                 continue
+            finally:
+                if usage:
+                    current.set_attributes(_used(usage))
+                current.end()
             await self._record(operation, provider, provider.chat_model, started, ok=True, usage=usage)
             return
         raise self._failed(operation, fault)
@@ -320,6 +320,14 @@ class OpenAICompatChatModel:
                 completion_tokens=_written(usage) if usage else None,
             )
         )
+
+
+def _asking(provider: LLMProvider, model: str) -> dict[str, str]:
+    return {"gen_ai.system": provider.name, "gen_ai.request.model": model}
+
+
+def _used(usage: Any) -> dict[str, int]:
+    return {"gen_ai.usage.input_tokens": usage.prompt_tokens, "gen_ai.usage.output_tokens": _written(usage)}
 
 
 def _written(usage: Any) -> int:

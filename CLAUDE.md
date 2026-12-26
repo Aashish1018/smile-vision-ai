@@ -37,6 +37,7 @@ When two designs both work, take the one that:
 | Online, a visitor sees their own scans and nobody else's, on the patient's side and on the clinic's. | Now |
 | Photos are private, redrawn on the phone and re-encoded on the server to lose EXIF, and served only through authorised routes. | Now |
 | A key that somebody brings for their own AI stays in their browser. The server uses it for one request and never stores, logs or repeats it. | Now |
+| Traces hold counts, codes and ids of our own articles: nothing typed, shown or answered, no key and no link (`tests/test_tracing.py`). | Now |
 | A look changes only what its treatment can change. Cleaning doesn't straighten, braces don't whiten. | Now |
 | A photo stays on the phone for a try-on, unless its owner presses the button that sends it. That button says where it goes and what it costs, and it takes their own key (ADR 10). | Now |
 | What costs somebody money happens once per press. Nothing tries again by itself, and nobody pays twice for the same picture. | Now |
