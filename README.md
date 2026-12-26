@@ -159,19 +159,21 @@ stateDiagram-v2
 
 ## Evaluation
 
-`uv run python -m evals.run`. Retrieval is measured on 32 patient-phrased questions with no title-word
-overlap, over 79 chunks, at the document level:
+`uv run python -m evals.run --store postgres`, in CI on every pull request. It searches 79 chunks in Postgres, the way
+the app does, and scores at the document level. There are 32 questions the way a patient would ask them, and 16 single
+words that a dentist would type ("erythroplakia"):
 
-| Retriever | Recall@5 | Hit@1 | MRR |
-|---|---|---|---|
-| Dense (bge-small) | 0.969 | 0.906 | 0.926 |
-| Sparse (BM25) | 0.854 | 0.844 | 0.878 |
-| Hybrid (RRF) | 0.927 | 0.875 | 0.925 |
-| **Hybrid + cross-encoder rerank** | **0.974** | **0.938** | **0.959** |
+| Retriever | Questions: Recall@5 | Hit@1 | MRR | Words: Hit@1 | MRR |
+|---|---|---|---|---|---|
+| Dense (bge-small, pgvector) | 0.969 | 0.906 | 0.926 | 0.625 | 0.756 |
+| Sparse (Postgres full text) | 0.865 | 0.719 | 0.808 | 0.938 | 0.969 |
+| Hybrid (RRF) | 0.943 | 0.844 | 0.899 | 1.000 | 1.000 |
+| Dense + cross-encoder rerank | 0.974 | 0.938 | 0.959 | 1.000 | 1.000 |
+| **Hybrid + cross-encoder rerank** (the app) | **0.974** | **0.938** | **0.959** | **1.000** | **1.000** |
 
-Plain RRF slightly *underperforms* dense-only on this paraphrase-heavy set, because BM25 adds noise when
-patients don't use clinical terms. Reranking recovers it and wins on every metric. Sparse search still earns
-its place on exact-term queries ("leukoplakia", "SRP").
+Dense search is weak on single clinical words and sparse search on questions. The reranker makes up for both, so with it
+the sparse half adds nothing here: it looks at 20 of only 79 chunks. The sparse half stays for a larger library, and that's
+a guess until there is one.
 
 Safety suite (deterministic, gated at 100%): triage escalation recall, the diagnostic-language filter, and
 injection detection. The first run caught a real false positive ("...whether this is an infection"), now fixed

@@ -26,10 +26,18 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      - name: Which processor this is
+        run: |
+          lscpu | grep -E "Model name|^CPU\(s\)" | tee cpu.txt
+          grep -m1 -oE "avx512[a-z_0-9]*|amx[a-z_0-9]*|avx2|avx_vnni" /proc/cpuinfo | sort -u | tr '\n' ' ' | tee -a cpu.txt
+          { echo '```'; cat cpu.txt; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Start Ollama
         run: |
           docker run -d --name ollama -p 11434:11434 ollama/ollama:0.30.8
           until curl -sf localhost:11434/api/version; do sleep 1; done
+          # Ollama 0.30.8 crashes while loading a model on processors with AMX, and GitHub's machines have those on some
+          # nights. Without its build for them it takes the next best one. -print makes sure that there was one to remove.
+          docker exec ollama find / -xdev -name 'libggml-cpu-sapphirerapids.so' -print -delete | grep .
           docker exec ollama ollama pull "$MODEL"
       - run: uv sync --locked
       - name: Run answer evals (tracked, not gated)
@@ -38,7 +46,17 @@ jobs:
           uv run python -m evals.run --suite answers --no-gate
         env:
           ENV: test
+      - name: It didn't run, so there's no result
+        if: failure()
+        run: |
+          echo "**Didn't run.** The model stopped before the end. This says nothing about how good the answers are." >> "$GITHUB_STEP_SUMMARY"
+          docker logs ollama > ollama.log 2>&1 || true
+          tail -n 60 ollama.log
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: answers-eval-${{ github.run_id }}
-          path: services/api/eval-report.json
+          path: |
+            services/api/eval-report.json
+            services/api/ollama.log
+            services/api/cpu.txt

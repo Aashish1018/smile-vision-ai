@@ -92,7 +92,7 @@ uv sync
 uv run pytest                                  # no database needed; the API tests skip
 uv run ruff check . && uv run ruff format --check . && uv run pyright
 uv run python -m evals.run                     # retrieval and safety; CI fails below evals/thresholds.yaml
-uv run python -m evals.run --publish           # ...and save the results that the metrics page shows
+uv run python -m evals.run --store postgres --publish   # ...as the app searches, saved for the metrics page
 uv run python -m evals.run --suite answers     # LLM-judged answers (needs Ollama)
 docker compose up -d db && uv run alembic upgrade head
 uv run uvicorn smileos.main:app --reload       # :8000/docs

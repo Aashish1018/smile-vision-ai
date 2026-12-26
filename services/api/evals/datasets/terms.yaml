@@ -1,0 +1,34 @@
+# Words that a dentist would type, each looked up as it is. The list favours a word search on purpose: every term (or its
+# plural) stands in the articles named here and in no others. If the word search doesn't help with these, it doesn't help.
+- q: erythroplakia
+  relevant: [mouth-cancer-warning-signs]
+- q: carbamide peroxide
+  relevant: [teeth-whitening]
+- q: hydrogen peroxide
+  relevant: [teeth-whitening]
+- q: fluorosis
+  relevant: [tooth-discoloration-causes]
+- q: tetracycline
+  relevant: [teeth-whitening, tooth-discoloration-causes]
+- q: periodontitis
+  relevant: [gum-disease]
+- q: root planing
+  relevant: [gum-disease]
+- q: zirconia
+  relevant: [dental-crowns, dental-implants]
+- q: titanium
+  relevant: [dental-implants]
+- q: biopsy
+  relevant: [mouth-cancer-warning-signs]
+- q: pulp
+  relevant: [root-canal-treatment]
+- q: calculus
+  relevant: [professional-cleaning]
+- q: HPV
+  relevant: [mouth-cancer-warning-signs]
+- q: abscess
+  relevant: [fillings-and-tooth-decay]
+- q: lithium
+  relevant: [dental-crowns]
+- q: amalgam
+  relevant: [fillings-and-tooth-decay, tooth-discoloration-causes]

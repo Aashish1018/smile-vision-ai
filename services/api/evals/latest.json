@@ -1,5 +1,5 @@
 {
-  "ran_on": "2026-12-25",
+  "ran_on": "2026-12-26",
   "cases": 62,
   "results": [
     {
@@ -14,7 +14,7 @@
     },
     {
       "metric": "retrieval.hybrid.recall@5",
-      "value": 0.927,
+      "value": 0.943,
       "floor": 0.85
     },
     {
