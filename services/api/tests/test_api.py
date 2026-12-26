@@ -554,3 +554,10 @@ async def test_old_photos_go_away_by_themselves(online, tmp_path):
     async with online.container.sessionmaker() as session:
         keys = (await session.execute(text("SELECT key FROM objects"))).scalars().all()
     assert keys and all(k.startswith(f"scans/{new}/") for k in keys)
+
+
+async def test_a_new_visitors_first_page_may_ask_for_several_things_at_once(client):
+    login = await client.post("/api/auth/visitor", json={"visitor": "all-at-once".ljust(32, "0")})
+    me = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    answers = await asyncio.gather(*(client.get("/api/scans", headers=me) for _ in range(8)))
+    assert [a.status_code for a in answers] == [200] * 8

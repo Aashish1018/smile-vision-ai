@@ -2024,7 +2024,9 @@ export interface operations {
                 q: string;
                 k?: number;
             };
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
