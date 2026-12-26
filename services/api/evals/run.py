@@ -150,11 +150,12 @@ async def eval_two_articles(embedder: Embedder, store: ChunkStore) -> dict[str, 
     k = settings.retrieval_top_k
     report: dict[str, Any] = {"cases": 0, "passages": k}
     for name in ("two-articles.yaml", "retrieval.yaml"):
-        both = {"search": 0.0, "with_links": 0.0}
+        both = {"search": 0.0, "with_links": 0.0, "other_article": 0.0}
         missed = []
         cases = _load(name)
         for case in cases:
-            found = [h.chunk for h in await retriever.retrieve(case["q"], k=k)]
+            ranked = [h.chunk for h in await retriever.retrieve(case["q"], k=settings.retrieval_candidates)]
+            found = ranked[:k]
             articles = {c.id.split("#")[0] for c in found}
             about = {t.code for t in catalog.treatments.values() if t.kb in articles}
             linked = {
@@ -165,7 +166,13 @@ async def eval_two_articles(embedder: Embedder, store: ChunkStore) -> dict[str, 
             if extra:
                 scores = reranker.score(case["q"], [c.contextual_text for c in extra])
                 extra = [max(zip(scores, extra, strict=True), key=lambda x: x[0])[1]]
-            for how, passages in (("search", found), ("with_links", [*found[: k - len(extra)], *extra])):
+            # The same swap without the graph: is it the links that help, or just having one more article?
+            other = [c for c in ranked[k:] if c.id.split("#")[0] not in articles][:1]
+            for how, passages in (
+                ("search", found),
+                ("with_links", [*found[: k - len(extra)], *extra]),
+                ("other_article", [*found[: k - len(other)], *other]),
+            ):
                 got = {c.id.split("#")[0] for c in passages} & set(case["relevant"])
                 both[how] += len(got) / len(case["relevant"])
                 if how == "search" and len(got) < len(case["relevant"]):
