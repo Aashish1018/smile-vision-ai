@@ -62,7 +62,7 @@ full stops.
 apps/web/                 React 19, Vite, TypeScript, shadcn/ui (pnpm)
   src/jaw/                the 3D jaw, shared by the landing page and the app (everything that needs three.js is in three/)
   src/landing/            the landing page (React Three Fiber, GSAP, Lenis); see docs/landing-page.md
-  src/stage/              the jaw on every app screen. It outlives page changes; pages ask it for an "act" (store.ts)
+  src/stage/              the jaw on every app screen. It outlives page changes; pages ask it for an "act" (docs/stage.md)
   src/teeth/              finds every tooth in a photo and measures how straight they stand, on the device (ADR 8). No React in here
   src/tryon/              moves and recolours the teeth that src/teeth finds, on the device. No React in here (ADR 6)
   src/pages/              one file per route          src/lib/api-types.ts   generated, never hand-edit
@@ -85,7 +85,7 @@ deploy/                   setup.py (a local page for every key), AWS setup (once
                           for a server of your own
 infra/                    what runs on AWS, in Terraform: account/ (applied once by the owner), app/ (applied by GitHub)
 services/teeth/           our own tooth finder: made-up people by the thousand, training on Kaggle, the exam. Not in the app yet
-docs/                     ROADMAP.md (plan), stack.md (why each technology is here), deploy.md, landing-page.md, adr/ (decisions), history/, prototype/ (of the replaced plan)
+docs/                     ROADMAP.md (plan), stack.md (why each technology is here), deploy.md, landing-page.md, stage.md, adr/ (decisions), history/, prototype/ (of the replaced plan)
 ```
 
 ## Commands
@@ -149,7 +149,5 @@ cd apps/web && pnpm test:e2e
 ## Left over from the rebuild
 
 1. **Sign-in for real clinics.** Visitors see only themselves (ADR 11). A clinician's account would see everybody at the clinic.
-2. **Docs.** `apps/web/src/stage/` has no page in `docs/` yet.
-3. **Prompts, with a real model.** See the end of `docs/ROADMAP.md`.
-4. **Not checked yet.** Safari, a real phone, a real webcam, printing, and the sounds by ear.
-5. **Small.** The landing page's Engineer view writes ₹272,000 with Western commas, while the app writes ₹2,72,000.
+2. **Prompts, with a real model.** See the end of `docs/ROADMAP.md`.
+3. **Not checked yet.** Safari itself (its engine is, in CI), a real phone, a real webcam, and the sounds by ear.
