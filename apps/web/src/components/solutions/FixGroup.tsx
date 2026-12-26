@@ -171,6 +171,12 @@ function FixDetails({ option: { treatment, fix }, article }: { option: Option; a
     <div className="fix-more">
       {about && <Prose text={about.text} className="prose" />}
       {show && <Steps show={show} fix={fix.key} />}
+      {treatment.first.length > 0 && (
+        <section>
+          <h4>What comes first</h4>
+          <Prose text={treatment.first.map((q) => `- ${q.text}`).join("\n")} className="prose" />
+        </section>
+      )}
       {first.length > 0 && (
         <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           {first.map((s) => (

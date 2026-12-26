@@ -34,7 +34,7 @@ def record() -> dict[str, Any]:
         "recorded.json": {
             "clinics": [ClinicOut.of(c).model_dump(mode="json") for c in catalog.clinics.values()],
             "treatments": {
-                slug: [TreatmentOut.of(t, clinic).model_dump(mode="json") for t in gentlest_first(catalog)]
+                slug: [TreatmentOut.of(t, catalog, clinic).model_dump(mode="json") for t in gentlest_first(catalog)]
                 for slug, clinic in catalog.clinics.items()
             },
             "articles": [ArticleOut.of(a).model_dump(mode="json") for a in articles],

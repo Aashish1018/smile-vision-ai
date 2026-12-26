@@ -7,8 +7,8 @@
 
 `retrieve` hands `draft` the library's passage on every treatment it may choose, so there's always one to cite, and adds
 what a search finds on the observations. Only `draft` uses the LLM. Everything clinically load-bearing is deterministic
-code the model can't override: triage gating, allowed treatment codes, citation checks, clinical sequencing (stabilise →
-restore → align → whiten → cosmetic), least-invasive pruning and costs.
+code the model can't override: triage gating, allowed treatment codes, citation checks, the order of the steps (from
+`knowledge/graph.yaml`), least-invasive pruning and costs.
 `validate` sends the draft back to `draft` with concrete errors, up to `MAX_DRAFTS` attempts. `by_rule` adds whatever
 was noticed and the draft forgot. It also writes the whole plan when the model doesn't answer.
 `review` pauses the graph until a dentist approves, edits or rejects the plan. An edit is held to
@@ -44,17 +44,7 @@ MAX_FOUND = 4  # passages on the observations, on top of one for every treatment
 RATIONALE_MAX = 300
 PATIENT_SUMMARY_MAX = 900
 
-# Clinical sequencing: disease control before cosmetics; whitening before bonding/veneers so
-# restorations can be shade-matched to the final tooth colour.
 STEPS_MAX = 6
-PHASE: dict[str, int] = {
-    "EXAM": 0, "SPECIALIST_REFERRAL": 0,
-    "CLEAN": 1, "SRP": 1,
-    "FILLING": 2, "RCT": 2,
-    "ALIGNERS": 3, "BRACES": 3,
-    "WHITEN_OFFICE": 4, "WHITEN_HOME": 4,
-    "BONDING": 5, "VENEER": 5, "CROWN": 5, "IMPLANT": 5, "BRIDGE": 5,
-}  # fmt: skip
 
 # Least to most invasive. Used to prune redundant cosmetic steps: when two treatments fix the same
 # finding, the gentler one stays in the plan and the other becomes an alternative.
@@ -133,7 +123,7 @@ a dentist has approved the plan: the app shows that next to it.
 def gentlest_first(catalog: Catalog) -> list[Treatment]:
     """The whole catalog the way a plan weighs it: checks and disease control, then least to most invasive."""
     rank = {code: i for i, code in enumerate(INVASIVENESS)}
-    return sorted(catalog.treatments.values(), key=lambda t: (rank.get(t.code, -1), PHASE.get(t.code, 9)))
+    return sorted(catalog.treatments.values(), key=lambda t: (rank.get(t.code, -1), catalog.place(t.code)))
 
 
 def prune_redundant(
@@ -168,7 +158,7 @@ def _helps(step: PlanStep, catalog: Catalog, noticed: Mapping[Category, Observat
 def _allowed_codes(catalog: Catalog, findings: Findings) -> list[str]:
     codes = {"EXAM", "CLEAN"} | {t.code for t in catalog.helping_with(findings.worst())}
     codes.discard("SPECIALIST_REFERRAL")  # only the escalation path refers
-    return sorted(codes, key=lambda c: (PHASE.get(c, 9), c))
+    return sorted(codes, key=lambda c: (catalog.place(c), c))
 
 
 def _exam_step(valid_refs: set[int]) -> PlanStep:
@@ -198,7 +188,7 @@ def _settle(
 
     An alternative does the whole job of a step. What didn't fit into the plan is offered too: health goes first."""
     kept, moved = prune_redundant(list(steps), catalog, noticed)
-    ordered = sorted(kept, key=lambda s: PHASE.get(s.code, 9))
+    ordered = sorted(kept, key=lambda s: catalog.place(s.code))
     plan, later = ordered[:STEPS_MAX], ordered[STEPS_MAX:]
     jobs = [job for s in plan if (job := _helps(s, catalog, noticed))]
     instead = [s for s in [*moved, *others] if any(job <= _helps(s, catalog, noticed) for job in jobs)]
@@ -274,7 +264,7 @@ def check_edit(
     if not any(s.code == "EXAM" for s in plan.steps):
         plan.alternatives = [a for a in plan.alternatives if a.code != "EXAM"]
         plan.steps.insert(0, _exam_step(valid_refs))
-    plan.steps.sort(key=lambda s: PHASE.get(s.code, 9))
+    plan.steps.sort(key=lambda s: catalog.place(s.code))
     return plan.in_screening_language()
 
 

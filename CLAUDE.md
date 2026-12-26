@@ -27,7 +27,7 @@ When two designs both work, take the one that:
 | Models notice and propose. Only a signed-in clinician confirms. No agent, MCP tool or script approves anything. | Now |
 | Escalation is a rule in `vision/triage.py`, for extreme cases only (ADR 7). No prompt can lower it. | Now |
 | Escalated means no treatments, prices, previews, scores or try-on on screen. Only how to get seen. | Now |
-| Treatment codes, order, citations and cost come from code and `knowledge/catalog.yaml`, for AI drafts **and** human edits. | Now |
+| Treatment codes, order, citations and cost come from code, `knowledge/catalog.yaml` and `knowledge/graph.yaml`, for AI drafts **and** human edits. | Now |
 | Every string a model wrote passes `guardrails/safety.py` before a person reads it. | Now |
 | Every string a person typed passes `guardrails/pii.py` before a model reads it, chat history included. | Now |
 | A photo that nobody looked at is never called fine. If the model doesn't answer, the scan says so and can be looked at again. | Now |
@@ -77,7 +77,7 @@ services/api/             FastAPI, Python 3.12 (uv)
     rag/                  hybrid retrieval and cited answers
     guardrails/ llm/      wording, privacy and injection filters; model client with fallback, the AIs that people can pick
                           (providers.py), what those cost (prices.py)
-  knowledge/              sourced articles and catalog.yaml (treatments, demo clinic prices)
+  knowledge/              sourced articles, catalog.yaml (treatments, demo clinic prices) and graph.yaml (what comes first)
   evals/                  datasets, thresholds, runner
   examples/               records treatments, prices and answers, for a web app without a server
 deploy/                   Google Cloud setup (once), and a compose file for a server of your own
@@ -124,6 +124,7 @@ cd apps/web && pnpm test:e2e
 - Changing a prompt means bumping its `*_PROMPT_VERSION` and running the evals.
 - Changing what a treatment costs or how long it lasts means editing `catalog.yaml` and the article that backs it
   together.
+- What comes before what is a link in `graph.yaml` that quotes an article. Changing that sentence means changing the link.
 - New dependencies go in `container.py`.
 - **Landing page:** nothing it loads at the start may import `three` as a value, nothing may come from another site, and
   no `backdrop-filter`. Reasons are in `docs/landing-page.md`. The landing page and the app never load each other's code.

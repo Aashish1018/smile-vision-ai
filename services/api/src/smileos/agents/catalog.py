@@ -13,6 +13,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field, field_validator
 
+from smileos.agents.knowledge_graph import KnowledgeGraph, load_graph
 from smileos.vision.schemas import Category, Observation, Severity
 
 
@@ -85,6 +86,11 @@ class CostEstimate(BaseModel):
 class Catalog(BaseModel):
     treatments: dict[str, Treatment]
     clinics: dict[str, Clinic]
+    graph: KnowledgeGraph
+
+    def place(self, code: str) -> int:
+        """Where it belongs in a plan. What we don't know goes last."""
+        return self.graph.place.get(code, 9)
 
     def helping_with(self, noticed: Mapping[Category, Observation]) -> list[Treatment]:
         return [t for t in self.treatments.values() if t.helps_with(noticed)]
@@ -114,6 +120,7 @@ def load_catalog(path: Path) -> Catalog:
     return Catalog(
         treatments={code: Treatment(code=code, **spec) for code, spec in raw["treatments"].items()},
         clinics={c["slug"]: Clinic(**c) for c in raw["clinics"]},
+        graph=load_graph(path.with_name("graph.yaml")),
     )
 
 

@@ -933,6 +933,19 @@ export interface components {
              */
             citations: number[];
         };
+        /** Quote */
+        Quote: {
+            /**
+             * Text
+             * @description A sentence of an article, in Markdown.
+             */
+            text: string;
+            /**
+             * Article
+             * @description Slug of the article that says it.
+             */
+            article: string;
+        };
         /** ReviewIn */
         ReviewIn: {
             /**
@@ -1126,6 +1139,15 @@ export interface components {
              * @description Where it belongs in a plan: 0 is checks, then in clinical order.
              */
             phase: number;
+            /**
+             * First
+             * @description What our library says has to come before it.
+             */
+            first: components["schemas"]["Quote"][];
+            /** @description Set if our library says that nobody can undo it. Empty doesn't mean that somebody can. */
+            for_good: components["schemas"]["Quote"] | null;
+            /** @description What somebody is in for once it's done. */
+            afterwards: components["schemas"]["Quote"] | null;
             /**
              * Article
              * @description Slug of the knowledge article about it.
