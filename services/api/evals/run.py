@@ -141,8 +141,8 @@ async def eval_retrieval(
 
 
 async def eval_two_articles(embedder: Embedder, store: ChunkStore) -> dict[str, Any]:
-    """Does following a link of the knowledge graph bring the second article? Counted on the passages that the app hands to
-    the model. With links, the last of them makes room for the best linked passage of an article that isn't there yet."""
+    """Does following a link of the knowledge graph bring the second article? Counted on the passages that the app hands
+    to the model. With links, the last one makes room for the best linked passage of an article that isn't there yet."""
     settings = get_settings()
     catalog = load_catalog(settings.knowledge_dir / "catalog.yaml")
     reranker = FastEmbedReranker(settings.reranker_model)
