@@ -1,5 +1,5 @@
 # Questions that one article can't answer. Both have to be among the passages that the model gets.
-# The first twelve are about a link in `knowledge/graph.yaml`. The other eight aren't, so that following links can also lose.
+# The first twelve are about a link in `knowledge/graph.yaml`, the other eight aren't. ADR 12 says what came of following links.
 - q: my gums bleed and I want veneers, what's first
   relevant: [gum-disease, porcelain-veneers]
 - q: can I start aligners if I have a cavity

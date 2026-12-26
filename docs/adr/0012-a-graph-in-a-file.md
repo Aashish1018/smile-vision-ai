@@ -21,6 +21,16 @@ code. It was right, but it couldn't say why, and nobody would have noticed if an
   Ours are two dozen, change with an article, and should be reviewed like code.
 - **Letting a model find the links in the articles.** Fast, but then the order of a plan would rest on something that a model
   said, which is what our laws forbid.
+- **Following the links in search** ("GraphRAG"), so that a question about gums and veneers finds both articles. We tried it on
+  20 questions that need two, and on the 32 old ones. The last of the five passages made room for the best linked one:
+
+  | What the model gets | Two articles | Old questions |
+  |---|---|---|
+  | Search as it is | 0.950 | 0.906 |
+  | With a linked passage | 0.975 | 0.948 |
+  | With any passage of another article | 0.975 | 0.948 |
+
+  The links did no better than plain variety, and a score that counts articles likes variety anyway. So search stays as it is.
 - **Keeping the table.** It's shorter. It just can't be checked against anything.
 
 ## Consequences

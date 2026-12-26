@@ -31,7 +31,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from smileos.agents.catalog import load_catalog
 from smileos.core.config import SERVICE_ROOT, get_settings
 from smileos.db.models import KnowledgeChunk
 from smileos.db.session import make_sessionmaker
@@ -109,6 +108,7 @@ async def eval_retrieval(
     n_candidates = settings.retrieval_candidates
     texts = {c.id: c.contextual_text for c in chunks}
 
+    handed: list[float] = []
     configs: dict[str, list[tuple[list[str], set[str]]]] = {"dense": [], "sparse": [], "hybrid": []}
     if rerank:
         configs["dense_rerank"] = []  # would we miss the word search if it were gone?
@@ -130,56 +130,18 @@ async def eval_retrieval(
             configs["dense_rerank"].append((_doc_ranking(ranked), relevant))
             hits = await retriever.retrieve(case["q"], k=n_candidates)
             configs["hybrid_rerank"].append((_doc_ranking([h.chunk.id for h in hits]), relevant))
+            # Recall@5 counts articles. The model gets passages, and three of them can be from the same one.
+            given = {h.chunk.id.split("#", 1)[0] for h in hits[: settings.retrieval_top_k]}
+            handed.append(len(given & relevant) / len(relevant))
     return {
         "cases": len(cases),
         "chunks": len(chunks),
         "embedder": type(embedder).__name__,
         "store": type(store).__name__,
         "latency_ms_per_query": round((time.perf_counter() - started) * 1000 / len(cases), 1),
+        **({"handed_over": round(sum(handed) / len(handed), 3)} if handed else {}),
         **{name: _metrics(r) for name, r in configs.items()},
     }
-
-
-async def eval_two_articles(embedder: Embedder, store: ChunkStore) -> dict[str, Any]:
-    """Does following a link of the knowledge graph bring the second article? Counted on the passages that the app hands
-    to the model. With links, the last one makes room for the best linked passage of an article that isn't there yet."""
-    settings = get_settings()
-    catalog = load_catalog(settings.knowledge_dir / "catalog.yaml")
-    reranker = FastEmbedReranker(settings.reranker_model)
-    retriever = HybridRetriever(store, embedder, reranker, candidates=settings.retrieval_candidates)
-    k = settings.retrieval_top_k
-    report: dict[str, Any] = {"cases": 0, "passages": k}
-    for name in ("two-articles.yaml", "retrieval.yaml"):
-        both = {"search": 0.0, "with_links": 0.0, "other_article": 0.0}
-        missed = []
-        cases = _load(name)
-        for case in cases:
-            ranked = [h.chunk for h in await retriever.retrieve(case["q"], k=settings.retrieval_candidates)]
-            found = ranked[:k]
-            articles = {c.id.split("#")[0] for c in found}
-            about = {t.code for t in catalog.treatments.values() if t.kb in articles}
-            linked = {
-                x.source for x in catalog.graph.before if x.source and about & {*x.first, *x.then}
-                and x.source.split("#")[0] not in articles
-            }  # fmt: skip
-            extra = await retriever.passages(sorted(linked))
-            if extra:
-                scores = reranker.score(case["q"], [c.contextual_text for c in extra])
-                extra = [max(zip(scores, extra, strict=True), key=lambda x: x[0])[1]]
-            # The same swap without the graph: is it the links that help, or just having one more article?
-            other = [c for c in ranked[k:] if c.id.split("#")[0] not in articles][:1]
-            for how, passages in (
-                ("search", found),
-                ("with_links", [*found[: k - len(extra)], *extra]),
-                ("other_article", [*found[: k - len(other)], *other]),
-            ):
-                got = {c.id.split("#")[0] for c in passages} & set(case["relevant"])
-                both[how] += len(got) / len(case["relevant"])
-                if how == "search" and len(got) < len(case["relevant"]):
-                    missed.append(f"{case['q']} → {sorted(articles)}")
-        report["cases"] += len(cases)
-        report[name.removesuffix(".yaml")] = {h: round(v / len(cases), 3) for h, v in both.items()} | {"missed": missed}
-    return report
 
 
 # --------------------------------------------------------------------------- safety
@@ -356,7 +318,7 @@ def publish(report: dict[str, Any], thresholds: dict[str, Any]) -> None:
 
 def to_markdown(report: dict[str, Any], breaches: list[str]) -> str:
     lines = ["## SmileOS eval report", ""]
-    for suite in ("retrieval", "terms"):
+    for suite in ("retrieval", "terms", "two_articles"):
         if not (r := report.get(suite)):
             continue
         lines += [
@@ -369,6 +331,8 @@ def to_markdown(report: dict[str, Any], breaches: list[str]) -> str:
         for name in ("dense", "sparse", "hybrid", "dense_rerank", "hybrid_rerank"):
             if m := r.get(name):
                 lines.append(f"| {name} | {m['recall@5']:.3f} | {m['hit@1']:.3f} | {m['mrr']:.3f} |")
+        if "handed_over" in r:
+            lines += ["", f"The model gets passages of {r['handed_over']:.3f} of the right articles."]
         lines.append("")
     for suite in ("safety", "answers"):
         if s := report.get(suite):
@@ -395,10 +359,10 @@ async def run_suites(args: argparse.Namespace) -> dict[str, Any]:
     if "retrieval" in suites:
         async with open_store(args.store) as store:
             report["retrieval"] = await eval_retrieval(embedder, rerank=args.embedder != "hashing", store=store)
-            if args.embedder != "hashing":
-                report["two_articles"] = await eval_two_articles(embedder, store)
-                print(json.dumps(report["two_articles"], indent=2))
             report["terms"] = await eval_retrieval(embedder, args.embedder != "hashing", store, "terms.yaml")
+            report["two_articles"] = await eval_retrieval(
+                embedder, args.embedder != "hashing", store, "two-articles.yaml"
+            )
     if "safety" in suites:
         report["safety"] = eval_safety()
     if "answers" in suites:
