@@ -151,6 +151,4 @@ cd apps/web && pnpm test:e2e
 ## Left over from the rebuild
 
 1. **Sign-in for real clinics.** Visitors see only themselves (ADR 11). A clinician's account would see everybody at the clinic.
-2. **The photo prompt, with a larger model.** Small ones see too little to tell two wordings apart. See the end of
-   `docs/ROADMAP.md`.
-3. **Not checked yet.** Safari itself (its engine is, in CI), a real phone, a real webcam, and the sounds by ear.
+2. **Not checked yet.** Safari itself (its engine is, in CI), a real phone, a real webcam, and the sounds by ear.

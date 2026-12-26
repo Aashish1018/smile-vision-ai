@@ -131,10 +131,8 @@ One limit is deliberate: an edit can only use treatments that match something no
 ## Known gaps in what's built
 
 - Small free models can't screen a photo: 0 to 30% noticed on made-up people (`evals/run.py --suite photos`, results in the
-  README). A larger model has to be measured before anybody relies on what the screening says.
-- The screening prompt never says whose left and right it means. `vision/teeth.py` assumes the patient's own, so a
-  mirrored answer lands on the wrong side of the map. Two other wordings were tried on 26 December 2026. They settled
-  nothing, because neither small model got a side right with any of them, so the prompt is unchanged until a larger model is measured.
+  README), where Gemini 3.8 Flash notices 90%. It still sees receding gums that aren't there, and no model has been measured on real
+  photos.
 
 [smileview]: https://www.invisalign.eu/smile-view
 [makeo]: https://makeo.app/blog/ai-in-healthcare/ai-in-skin-and-orthodontics

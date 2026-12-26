@@ -199,17 +199,22 @@ sentences right. The language model that was the judge before got 0.516, because
 That's a model small enough for a free machine, and it isn't good enough: asked for the capital of France, it says Paris
 instead of saying that our library doesn't cover it. The old judge had counted that as a perfect refusal.
 
-What our two other prompts get out of small, free models, from one run on 26 December 2026 (`--suite photos,plans`). The
+What our two other prompts get out of a model, from one run each on 26 December 2026 (`--suite photos,plans`). The
 photos are 12 pictures of three people who don't exist, half of them mirrored, so we know what's in their mouths:
 
-| | `gemma3:4b` | `qwen2.5vl:3b` for photos, `qwen2.5:3b` for plans |
-|---|---|---|
-| Things noticed that are there | 0.30 | 0.00 |
-| Things made up, per photo | 0.75 | 0.00 |
-| Plan steps that cite their own article | 0.913 | 0.913 |
-| Things noticed that the plan does something about | 0.909 | 0.909 |
+| | `gemma3:4b` | `qwen2.5vl:3b` for photos, `qwen2.5:3b` for plans | `gemini-3.8-flash` |
+|---|---|---|---|
+| Things noticed that are there | 0.30 | 0.00 | **0.90** |
+| Right about left and right, where it named a side | never named one | never named one | 7 of 7 |
+| Things noticed that aren't on our list, per photo | 0.75 | 0.00 | 0.75 |
+| Half of the photos took less than | 139 s | 71 s | 4 s |
+| Plan steps that cite their own article | 0.913 | 0.913 | not run |
+| Things noticed that the plan does something about | 0.909 | 0.909 | not run |
 
-Plans work and photos don't: models of this size write a decent plan, but can't be trusted to look at teeth.
+Small models write a decent plan, but can't be trusted to look at teeth. Gemini Flash can: it missed 2 of 20 things, decay once and
+sore gums once, each in one photo of somebody where it did see them in another. Of its 9 extras, 5 were gaps between teeth, and our
+drawn people do have narrow ones in the lower row. Receding gums, which it saw 3 times, aren't there. Twelve drawn photos are a
+small exam, and say nothing yet about real ones.
 
 ## Quickstart
 
@@ -303,7 +308,7 @@ The times are from one run on a laptop, held to one core.
   verifies tokens from an outside sign-in provider already, so adding accounts is mostly work on the web side.
 - **Small local models can't read teeth.** `gemma3:4b`, which the default stack uses, noticed 30% of what was there and made
   up decay in most photos. `qwen2.5vl:3b` noticed nothing, not even marked decay. So "nothing stood out" from one of them means very
-  little. Larger hosted models haven't been measured yet, because that costs money.
+  little. Bring a key for a larger model to have a photo looked at: Gemini Flash noticed 90%.
 - **The two Mumbai clinics are placeholders.** Their price ranges follow published starting prices where there are any
   ([sources](docs/landing-page.md#where-the-mumbai-prices-come-from)); the rest are estimates.
 - **The whitening preview is classical segmentation** (Lab colour, and the hole in the red of lips and gums). It's
