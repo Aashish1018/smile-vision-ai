@@ -5,13 +5,14 @@ out from many scans, so a mix of them is nobody in particular. We download what 
 gums, because ours go in.
 """
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.request import urlopen
 
 import numpy as np
 
-WORK = Path(__file__).parent / ".work"
+WORK = Path(os.environ.get("WORK") or Path(__file__).parent / ".work")
 MODEL = "https://raw.githubusercontent.com/ICT-VGL/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel"
 
 # First and last vertex of each part, and the 68 points that face trackers are usually checked against (Multi-PIE).

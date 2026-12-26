@@ -1,0 +1,47 @@
+# Fifty pictures of people who don't exist, to see that the studio works and what a picture costs. The thousands are made on
+# Kaggle (services/teeth/README.md), and not here: that's not what GitHub lends its machines for.
+name: Photo studio, a trial
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/teeth-studio]
+    paths: ["services/teeth/src/teeth/people.py", "services/teeth/src/teeth/studio.py", ".github/workflows/studio.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        first: [0, 10, 20, 30, 40]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/studio/ict
+          key: face-model-20
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxkbcommon0 libsm6 libxi6 libxrender1 libxxf86vm1 libxfixes3 libgl1 libegl1 > /dev/null
+      - run: |
+          uv run --no-project --python 3.13 --with bpy==5.3.1 --with pillow --with scipy \
+            python -m teeth.studio ${{ matrix.first }} $((${{ matrix.first }} + 10)) out
+        working-directory: services/teeth
+        env:
+          PYTHONPATH: src
+          WORK: /home/runner/studio
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.first }}
+          path: services/teeth/out
+          retention-days: 7
