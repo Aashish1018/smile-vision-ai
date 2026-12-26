@@ -45,6 +45,14 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   await expect(page.getByText(`Indicative cost at ${CLINIC}`)).toBeVisible();
   await expect(page.getByRole("row", { name: /Total/ })).toContainText("₹");
 
+  // On paper nobody can unfold anything, so the sources are there already.
+  const source = page.locator("details", { hasText: "Where this comes from" }).locator("dt").first();
+  const shown = () => source.evaluate((el) => el.checkVisibility({ contentVisibilityAuto: true }));
+  expect(await shown()).toBe(false);
+  await page.emulateMedia({ media: "print" });
+  expect(await shown()).toBe(true);
+  await page.emulateMedia({ media: null });
+
   await page.getByRole("button", { name: "How long does whitening last?" }).click();
   await expect(page.getByText(/six months to three years/)).toBeVisible();
 

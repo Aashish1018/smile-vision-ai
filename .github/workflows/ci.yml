@@ -69,8 +69,15 @@ jobs:
       - run: pnpm build
 
   online:
-    name: Web · the online version, which has no server
+    name: Web · the online version, which has no server · ${{ matrix.browser }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chrome, engine: chromium }
+          - { browser: safari, engine: webkit }
+          - { browser: iphone, engine: webkit }
     defaults:
       run:
         working-directory: apps/web
@@ -85,12 +92,12 @@ jobs:
           cache: pnpm
           cache-dependency-path: apps/web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:online
+      - run: pnpm exec playwright install --with-deps ${{ matrix.engine }}
+      - run: pnpm exec playwright test -c playwright.online.config.ts --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report-online
+          name: playwright-report-${{ matrix.browser }}
           path: apps/web/playwright-report
 
   contract:
