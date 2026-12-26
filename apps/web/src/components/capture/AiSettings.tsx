@@ -10,7 +10,7 @@ import "./capture.css";
 
 type Company = Exclude<AiProvider, "local">;
 const KEYS: Record<Company, { at: string; note: string }> = {
-  google: { at: "https://aistudio.google.com/api-keys", note: "Without billing a key is free, and then Google may use what you send to improve its products" },
+  google: { at: "https://aistudio.google.com/api-keys", note: "With billing switched on, this one can also paint looks on the try-on page. Without it a key is free, and then Google may use what you send to improve its products" },
   openai: { at: "https://platform.openai.com/settings/organization/api-keys", note: "Needs credit in your account there" },
   anthropic: { at: "https://platform.claude.com/keys/api-keys", note: "Needs credit in your account there" },
   openrouter: { at: "https://openrouter.ai/keys", note: "One account for the models of nearly every company" },

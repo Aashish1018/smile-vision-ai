@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
 /** Nobody's mouth: made on a computer (scripts/people). */
-const SMILE = fileURLToPath(new URL("../src/example/photos/coffee.webp", import.meta.url));
+const SMILE = fileURLToPath(new URL("./fixtures/people/coffee.webp", import.meta.url));
 const CLINIC = "Andheri demo clinic";
 
 test("landing page → screening → AI plan → dentist approval, with no account anywhere", async ({ page, browser }) => {
   await page.goto("/");
-  await page.getByRole("banner").getByRole("link", { name: "Try a screening" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Scan my smile" }).click();
   await expect(page).toHaveURL(/\/app\/scan$/);
 
   await page.getByTestId("file-input").setInputFiles(SMILE);
@@ -57,7 +57,7 @@ test("landing page → screening → AI plan → dentist approval, with no accou
   await expect(whitening).toContainText("₹");
   await whitening.click();
   await expect(page.locator(".fix-steps").getByText("45 to 90 minutes in the chair")).toBeVisible();
-  await page.getByRole("button", { name: "Brush with me, 2:00" }).first().click();
+  await page.getByRole("button", { name: "Brush with me, 2:00" }).click();
   await expect(page.getByRole("timer")).toContainText("1:5");
   await page.getByRole("button", { name: "Stop" }).click();
 

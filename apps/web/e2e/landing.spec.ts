@@ -3,12 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 const MENU = [
   ["Smile scan", "Your mouth, as a map."],
   ["Treatments", "Spotted in a photo. Fixed in a chair."],
-  ["Look inside", "In the chair, minus the nerves."],
+  ["Look inside", "Small stuff, sorted before the chair."],
   ["Uses", "Nothing starts without a dentist."],
 ] as const;
 const FOOTER_ONLY = [
-  ["Why SmileOS", "Ask everyone the same five things."],
-  ["Safety", "When it's serious, we stop."],
+  ["Why SmileOS", "Five things to ask any dental app."],
+  ["Safety", "Some things can't wait."],
 ] as const;
 
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
@@ -22,7 +22,7 @@ test("menu and footer reach every section, and nothing is fetched from other sit
     if (r.url().startsWith("http") && !r.url().startsWith(baseURL!)) elsewhere.push(r.url());
   });
   await page.goto("/?3d=off");
-  await expect(heading(page, "Open wide. No surprises.")).toBeInViewport();
+  await expect(heading(page, "See your next smile.")).toBeInViewport();
   const menu = page.getByRole("navigation", { name: "Sections" });
   await expect(menu.getByRole("link")).toHaveCount(MENU.length);
   for (const [label, title] of MENU) {
@@ -35,7 +35,7 @@ test("menu and footer reach every section, and nothing is fetched from other sit
     await expect(heading(page, title)).toBeInViewport();
   }
   await page.goBack();
-  await expect(heading(page, "Ask everyone the same five things.")).toBeInViewport();
+  await expect(heading(page, "Five things to ask any dental app.")).toBeInViewport();
   expect(elsewhere).toEqual([]);
 });
 
@@ -63,7 +63,7 @@ test("every link on the page leads somewhere", async ({ page }) => {
 
 test("a footer link reached with the keyboard is on screen", async ({ page }) => {
   await page.goto("/?3d=off");
-  await expect(heading(page, "Open wide. No surprises.")).toBeVisible();
+  await expect(heading(page, "See your next smile.")).toBeVisible();
   await page.keyboard.press("Shift+Tab");
   const last = page.locator("footer").getByRole("link", { name: "Back to top" });
   await expect(last).toBeFocused();
@@ -75,10 +75,11 @@ test("a clinic can put in its own numbers, and a dentist can stamp a plan", asyn
   await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Uses" }).click();
   const views = page.getByRole("group", { name: "Who's looking?" });
   await views.getByRole("button", { name: "Clinic" }).click();
-  // 60 people a month, 25% book now, 35% might: 6 more a month at ₹9,000 each.
-  await expect(page.getByText(/more a year, from 6 extra patients a month/)).toContainText("₹6,48,000");
-  await page.getByLabel("People who ask each month").fill("120");
-  await expect(page.getByText(/more a year, from 12 extra patients a month/)).toContainText("₹12,96,000");
+  // 120 visits a month, 30% of them small, 20 minutes each: 12 hours, at ₹3,000 an hour.
+  const total = page.locator(".l-total");
+  await expect(total).toContainText("₹4,32,000");
+  await page.getByLabel("Visits each month").fill("240");
+  await expect(total).toContainText("₹8,64,000");
 
   await views.getByRole("button", { name: "Patient" }).click();
   await page.getByRole("button", { name: "Approve" }).click();
@@ -94,7 +95,7 @@ test.describe("on a phone", () => {
     const menu = page.getByRole("dialog", { name: "Menu" });
     await menu.getByRole("link", { name: "Look inside" }).click();
     await expect(menu).toBeHidden();
-    await expect(heading(page, "In the chair, minus the nerves.")).toBeInViewport();
+    await expect(heading(page, "Small stuff, sorted before the chair.")).toBeInViewport();
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(sideways).toBeLessThanOrEqual(0);
   });

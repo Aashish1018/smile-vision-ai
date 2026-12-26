@@ -26,8 +26,8 @@ A person is an entry in `people.json`: the shape of the face, the expression, th
 are the site's own (`src/jaw/anatomy.ts`), only finer and with the edges and grooves of real front teeth.
 
 **What they're for:** `services/api/tests/mouths` holds small copies that the whitening is measured on, and
-`src/example/photos` holds the ones whose smile you can borrow. `src/example/points.json` and `src/tryon/fixtures` go with them:
-the outlines that `src/teeth` gave for these very photos. A photo of a made-up person isn't proof that it works on yours.
+`e2e/fixtures/people` holds the ones that the browser tests try on. `src/tryon/fixtures` goes with them: their mouths, and the
+outlines that `src/teeth` gave for these very photos. A photo of a made-up person isn't proof that it works on yours.
 
 **Whose work this stands on**
 

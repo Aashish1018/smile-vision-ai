@@ -42,7 +42,7 @@ a graphics card. That remakes the still pictures and the link-preview image.
 - **No white text on the pink.** It is too faint to read. Text is dark plum.
 - **Prices match the API.** `landing/data/prices.test.ts` fails if the page and `services/api/knowledge/catalog.yaml` differ.
 - **Examples say so.** The mouth map and the care plan are labelled as examples, and the clinic's calculator only does
-  arithmetic on the visitor's own numbers.
+  arithmetic on the visitor's own numbers (`landing/data/chair.ts`).
 
 Measured on 25 December 2026:
 
@@ -57,19 +57,19 @@ Firefox.
 
 ## Other products, and where they stop
 
-The page compares SmileOS with *kinds* of product. These are the names behind it: six public home pages, read on 24
+The page asks every kind of product the same five questions. These are the names behind the answers: six public home pages, read on 24
 and 25 December 2026. Only the text of those pages was read. No product was tried, so "doesn't say" means the page
 doesn't say it, not that the product can't do it.
 
-| | Speaks to | Says how sure its AI is | Says what happens if it looks serious | Shows treatment prices |
-|---|---|---|---|---|
-| [Overjet](https://www.overjet.com/) | Clinics and insurers | No | No | No |
-| [Pearl](https://hellopearl.com/) | Clinics | No | No | No |
-| [Videa](https://www.videa.ai/) | Clinics | No | No | No |
-| [DentalMonitoring](https://dentalmonitoring.com/smilemate/) | Orthodontists | No | No | No |
-| [SmileFy](https://www.smilefy.com/) | Dentists | No | No | No |
-| [DentalQuoteCheck](https://www.dentalquotecheck.com/) | Patients | No photo to read | Price tool only | Yes, without naming the source |
-| **SmileOS** | Patients, then their dentist | On every finding | A fixed rule stops the plan and sends the patient in | From the clinic's own sheet |
+| | Speaks to | Says how sure its AI is | Says what happens if it looks serious | Shows treatment prices | A dentist looks at the plan |
+|---|---|---|---|---|---|
+| [Overjet](https://www.overjet.com/) | Clinics and insurers | No | No | No | Yes, dentists use it |
+| [Pearl](https://hellopearl.com/) | Clinics | No | No | No | Yes, dentists use it |
+| [Videa](https://www.videa.ai/) | Clinics | No | No | No | Yes, dentists use it |
+| [DentalMonitoring](https://dentalmonitoring.com/smilemate/) | Orthodontists | No | No | No | Yes, orthodontists use it |
+| [SmileFy](https://www.smilefy.com/) | Dentists | No | No | No | Yes, dentists use it |
+| [DentalQuoteCheck](https://www.dentalquotecheck.com/) | Patients | No photo to read | Price tool only | Yes, without naming the source | Not mentioned |
+| **SmileOS** | Patients, then their dentist | On every finding | A fixed rule stops the plan and sends the patient in | From the clinic's own sheet | Yes, nothing is final before one approves it |
 
 What each one leaves open:
 

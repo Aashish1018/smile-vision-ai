@@ -125,7 +125,7 @@ describe("SolutionsPage", () => {
     const dirt = (jaw: "upper" | "lower") =>
       [...document.querySelectorAll<HTMLElement>(`.teeth[data-jaw="${jaw}"] span`)].map((tooth) => Number(tooth.style.getPropertyValue("--dirt")));
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Brush with me, 2:00" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Brush with me, 2:00" }));
     expect(screen.getByRole("timer")).toHaveTextContent("2:00");
     expect(live.brushEnd).toBe(Date.now() + 120_000);
     act(() => vi.advanceTimersByTime(45_000));

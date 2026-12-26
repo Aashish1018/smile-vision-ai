@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import gsap from "gsap";
+import { freed, plain } from "../data/chair";
 import { MUMBAI, rupees } from "../data/prices";
 import { reducedMotion } from "@/lib/motion";
 import { goTo, progressOf, useChapter } from "../scroll";
@@ -51,43 +52,38 @@ function Patient() {
 }
 
 /* ---- Clinic -------------------------------------------------------------------------------------- */
-const WORTH = { start: 9000, max: 60000, step: 500 };
-
-/** The next round number above a value, so the tallest bar always has a little headroom. */
-function ceiling(v: number): number {
-  if (v <= 0) return 1;
-  const power = 10 ** Math.floor(Math.log10(v));
-  return [1, 1.5, 2, 3, 5, 7.5, 10].find((m) => m * power >= v)! * power;
-}
+/** What a year comes to when nothing has been moved yet. The tallest column is then half as high as it can get. */
+const USUAL = 432000;
 
 function Clinic() {
-  const [asks, setAsks] = useState(60);
-  const [now, setNow] = useState(25);
-  const [then, setThen] = useState(35);
-  const [worth, setWorth] = useState(WORTH.start);
-  const more = Math.max(0, (asks * (then - now)) / 100);
-  const year = more * worth * 12;
+  const [visits, setVisits] = useState(120);
+  const [small, setSmall] = useState(30);
+  const [minutes, setMinutes] = useState(20);
+  const [worth, setWorth] = useState(3000);
+  const { sorted, hours, month, year } = freed(visits, small, minutes, worth);
 
   // Month by month, the running total. The teeth stand on these.
   useEffect(() => {
-    const top = ceiling(year);
-    const to = Object.fromEntries(live.bars.map((_, i) => [i, (year * (i + 1)) / 12 / top]));
+    const height = year / (year + USUAL); // more is always taller, and it never leaves the screen
+    const to = Object.fromEntries(live.bars.map((_, i) => [i, (height * (i + 1)) / 12]));
     const tween = gsap.to(live.bars, { ...to, duration: reducedMotion() ? 0 : 0.7, ease: "back.out(1.6)", overwrite: true });
     return () => void tween.kill();
   }, [year]);
 
   return (
-    <View title="Do your own sums." line="We won't quote you a made-up growth number. Put yours in and the teeth stack up, month by month.">
+    <View title="Get your chair time back." line="Small questions get sorted from a scan, before they take a slot. Put in your own numbers and the hours add up, month by month.">
       <div className="l-sums">
-        <Dial label="People who ask each month" value={asks} min={5} max={300} step={5} onChange={setAsks} />
-        <Dial label="How many book now" value={now} min={5} max={90} step={1} unit="%" onChange={(v) => (setNow(v), setThen(Math.max(then, v)))} />
-        <Dial label="If clearer answers made it" value={then} min={5} max={90} step={1} unit="%" onChange={(v) => setThen(Math.max(v, now))} />
-        <Dial label="A new patient's first year" value={worth} min={WORTH.step} max={WORTH.max} step={WORTH.step} show={rupees(worth)} onChange={setWorth} />
+        <Dial label="Visits each month" value={visits} min={10} max={600} step={10} onChange={setVisits} />
+        <Dial label="Small ones a scan could sort" value={small} min={0} max={80} step={5} unit="%" onChange={setSmall} />
+        <Dial label="Minutes each takes today" value={minutes} min={5} max={60} step={5} onChange={setMinutes} />
+        <Dial label="An hour in the chair earns" value={worth} min={500} max={15000} step={500} show={rupees(worth)} onChange={setWorth} />
       </div>
       <p className="l-total" aria-live="polite">
-        <b>{rupees(Math.round(year))}</b> more a year, from {more % 1 ? more.toFixed(1) : more} extra patients a month
+        <b>{plain(hours)} hours</b> free each month, worth {rupees(year)} a year
       </p>
-      <p className="l-fine">Arithmetic on your numbers, not a promise. We have no customer results to show yet.</p>
+      <p className="l-fine">
+        {plain(sorted)} small visits × {minutes} min = {plain(hours)} hours. × {rupees(worth)} = {rupees(month)} a month, if you fill them. Your numbers, not a promise.
+      </p>
     </View>
   );
 }
@@ -107,16 +103,18 @@ function Dial(p: { label: string; value: number; min: number; max: number; step:
 /* ---- Engineer ------------------------------------------------------------------------------------ */
 // From the Evaluation and Highlights sections of the README.
 const PROOF: [string, string][] = [
-  ["0.974", "Recall@5 on 32 questions"],
-  ["0.959", "MRR with a reranker"],
-  ["100%", "safety gate in CI"],
-  ["92%", "coverage, 66 backend tests"],
+  ["97%", "of the right sources in the top 5, over 32 questions"],
+  ["0.96", "mean reciprocal rank, with a reranker"],
+  ["30 of 30", "safety cases pass, or CI blocks the merge"],
+  ["440", "backend tests, 96% coverage"],
 ];
+/** The dearest and the gentlest way to close one small gap, from the same price sheets as the rest of the page. */
+const GAP = { aligners: MUMBAI.ALIGNERS[1], bonding: MUMBAI.BONDING[1] * 2 };
 const PIPE = ["Photo", "Vision model", "Safety rules", "Plan agent", "Dentist"];
 
 function Engineer() {
   return (
-    <View title="The model drafts. Code decides." line="An early AI draft priced one small gap at up to ₹272,000. A rule kept the gentlest fix, up to ₹43,000, and a test guards it.">
+    <View title="The model drafts. Code decides." line={`For one small gap, a model may suggest aligners for up to ${rupees(GAP.aligners)}. Bonding two teeth closes it for ${rupees(GAP.bonding)} at most. A rule picks the gentler fix, and a test guards it.`}>
       <ol className="l-pipe">
         {PIPE.map((p) => (
           <li key={p}>{p}</li>

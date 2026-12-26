@@ -52,14 +52,9 @@ answer is worse than no answer**. So the core design rule is:
 ## Online, without a server
 
 The website has no server and no language model, because there is no sign-in yet and it shouldn't be sent real photos.
-**Try it on** works with a photo of your own, because all of it happens on your device. For everything else you borrow the
-smile of one of [three people made up on a computer](apps/web/scripts/people/README.md). Every page works, on both sides:
-screen it, draft a plan, switch to the dentist, change the plan and stamp it. Nothing leaves your browser.
-
-The notes and drafts are written by hand where the AI's would be. Everything after that is recorded from the real code:
-triage, scores, the agent's rules, sources, prices and the whitening. `src/example/server.ts` plays it back and applies
-the server's rules when a dentist changes a plan, and tests hold it to what the server really answered. Run SmileOS on
-your computer to screen your own photo with a real model.
+**Try it on** works with a photo of your own, or with one of three people that AI made up, because all of it happens on your
+device. Treatments, prices and the library work too: `src/example/server.ts` plays back what the server says, and a test
+fails when that's out of date. Notes, a score and a plan need the server, and the pages say so.
 
 ## Architecture
 
@@ -83,7 +78,7 @@ flowchart LR
     GR[Guardrails<br/>PII · diagnosis · injection] -.-> Q & G & V
   end
   L --> O[(Ollama / any<br/>OpenAI-compatible API)]
-  B -- your own key --> N[(Google Gemini)]
+  B -- your own key --> N[(Google, OpenAI,<br/>Anthropic, OpenRouter)]
   H --> PG[(Postgres 17<br/>pgvector HNSW + FTS)]
   G --> CK[(LangGraph checkpoints)]
   API --> OT[OpenTelemetry → Jaeger / Langfuse]
@@ -117,10 +112,10 @@ stateDiagram-v2
 - **A try-on that keeps your photo on your phone.** Take a picture, even in a dim room or of only your mouth, and scroll from
   today to ideal: your own teeth, cleaned, then in line, then whiter, each with its price. A high canine comes down, a gap
   closes, a tooth comes out from behind its neighbour, and the page says which one moves by how many millimetres. All of it is
-  drawn from the photo's own pixels, so "braces don't whiten" and "nothing outside the mouth changes" are
+  drawn from the photo's own pixels, so "braces don't whiten" and "your face stays as it is" are
   [tests](apps/web/src/tryon/simulate.test.ts), not promises ([why](docs/adr/0006-a-try-on-changes-your-own-teeth.md)).
-- **A look painted by AI, only if you press for it.** Google's Gemini repaints the teeth: cleaned, straight, a gap closed,
-  veneers or whiter. The button says that the photo goes to Google and what it costs (about ₹4, with your own key), and a
+- **A look painted by AI, only if you press for it.** A picture model repaints the teeth: cleaned, straight, a gap closed,
+  veneers or whiter. The button says that the photo leaves and what it costs (about ₹4, with your own key), and a
   picture that's paid for stays in your browser. Our code decides which teeth may change, refuses a picture in which
   anything else did, and takes the colour back to what the treatment can do ([why](docs/adr/0010-a-model-paints-only-when-you-press.md)).
 - **Crooked teeth, measured in millimetres.** A small network in the browser outlines every tooth in the photo, and our code
@@ -235,12 +230,12 @@ apps/web/              React 19 · Vite · TypeScript (strict) · TanStack Query
   src/teeth/           finds every tooth in a photo and measures how straight they stand, on the device
   src/tryon/           the try-on: moves and recolours the teeth in your photo, on the device
   src/components/paint the painted looks: what's sent, and the pictures that this browser keeps
-  src/example/         the online version: borrowed smiles, recorded answers, and what stands in for the server
+  src/example/         three smiles to borrow, and recorded answers for a build without a server
 services/api/          FastAPI · Python 3.12 · uv · Pydantic v2 · SQLAlchemy 2 · Alembic
   src/smileos/         api · services · vision · imaging · painting · rag · agents · guardrails · llm · mcp
   knowledge/           15 sourced patient-education articles + treatment catalog & clinic price sheets
   evals/               datasets, thresholds, runner
-  examples/            records the answers for the online version
+  examples/            records the answers for a web app without a server
   tests/               unit, agent, LLM-client, API integration, stub LLM for e2e
 docs/                  ROADMAP.md (where this is going) · landing-page.md · adr/ (design decisions) · history/
 .github/workflows/     ci · nightly-evals · release · codeql

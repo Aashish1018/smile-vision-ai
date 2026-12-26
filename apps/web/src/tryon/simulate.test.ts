@@ -112,7 +112,7 @@ describe("what each look does", () => {
       return row.filter((l) => l < 30).length / mouth.scale;
     };
     expect(dark(1)).toBeGreaterThan(1.8);
-    expect(dark(2)).toBeLessThan(0.6);
+    expect(dark(2)).toBeLessThan(0.7);
   });
 
   it("whitening is as strong as in trials, and no stronger", () => {

@@ -214,7 +214,9 @@ function planRow(fit: Fit, row: Row, pinkAt: (at: Point) => boolean): Move[] {
     const regular = bodyOf(lying(hullOf(match.regular)), 0);
     const free = neckInSight(match, fit);
     const whole = free * share(bodyOf(line, 0).wide / natural.wide[n] / regular.wide, 0.8, 0.9); // whether we see all of it
-    const from = bodyOf(line, n < FRONT ? leanOf(line, upper, match.place, whole) : 0);
+    // Where an upper tooth lies over its biting edge, we see that one's edge and not its own.
+    const covered = !upper && fit.matches.some((o) => o.upper && distance(o.tooth.outline, match.tooth.outline) < EXACT * scale);
+    const from = bodyOf(line, n < FRONT && !covered ? leanOf(line, upper, match.place, whole) : 0);
     const before = fit.matches.filter((o) => o !== match && (o.upper === upper ? front.get(o)! > front.get(match)! : o.upper));
     return { match, n, line, regular, from, free, best: edgeOf(regular) + up * (ORDINARY[row].edge[n] ?? 0) * scale, before };
   });
@@ -281,13 +283,19 @@ function planRow(fit: Fit, row: Row, pinkAt: (at: Point) => boolean): Move[] {
       const [ox, oy] = gone(moves.find((m) => m.match === o));
       return { line: lying(o.tooth.outline), away: Math.hypot(ox - x, oy - y) };
     }), scale);
+    /** How far the tooth on this side (left is -1) goes away from this one, or up or down past it. */
+    const parts = ([-1, 1] as const).map((side) => {
+      const next = moves[i + side];
+      const [nx, ny] = gone(next);
+      return next ? Math.max(0, side * (nx - x)) + Math.abs(ny - y) : far;
+    });
     const [own, whole, usual] = [from.reach, bodyOf(hullOf(line), from.lean).reach, crown(n, up)];
     const towardsNeck = (k: number) => up * Math.sin(wayOf(k));
     const full = complete(own, usual, (k) => cover[k] >= 0 || (towardsNeck(k) > -0.3 && whole[k] > 1.04 * own[k]));
     const slim = 1 - share(from.wide / natural.wide[n] / regular.wide, 0.7, 0.85); // too little of it shows to know its shape
     const next = own.map((r, k) => {
       const now = r + share(Math.max(far, cover[k]), EXACT, 2 * EXACT) * (full[k] + slim * (usual[k] - full[k]) - r);
-      const fresh = share(far, EXACT, 2 * EXACT) * share(towardsNeck(k), -0.5, 0) * (1 - share(towardsNeck(k), 0.3, 0.6) * (1 - free));
+      const fresh = share(parts[Math.cos(wayOf(k)) < 0 ? 0 : 1], EXACT, 2 * EXACT) * share(towardsNeck(k), -0.5, 0) * (1 - share(towardsNeck(k), 0.3, 0.6) * (1 - free));
       return now + fresh * (usual[k] * (1 + 0.3 * clamp(whole[k] / usual[k] - 1, -0.2, 0.2)) - now);
     });
     // Where something new comes out, it goes over softly into what was there.

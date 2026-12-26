@@ -12,16 +12,16 @@ export function Hero() {
     <section ref={ref} id="top" className="l-hero" data-fade="">
       <Room id="top" />
       <div className="l-hero-copy">
-        <Gummy as="h1" lines={["Open wide.", "No surprises."]} className="l-mega" />
+        <Gummy as="h1" lines={["See your", "next smile."]} className="l-mega" />
         <p className="l-lead">
-          One photo. Honest answers. A real dentist signs off.
+          Scan your smile. Try each treatment on your own teeth. Know the price before you sit in the chair.
         </p>
         <div className="l-actions">
           <Link to="/app/scan" className="l-btn">
-            Try a screening
+            Scan my smile
           </Link>
           <ChapterLink id="scan" className="l-btn l-btn-soft">
-            Show me how
+            See how it works
           </ChapterLink>
         </div>
         <p className="l-fine">A screening. Not a diagnosis.</p>

@@ -60,7 +60,7 @@ unless you press the button that sends it.**
 
 An AI-generated picture looks more like a real photograph. But it makes teeth up, and it needs the photo on a server. Ours
 looks like a very good filter, and every part of it can be explained ([decision](adr/0006-a-try-on-changes-your-own-teeth.md)).
-Whoever wants the other kind can press for it: Google's Gemini paints the teeth, with your own key and for about ₹4, and our
+Whoever wants the other kind can press for it: a picture model paints the teeth, with your own key and for about ₹4, and our
 code checks that nothing else changed ([decision](adr/0010-a-model-paints-only-when-you-press.md)).
 
 ## The score

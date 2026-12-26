@@ -45,11 +45,6 @@ describe("summary", () => {
     expect(summary([scan("a", retake)]).lines).toEqual(["Let's try", "another photo"]);
     expect(summary([scan("a", unseen)]).lines).toEqual(["Nobody has looked", "at it yet"]);
   });
-  it("doesn't compare two people whose smiles were borrowed", () => {
-    const of = (example: string, overall: number) => scan("a", { model_meta: { example }, scores: score(overall) });
-    expect(summary([of("gap", 4.5), of("coffee", 7.5)])).toEqual({ lines: ["Two scans so far"], lead: expect.stringContaining("different people") });
-    expect(summary([of("gap", 4.5), of("coffee", 7.5), of("gap", 4.5)]).lines).toEqual(["About the same"]);
-  });
   it("names a scan in a few words", () => {
     const all = [scan("a"), scan("a", dentist), scan("a", retake), scan("a", unseen)];
     expect(all.map(inShort)).toEqual(["One note", "See a dentist first", "Photo wasn't clear", "Not looked at yet"]);

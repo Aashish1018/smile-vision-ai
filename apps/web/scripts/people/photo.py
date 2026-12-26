@@ -4,7 +4,7 @@
     uv run --no-project --python 3.13 --with bpy==5.3.1 --with pillow --with scipy \\
         python scripts/people/photo.py coffee smile                # -> .work/coffee-smile.png
 
-`--publish` also puts the photo into the app as an example mouth. Record its notes again after that (services/api/examples).
+`--publish` also puts the photo where the browser tests take it from.
 
 A photo comes with what a real one never has, the right answers: which tooth every pixel shows (`-teeth.png`, where a
 pixel's value is the FDI number), and where the 68 face points and the camera are (`.json`).
@@ -29,7 +29,7 @@ import skin
 
 HERE = Path(__file__).parent
 WORK = face.WORK
-EXAMPLES = HERE.parents[1] / "src/example/photos"
+EXAMPLES = HERE.parents[1] / "e2e/fixtures/people"
 #: Our jaw is drawn in millimetres, a little larger than the face model's own and with wide, friendly front teeth. This fits
 #: it behind the lips, and gives the teeth the slimmer shape of real ones.
 JAW_SCALE = np.array([0.088, 0.097, 0.092])
@@ -623,7 +623,7 @@ if __name__ == "__main__":
     ask.add_argument("person")
     ask.add_argument("shot", choices=SHOTS)
     ask.add_argument("--draft", action="store_true", help="small and quick")
-    ask.add_argument("--publish", action="store_true", help="also use it as an example in the app")
+    ask.add_argument("--publish", action="store_true", help="also use it in the browser tests")
     ask.add_argument("--out", type=Path, default=WORK)
     asked = ask.parse_args()
     if asked.publish and (asked.draft or asked.shot != "smile"):

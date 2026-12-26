@@ -1,7 +1,7 @@
 import type { Point } from "@/teeth/outline";
 import { around, mean, reachAt, type Body } from "./body";
 import { bent, LINEAR, percentile, type Picture } from "./colour";
-import { clamp, kinds, ramp, type Mouth } from "./mouth";
+import { blur, clamp, kinds, ramp, type Mouth } from "./mouth";
 import { onTheWay, type Move } from "./plan";
 
 /** At the very edge of an outline, half of what we see may be gum or a neighbour. We take the colours from this many millimetres further in. */
@@ -15,6 +15,10 @@ const SHADE = 0.45;
 export const FLESH = 7;
 const DARK = 0.4;
 const DARKER = 0.2;
+/** Gum has at least this part of the red that most of the gum in this photo has. What's less red is a lip. */
+const GUM = 0.7;
+/** Between the gum and the inside of the mouth one goes over into the other, in millimetres. */
+const SOFT = 0.6;
 /** Gum next to a tooth has the tooth's shadow on it if it has less light than this part of the gum around, and a bit of tooth in it if it's this much less red. */
 const SHADED = 0.88;
 const LESS_RED = 0.02;
@@ -219,11 +223,88 @@ export interface Moment {
   tooth: Float32Array;
 }
 
+/** Where no tooth hides another, the photo itself can be pushed: this many millimetres around a tooth go along with it. */
+const ALONG = 5;
+/** Over these many millimetres around the teeth the push fades out, so that nothing tears. */
+const FADE = 2;
+/** But not where a tooth would come out from behind another by more than this share of its width, or go further than this, in millimetres. */
+const HIDES = 0.2;
+const NEAR = 2.5;
+
+/** The inside of the mouth and what slides along next to it, from 1 to 0. */
+export const slides = ({ inside, cut: { width, height }, scale }: Mouth): Float32Array =>
+  blur(inside, width, height, (FADE / 2) * scale).map((v, i) => Math.max(inside[i], Math.min(1, 2 * v)));
+
+/** Whether next to nothing comes out from behind anything, so that nothing has to be made up. */
+export const canPush = (moves: Move[]) => moves.every(({ from, to, far }) => far < NEAR && to.wide / from.wide < 1 + HIDES);
+
+/** Which tooth is closest to every pixel, as its number from 1, and how many millimetres away its edge is. */
+function closestTo(bodies: Body[], width: number, height: number, scale: number) {
+  const [who, far] = [new Uint8Array(width * height), new Float32Array(width * height).fill(Infinity)];
+  bodies.forEach((body, n) =>
+    pixels(body, scale, width, height, (i, _, __, beyond) => {
+      if (beyond / scale < far[i]) [who[i], far[i]] = [n + 1, beyond / scale];
+    }),
+  );
+  return { who, far };
+}
+
+/** Pushes the photo's own pixels: a tooth moves as one piece, and gum, gaps and the dark behind stretch or close up between them. */
+function push(mouth: Mouth, moves: Move[], t: number): Moment {
+  const { cut, inside, scale, tooth } = mouth;
+  const { width, height, data } = cut;
+  const count = width * height;
+  const [dx, dy, all] = [new Float32Array(count), new Float32Array(count), new Float32Array(count)];
+  // Every tooth keeps its own size and shape.
+  const bodies = moves.map((move): Body => ({ ...onTheWay(move, t), wide: move.from.wide, high: move.from.high, reach: move.from.reach }));
+  const [before, after] = [moves.map((m) => m.from), bodies].map((all) => closestTo(all, width, height, scale));
+  moves.forEach(({ from, match }, n) => {
+    const now = bodies[n];
+    const turn = from.lean - now.lean;
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    pixels(now, ALONG * scale, width, height, (i, _, __, beyond) => {
+      const mm = Math.max(0, beyond) / scale;
+      const much = (match.upper ? 4 : 1) * (1 / (mm + 0.03) ** 3 - 1 / (ALONG + 0.03) ** 3);
+      const [x, y] = [(i % width) + 0.5 - now.middle[0], Math.floor(i / width) + 0.5 - now.middle[1]];
+      dx[i] += much * (from.middle[0] - now.middle[0] + x * cos - y * sin - x);
+      dy[i] += much * (from.middle[1] - now.middle[1] + x * sin + y * cos - y);
+      all[i] += much;
+    });
+  });
+  const near = slides(mouth);
+  const out = new Uint8ClampedArray(data);
+  const teeth = Float32Array.from(tooth);
+  const known = new Float32Array(count).fill(1);
+  for (let i = 0; i < count; i++) {
+    if (!all[i] || !near[i]) continue;
+    // Next to the teeth things only slide along: a lip never goes up or down.
+    const [x, y] = [(dx[i] / all[i]) * near[i], (dy[i] / all[i]) * inside[i]];
+    if (Math.hypot(x, y) < 0.02) continue;
+    const [sx, sy] = [clamp((i % width) + x, 0, width - 1.001), clamp(Math.floor(i / width) + y, 0, height - 1.001)];
+    const [x0, y0] = [Math.floor(sx), Math.floor(sy)];
+    for (let c = 0; c < 3; c++) out[i * 4 + c] = between(data, (y0 * width + x0) * 4 + c, 4, width * 4, sx - x0, sy - y0);
+    teeth[i] = between(tooth, y0 * width + x0, 1, width, sx - x0, sy - y0);
+    // Next to a tooth we'd see a bit of another one, or of its own edge, which has gone elsewhere.
+    const there = Math.round(sy) * width + Math.round(sx);
+    if (before.far[there] < 0.4 && (before.who[there] !== after.who[i] || after.far[i] > before.far[there] + 0.3)) known[i] = 1 - ramp(after.far[i], 0.05, 0.35);
+  }
+  if (known.some((v) => v < 1)) {
+    // What's around it, but not the teeth: gum, or the dark behind them.
+    const filled = fillIn(out, known.map((v, i) => (after.far[i] < 0.3 || v < 1 ? 0 : v)), width, height);
+    known.forEach((v, i) => {
+      teeth[i] *= v;
+      if (v < 1) for (let c = 0; c < 3; c++) out[i * 4 + c] += (1 - v) * (filled[i * 3 + c] - out[i * 4 + c]);
+    });
+  }
+  return { picture: { width, height, data: out }, tooth: teeth };
+}
+
 /**
  * Gets everything ready to draw the teeth on their way into line, from 0, today, to 1. The moves are in the cut's own pixels. Behind
  * the teeth there's gum on one side of the line where they touch and the dark of the mouth on the other, both from the photo itself.
  */
 export function wayInto(mouth: Mouth, moves: Move[]): (t: number) => Moment {
+  if (canPush(moves)) return (t) => push(mouth, moves, t);
   const { cut, lab, inside, scale } = mouth;
   const { width, height, data } = cut;
   const count = width * height;
@@ -238,22 +319,41 @@ export function wayInto(mouth: Mouth, moves: Move[]): (t: number) => Moment {
       if (beyond < (lip ? 0.5 : 1.5)) bare[i] = 1;
       if (!lip) rim[i] = 1;
     });
-  const [gum, dark] = [new Float32Array(count), new Float32Array(count)];
+  // Which side of the line where teeth touch a pixel is on today: gum above zero, the inside of the mouth below.
+  const today = [false, true].map((upper) =>
+    gumLine(
+      moves.filter((m) => m.match.upper === upper).map((move) => ({ move, now: move.from, much: 0, calm: move.from.reach })),
+      upper ? -1 : 1,
+      scale,
+      width,
+    ),
+  );
+  const deepAt = ([lower, upper]: typeof today, i: number) => {
+    const [x, y] = [i % width, Math.floor(i / width)];
+    return [upper ? upper.at[x] - y : -1, lower ? y - lower.at[x] : -1];
+  };
+  const [gum, dark, within] = [new Float32Array(count), new Float32Array(count), new Float32Array(count)];
   for (let i = 0; i < count; i++) {
     if (!inside[i] || bare[i]) continue;
     if (mouth.tooth[i] > 0.5) bare[i] = rim[i];
     else if (!rim[i] && lab[i * 3] < DARK * light) dark[i] = 1;
-    else if (flesh(i) > FLESH) gum[i] = 1;
+    else if (flesh(i) > FLESH) {
+      if (Math.max(...deepAt(today, i)) > 0) gum[i] = 1;
+      else within[i] = 1;
+    }
     else bare[i] = rim[i];
   }
-  const gums = fillIn(data, gum.map((v, i) => (rim[i] ? 0 : v)), width, height);
+  // A brown lip isn't gum: it's a good deal less red.
+  const red = GUM * percentile(Float32Array.from([...gum.keys()].filter((i) => gum[i]), (i) => lab[i * 3 + 1]), 0.7);
+  const gums = fillIn(data, gum.map((v, i) => (rim[i] || lab[i * 3 + 1] < red ? 0 : v)), width, height);
   const lightOf = (from: ArrayLike<number>, at: number) => from[at] + from[at + 1] + from[at + 2] + 1;
   for (let i = 0; i < count; i++) {
     if (!rim[i] || !gum[i]) continue;
     const [here, near] = [lightOf(data, i * 4), lightOf(gums, i * 3)];
     if (here < SHADED * near || data[i * 4] / here < gums[i * 3] / near - LESS_RED) bare[i] = 1;
   }
-  const darks = fillIn(data, dark.map((v, i) => (lab[i * 3] > DARKER * light ? 0 : v)), width, height);
+  // Behind the biting edges there may be a tongue in the light. Then it isn't black there.
+  const darks = fillIn(data, dark.map((v, i) => (rim[i] ? 0 : within[i] || (lab[i * 3] > DARKER * light ? 0 : v))), width, height);
   const calms = new Map(moves.map((m) => [m, around(around(m.from.reach, 3, (near) => Math.min(...near)), 3, mean)]));
   // What stands behind another tooth today is in its shade.
   const shades = new Map(moves.filter((m) => m.to.wide > 1.03 * m.from.wide).map((m) => [m, shadeOf(cut, m.from)]));
@@ -267,13 +367,13 @@ export function wayInto(mouth: Mouth, moves: Move[]): (t: number) => Moment {
     const [lower, upper] = [gumLine(rows[0], 1, scale, width), gumLine(rows[1], -1, scale, width)];
     const sheet: Sheet = { width, height, colour: new Float32Array(count * 3), tooth: mouth.tooth.map((v, i) => (bare[i] ? 0 : v)) };
     for (let i = 0; i < count; i++) {
-      const [x, y] = [i % width, Math.floor(i / width)];
+      const x = i % width;
       // How many pixels this one is on the gum's side of the line. Dark places there close up when teeth move together.
-      const [above, below] = [upper ? upper.at[x] - y : -1, lower ? y - lower.at[x] : -1];
+      const [above, below] = deepAt([lower, upper], i);
       const deep = Math.max(above, below);
       const closes = dark[i] && ((above > 0 && upper?.moves[x]) || (below > 0 && lower?.moves[x]));
       const stays = !inside[i] || (!bare[i] && !closes);
-      const pink = clamp(deep + 0.5, 0, 1);
+      const pink = ramp(deep / scale, -SOFT, SOFT);
       for (let c = 0; c < 3; c++) sheet.colour[i * 3 + c] = stays ? data[i * 4 + c] : darks[i * 3 + c] + pink * (gums[i * 3 + c] - darks[i * 3 + c]);
     }
     for (const drawn of rows.flat()) drawTooth(sheet, cut, drawn, scale);

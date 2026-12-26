@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ApiError, EXAMPLE, streamPost, type Scan } from "@/lib/api";
+import { ApiError, streamPost, type Scan } from "@/lib/api";
 import { live, scene } from "@/stage/store";
 
 /** What the API is doing, in the order it does it, and how big the jaw's bubble is by then. */
 export const STEPS = [
-  ...(EXAMPLE ? [] : [{ key: "measuring", label: "Finding and measuring your teeth, on this device", gum: 0.12 } as const]),
-  { key: "normalizing", label: EXAMPLE ? "Getting the photo ready" : "Taking off location data", gum: 0.3 },
-  { key: "screening", label: EXAMPLE ? "Reading our notes, where an AI would look" : "A vision model looks at your teeth", gum: 0.55 },
+  { key: "measuring", label: "Finding and measuring your teeth, on this device", gum: 0.12 },
+  { key: "normalizing", label: "Taking off location data", gum: 0.3 },
+  { key: "screening", label: "A vision model looks at your teeth", gum: 0.55 },
   { key: "scoring", label: "Fixed rules work out the score", gum: 1.35 },
   { key: "preview", label: "Trying a brighter shade", gum: 1.45 },
-  { key: "saving", label: EXAMPLE ? "Saving it in this browser" : "Saving it for you and your clinic", gum: 1.55 },
+  { key: "saving", label: "Saving it for you and your clinic", gum: 1.55 },
 ] as const;
 export type Step = (typeof STEPS)[number]["key"] | "uploading" | "done";
 

@@ -37,7 +37,7 @@ export function End() {
           <p className="l-lead">One photo. That's all it takes.</p>
           <div className="l-actions">
             <Link to="/app/scan" className="l-btn">
-              Try a screening
+              Scan my smile
             </Link>
             <Link to="/clinic" className="l-btn l-btn-soft">
               I run a clinic
@@ -52,7 +52,7 @@ export function End() {
             <ChapterLink id="top" className="brand">
               SmileOS
             </ChapterLink>
-            <p>One photo. Honest answers.</p>
+            <p>See your next smile first.</p>
           </div>
           <nav aria-label="Footer">
             <div>

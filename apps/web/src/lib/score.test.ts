@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import recorded from "@/example/recorded.json";
+import { describe, expect, it } from "vitest";
 import type { Scan, Treatment } from "@/lib/api";
 import { costFor, lifts, pick, scoreWith } from "./score";
 
@@ -11,10 +11,12 @@ const plaque = taken("gum_health", 0.5, { CLEAN: 0 }, 2);
 
 describe("the score with treatments", () => {
   it("is today's score without any, by the same rule as the API", () => {
-    for (const { scan } of Object.values(recorded.mouths)) {
-      if (scan.scores) expect(scoreWith(scan.deductions as Scan["deductions"])).toEqual(scan.scores);
-      else expect(scan.deductions).toEqual([]);
-    }
+    // What the server answered for two photos (services/api vision/scoring.py).
+    const answered: [Scan["deductions"], object][] = [
+      [[taken("color", 1.5, {"CLEAN": 0.5, "WHITEN_OFFICE": 0.0, "WHITEN_HOME": 0.0}, 0), taken("tooth_integrity", 0.5, {"BONDING": 0.0}, 1), taken("gum_health", 0.5, {"CLEAN": 0.0}, 2)], {"color": 8.5, "alignment": 10.0, "spacing": 10.0, "tooth_integrity": 9.5, "gum_health": 9.5, "overall": 7.5}],
+      [[taken("spacing", 1.5, {"BONDING": 0.0, "VENEER": 0.0, "ALIGNERS": 0.0, "BRACES": 0.0}, 0), taken("alignment", 2.5, {"ALIGNERS": 0.0, "BRACES": 0.0}, 1), taken("alignment", 4.0, {"BRACES": 0.0}, 2)], {"color": 10.0, "alignment": 6.0, "spacing": 8.5, "tooth_integrity": 10.0, "gum_health": 10.0, "overall": 4.5}],
+    ];
+    for (const [deductions, scores] of answered) expect(scoreWith(deductions)).toEqual(scores);
   });
 
   it("gives back only what a treatment can change", () => {

@@ -1,7 +1,7 @@
 import { Minus, Plus, X } from "lucide-react";
 import { Grow } from "@/components/Grow";
 import { Cites } from "@/components/scan/Evidence";
-import { EXAMPLE, type PlanDraft, type Treatment } from "@/lib/api";
+import type { PlanDraft, Treatment } from "@/lib/api";
 import { setStage } from "@/stage/store";
 import { addStep, amount, changeStep, costOf, money, MOST, removeStep } from "./edit";
 
@@ -69,7 +69,7 @@ export function DraftEditor({ draft, original, treatments, menu, currency, onCha
 
       {others.length > 0 && (
         <div className="others">
-          <h3>{EXAMPLE ? "We" : "The AI"} also thought of</h3>
+          <h3>The AI also thought of</h3>
           <ul>
             {others.map((step) => (
               <li key={step.code}>

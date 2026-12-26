@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Camera as CameraIcon, ImageUp } from "lucide-react";
 import { Camera } from "@/components/capture/Camera";
 import { Button } from "@/components/ui/button";
-import { MOUTHS, photoOf } from "@/example";
+import { photoOf, SMILES } from "@/example";
 import type { Trouble } from "./person";
 import "@/components/capture/capture.css";
 
@@ -17,9 +17,6 @@ const ADVICE: Record<Trouble, [what: string, how: string]> = {
   broken: ["That photo doesn't open", "Another one may, as JPEG, PNG or WebP"],
   "no-teeth": ["We can't see your teeth", "A wide smile from the front, the right way up. A picture of only your mouth works too"],
 };
-
-/** Whose smile you can borrow here. Nobody has scanned the first one, so it isn't on the scan page. */
-const SMILES = [{ name: "crowded", title: "Crooked canines" }, ...MOUTHS];
 
 /** Whose smile it's going to be: yours, or one of the people we made up. */
 export function Start({ trouble, onPhoto, onBorrow }: { trouble?: Trouble; onPhoto: (photo: Blob) => void; onBorrow: (name: string) => void }) {
@@ -69,12 +66,12 @@ export function Start({ trouble, onPhoto, onBorrow }: { trouble?: Trouble; onPho
         <legend className="mb-3 text-xl font-bold tracking-[-0.025em]">Or borrow a smile</legend>
         {SMILES.map(({ name, title }) => (
           <button key={name} type="button" className="choice" onClick={() => onBorrow(name)}>
-            <img src={photoOf(name)} alt="" width={1280} height={960} />
+            <img src={photoOf(name)} alt="" width={1152} height={864} />
             <strong>{title}</strong>
           </button>
         ))}
       </fieldset>
-      <p className="mt-3 text-sm text-muted-foreground">People we made up on a computer</p>
+      <p className="mt-3 text-sm text-muted-foreground">AI made these three up, nobody looks like this</p>
     </>
   );
 }

@@ -64,7 +64,7 @@ apps/web/                 React 19, Vite, TypeScript, shadcn/ui (pnpm)
   src/teeth/              finds every tooth in a photo and measures how straight they stand, on the device (ADR 8). No React in here
   src/tryon/              moves and recolours the teeth that src/teeth finds, on the device. No React in here (ADR 6)
   src/pages/              one file per route          src/lib/api-types.ts   generated, never hand-edit
-  src/example/            the online version: borrowed smiles, recorded answers, and server.ts in the API's place
+  src/example/            three smiles to borrow, and recorded answers (server.ts) for a build without a server
   scripts/people/         makes up people and photographs them (Blender), with the right answers beside each photo
 services/api/             FastAPI, Python 3.12 (uv)
   src/smileos/
@@ -78,7 +78,7 @@ services/api/             FastAPI, Python 3.12 (uv)
                           (providers.py), what those cost (prices.py)
   knowledge/              sourced articles and catalog.yaml (treatments, demo clinic prices)
   evals/                  datasets, thresholds, runner
-  examples/               records what the server says about the made-up people, for the online version
+  examples/               records treatments, prices and answers, for a web app without a server
 docs/                     ROADMAP.md (plan), landing-page.md, adr/ (decisions), history/, prototype/ (of the replaced plan)
 ```
 

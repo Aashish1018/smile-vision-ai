@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Gummy } from "@/components/Gummy";
 import { PageError } from "@/components/PageError";
@@ -18,14 +19,14 @@ import "@/components/tryon/tryon.css";
 type Step =
   | { name: "start"; trouble?: Trouble }
   | { name: "look"; photo?: Opening }
-  | { name: "dentist" }
   | { name: "mirror"; person: Person; own: boolean };
 
 /** See treatments on your own smile. All of it happens in the browser, and the photo stays there. Only a painted look sends it, when somebody presses for one. */
 export default function TryOnPage() {
   const [step, setStep] = useState<Step>({ name: "start" });
+  /** The photo that somebody has just chosen on the scan page. */
+  const brought = (useLocation().state as { photo?: Blob } | null)?.photo;
   const scans = useQuery({ queryKey: ["scans"], queryFn: api.scans, enabled: !EXAMPLE });
-  // Online, every scan is of somebody we made up, so it says nothing about the person who's here.
   const newest = scans.data && lastWord(scans.data);
   const serious = newest?.triage.level === "see_dentist" ? newest : undefined;
   const current = useRef(0);
@@ -39,7 +40,7 @@ export default function TryOnPage() {
     };
   }, []);
   useEffect(() => {
-    if (!serious && step.name !== "dentist") setStage({ act: step.name === "start" ? "smile" : "mirror" });
+    if (!serious) setStage({ act: step.name === "start" ? "smile" : "mirror" });
     window.scrollTo({ top: 0 });
   }, [step, serious]);
 
@@ -49,6 +50,16 @@ export default function TryOnPage() {
     if (turn !== current.current) return; // somebody else is in front of the mirror by now
     setStep(typeof who === "string" ? { name: "start", trouble: who } : { name: "mirror", person: who, own });
   };
+
+  const look = (file: Blob) => {
+    const photo = open(file);
+    setStep({ name: "look", photo });
+    void show(meet(photo), true);
+  };
+  const lookNow = useRef(look);
+  useEffect(() => {
+    if (brought) lookNow.current(brought);
+  }, [brought]);
 
   // Until we know that no scan was flagged, there's nothing to try on.
   if (scans.error && !scans.data) return <PageError error={scans.error} onRetry={scans.refetch} />;
@@ -62,13 +73,8 @@ export default function TryOnPage() {
           <p className="part-lead">Cleaned, straight, whiter: see it on your own teeth, with what it costs and how long it takes</p>
           <Start
             trouble={step.trouble}
-            onPhoto={(file) => {
-              const photo = open(file);
-              setStep({ name: "look", photo });
-              void show(meet(photo), true);
-            }}
+            onPhoto={look}
             onBorrow={(name) => {
-              if (name === "urgent") return setStep({ name: "dentist" });
               setStep({ name: "look" });
               void show(borrow(name), false);
             }}
@@ -83,8 +89,6 @@ export default function TryOnPage() {
           <p className="part-lead">The first time takes a little longer, because your device downloads what it needs for this</p>
         </div>
       );
-    case "dentist":
-      return <DentistFirst onBack={() => setStep({ name: "start" })} />;
     case "mirror":
       return <InTheMirror {...step} onAgain={() => setStep({ name: "start" })} />;
   }

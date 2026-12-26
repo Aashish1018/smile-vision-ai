@@ -75,7 +75,7 @@ export function Nav() {
             {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
           <Link to="/app/scan" className="l-btn l-btn-small">
-            Try a screening
+            Scan my smile
           </Link>
           <MouthMenu />
         </div>

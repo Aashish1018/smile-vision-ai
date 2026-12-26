@@ -3,7 +3,7 @@ import { measure } from "@/teeth/ruler";
 import { changeOf, type Change } from "./change";
 import type { Picture } from "./colour";
 import { after, findMouth, kinds, toCut, type Mouth } from "./mouth";
-import { FLESH, wayInto } from "./paint";
+import { canPush, FLESH, slides, wayInto } from "./paint";
 import { plan } from "./plan";
 import { cleaned, whiter } from "./recolour";
 
@@ -40,6 +40,7 @@ export async function simulate(photo: Picture, teeth: Tooth[], breathe: () => Pr
     return cx >= 0 && cy >= 0 && cx < cut.width && cy < cut.height && flesh(cy * cut.width + cx) > FLESH;
   });
   let last = clean;
+  const pushed = moves.some((m) => m.far) && canPush(moves);
   if (moves.some((m) => m.far)) {
     const way = wayInto(clean, moves.map((m) => ({ ...m, from: toCut(mouth, m.from), to: toCut(mouth, m.to) })));
     for (let i = 1; i <= STEPS; i++) {
@@ -50,5 +51,5 @@ export async function simulate(photo: Picture, teeth: Tooth[], breathe: () => Pr
     }
   } else frames.push({ at: 2, picture: clean.cut });
   frames.push({ at: 3, picture: whiter(last) });
-  return { mouth, frames, change: moves.length ? changeOf(moves, fit) : null };
+  return { mouth: pushed ? { ...mouth, inside: slides(mouth) } : mouth, frames, change: moves.length ? changeOf(moves, fit) : null };
 }

@@ -116,28 +116,18 @@ function Solutions({ scan, treatments, articles, clinics, clinic, waiting, onCli
                   ? "Gentlest first. Press one to see how it's done"
                   : "Press one to see how it's done. With a photo, the ones for you come first"}
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              {!scan && (
-                <Button asChild size="lg">
-                  <Link to="/app/scan">{EXAMPLE ? "Borrow a smile" : "Take a photo"}</Link>
-                </Button>
-              )}
-              <Button size="lg" variant="secondary" onClick={brush}>
-                Brush with me, 2:00
-              </Button>
-              {!serious && (
-                <label className="pick">
-                  Prices at
-                  <select value={clinic.slug} onChange={(e) => onClinic(e.target.value)}>
-                    {clinics.map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
+            {!serious && (
+              <label className="pick mt-6">
+                Prices at
+                <select value={clinic.slug} onChange={(e) => onClinic(e.target.value)}>
+                  {clinics.map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <p className="mt-4 text-sm text-muted-foreground">An example, not a prediction of your result. A dentist decides what fits</p>
           </header>
         }

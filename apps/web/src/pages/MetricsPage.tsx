@@ -11,7 +11,7 @@ import { count } from "@/components/scan/notes";
 import { ClinicPicker } from "@/components/shell/ClinicPicker";
 import { Part } from "@/components/shell/Part";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, EXAMPLE, type Metrics } from "@/lib/api";
+import { api, type Metrics } from "@/lib/api";
 import { formatDate } from "@/lib/labels";
 import { clearStage } from "@/stage/store";
 import { useAct } from "@/stage/useAct";
@@ -61,18 +61,14 @@ function Numbers({ data }: { data: Metrics }) {
         <Part
           id="waits"
           act="hello"
-          title={EXAMPLE ? ["No AI online"] : ["No calls to the AI", `in ${data.window_days} days`]}
+          title={["No calls to the AI", `in ${data.window_days} days`]}
           lead={
-            EXAMPLE ? (
-              "We wrote the notes and the drafts ourselves, so there's nothing to time"
-            ) : (
-              <>
-                <Link to="/app/scan" className="font-semibold text-mark hover:underline">
-                  Screen a photo
-                </Link>{" "}
-                and this is where you see how long it took
-              </>
-            )
+            <>
+              <Link to="/app/scan" className="font-semibold text-mark hover:underline">
+                Screen a photo
+              </Link>{" "}
+              and this is where you see how long it took
+            </>
           }
         />
       )}
