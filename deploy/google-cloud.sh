@@ -76,4 +76,4 @@ echo "1. In GitHub, https://github.com/$REPO/settings/variables/actions, add the
 printf '     %-13s %s\n' GCP_PROJECT "$PROJECT" GCP_REGION "$REGION" GCP_IDENTITY "$IDENTITY"
 echo "   Then start it: https://github.com/$REPO/actions/workflows/deploy.yml, \"Run workflow\". It takes about ten minutes."
 echo "2. In Vercel, project settings, Environment Variables, add this one and redeploy:"
-printf '     %-13s %s\n' API_ORIGIN "$URL"
+printf '     %-13s %s\n' VITE_API_URL "$URL"

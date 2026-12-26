@@ -5,9 +5,10 @@ a free tier that a demo stays inside. The code for it is all here, and what's le
 hour, and most of that is waiting.
 
 ```
-browser ── smile-vision-ai.vercel.app ── /api ──► Cloud Run (services/api) ──► Neon (Postgres, pgvector, photos)
-   │                                                   └──► the AI that the visitor picked, or yours
-   └── localhost:11434, if they use the Ollama on their own computer
+browser ──► Vercel (the page)
+   ├──────► Cloud Run (services/api) ──► Neon (Postgres, pgvector, photos)
+   │                 └──► the AI that the visitor picked, or yours
+   └──────► localhost:11434, if they use the Ollama on their own computer
 ```
 
 ## 1. The database (Neon)
@@ -34,13 +35,13 @@ browser ── smile-vision-ai.vercel.app ── /api ──► Cloud Run (servi
 
 ## 3. The site (Vercel)
 
-1. In the project's settings, under **Environment Variables**, add `API_ORIGIN` with the address that the script printed, for
+1. In the project's settings, under **Environment Variables**, add `VITE_API_URL` with the address that the script printed, for
    Production.
 2. Under **Deployments**, redeploy the newest one. Scans, plans and the chat now work on the site.
 
 ## Is it working?
 
-- `https://<your site>/api/clinics` lists two demo clinics. The first answer after a quiet time takes 10 to 30 seconds.
+- `https://<the address from the script>/api/clinics` lists two demo clinics. The first answer after a quiet time takes 10 to 30 seconds.
 - Scan a smile, press "Draft my plan", switch to **Dentist** and approve it.
 - Open the site in a private window. It must not show that scan.
 
@@ -59,7 +60,9 @@ works.
 
 - **A key or the database:** run the script again, type only what's new, and run the workflow again.
 - **Back to an older version:** Cloud Run › smileos-api › Revisions › send the traffic to the one before.
-- **Everything off:** `gcloud run services delete smileos-api --region asia-southeast1`, and remove `API_ORIGIN` at Vercel.
+- **Everything off:** `gcloud run services delete smileos-api --region asia-southeast1`, and remove `VITE_API_URL` at Vercel.
+- **Another address for the site:** set `SITE_URL` in the GitHub variables (`https://...`, without a slash at the end) and run
+  the workflow. The API only answers pages from there.
 
 ## On a server of your own
 

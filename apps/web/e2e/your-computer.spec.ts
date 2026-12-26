@@ -15,11 +15,15 @@ test("the AI on your own computer looks at the photo, and the page carries the q
     localStorage.setItem("smileos.ai", JSON.stringify({ at: "yours", picks: { yours: { provider: "yours", model: "my-own-model", think: false } } })),
   );
   // Nobody starts Ollama for a test.
+  const cors = { "Access-Control-Allow-Origin": "*" };
+  await page.route("http://localhost:11434/api/*", (route) =>
+    route.fulfill({ headers: cors, json: route.request().url().endsWith("tags") ? { models: [{ name: "my-own-model" }] } : { capabilities: ["vision"] } }),
+  );
   await page.route("http://localhost:11434/v1/chat/completions", (route) => {
     asked.push(route.request().postDataJSON());
     const message = { role: "assistant", content: JSON.stringify(FINDINGS) };
     return route.fulfill({
-      headers: { "Access-Control-Allow-Origin": "*" },
+      headers: cors,
       json: { id: "1", object: "chat.completion", created: 0, model: "my-own-model", choices: [{ index: 0, finish_reason: "stop", message }] },
     });
   });

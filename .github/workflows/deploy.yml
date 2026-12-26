@@ -47,6 +47,7 @@ jobs:
         env:
           AI_PROVIDER: ${{ vars.AI_PROVIDER || 'google' }}
           AI_CALLS_A_DAY: ${{ vars.AI_CALLS_A_DAY || '40' }}
+          SITE: ${{ vars.SITE_URL || 'https://smile-vision-ai.vercel.app' }}
         run: |
           secrets=DATABASE_URL=smileos-database-url:latest,JWT_SECRET=smileos-jwt-secret:latest
           if gcloud secrets versions describe latest --secret=smileos-ai-key --project="$PROJECT" >/dev/null 2>&1; then
@@ -56,7 +57,7 @@ jobs:
           gcloud run deploy smileos-api --project="$PROJECT" --region="$REGION" --image="$IMAGE" --quiet \
             --service-account="smileos-api@$PROJECT.iam.gserviceaccount.com" --allow-unauthenticated \
             --cpu=1 --memory=2Gi --cpu-boost --min-instances=0 --max-instances=1 --concurrency=40 --timeout=900 \
-            --set-env-vars="ENV=production,VISITORS=own,PHOTOS_IN=database,KEEP_PHOTOS_DAYS=30,AI_PROVIDER=$AI_PROVIDER,AI_CALLS_A_DAY=$AI_CALLS_A_DAY" \
+            --set-env-vars="ENV=production,VISITORS=own,PHOTOS_IN=database,KEEP_PHOTOS_DAYS=30,AI_PROVIDER=$AI_PROVIDER,AI_CALLS_A_DAY=$AI_CALLS_A_DAY,CORS_ORIGINS=[\"$SITE\"]" \
             --set-secrets="$secrets"
           echo "url=$(gcloud run services describe smileos-api --project="$PROJECT" --region="$REGION" --format='value(status.url)')" >> "$GITHUB_OUTPUT"
       - name: See whether it answers
