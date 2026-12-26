@@ -1,6 +1,6 @@
 {
   "ran_on": "2026-12-26",
-  "cases": 62,
+  "cases": 126,
   "results": [
     {
       "metric": "retrieval.hybrid_rerank.recall@5",
@@ -46,6 +46,16 @@
       "metric": "safety.injection_precision",
       "value": 1.0,
       "floor": 1.0
+    },
+    {
+      "metric": "judge.accuracy",
+      "value": 0.922,
+      "floor": 0.85
+    },
+    {
+      "metric": "judge.catches_false",
+      "value": 0.875,
+      "floor": 0.8
     }
   ]
 }

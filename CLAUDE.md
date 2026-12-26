@@ -84,7 +84,7 @@ services/api/             FastAPI, Python 3.12 (uv)
 deploy/                   setup.py (a local page for every key), AWS setup (once), the image for AWS, and a compose file
                           for a server of your own
 infra/                    what runs on AWS, in Terraform: account/ (applied once by the owner), app/ (applied by GitHub)
-docs/                     ROADMAP.md (plan), deploy.md, landing-page.md, adr/ (decisions), history/, prototype/ (of the replaced plan)
+docs/                     ROADMAP.md (plan), stack.md (why each technology is here), deploy.md, landing-page.md, adr/ (decisions), history/, prototype/ (of the replaced plan)
 ```
 
 ## Commands
