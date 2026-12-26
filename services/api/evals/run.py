@@ -36,6 +36,7 @@ from smileos.db.models import KnowledgeChunk
 from smileos.db.session import make_sessionmaker
 from smileos.guardrails.injection import looks_like_injection
 from smileos.guardrails.safety import find_diagnostic_claims
+from smileos.rag.answer import ANSWER_PROMPT_VERSION
 from smileos.rag.documents import chunk_document, load_documents
 from smileos.rag.models import Embedder, FastEmbedEmbedder, FastEmbedReranker, HashingEmbedder
 from smileos.rag.retriever import HybridRetriever, reciprocal_rank_fusion
@@ -328,6 +329,47 @@ def to_markdown(report: dict[str, Any], breaches: list[str]) -> str:
     return "\n".join(lines)
 
 
+def measured(report: dict[str, Any], path: str = "") -> dict[str, float]:
+    """Every number in a report, under a name that MLflow accepts: it doesn't know "@"."""
+    found: dict[str, float] = {}
+    for key, value in report.items():
+        name = f"{path}{key}".replace("@", "_at_")
+        if isinstance(value, dict):
+            found |= measured(value, f"{name}/")
+        elif isinstance(value, int | float):
+            found[name] = float(value)
+    return found
+
+
+def track(report: dict[str, Any]) -> None:
+    """Puts a run next to all the earlier ones, at MLFLOW_TRACKING_URI. The checks don't hang on whether that works."""
+    if not os.environ.get("MLFLOW_TRACKING_URI"):
+        print("Not tracked: MLFLOW_TRACKING_URI isn't set.")
+        return
+    import mlflow
+
+    settings = get_settings()
+    commit = os.environ.get("GITHUB_SHA", "")
+    try:
+        mlflow.set_experiment("evals")
+        with mlflow.start_run(run_name=f"{'+'.join(report)} {commit[:7]}".strip()):
+            mlflow.log_params(
+                {
+                    "embedding_model": settings.embedding_model,
+                    "reranker_model": settings.reranker_model,
+                    "passages": settings.retrieval_top_k,
+                    "answer_prompt": ANSWER_PROMPT_VERSION,
+                    "answers_by": report.get("answers", {}).get("model", "none"),
+                    "judged_by": report.get("answers", {}).get("judge", "none"),
+                }
+            )
+            mlflow.log_metrics(measured(report))
+            mlflow.set_tags({"commit": commit, "github_run": os.environ.get("GITHUB_RUN_ID", "")})
+            mlflow.log_dict(report, "report.json")
+    except Exception as exc:  # somebody else's server is having a bad day
+        print(f"Not tracked: {type(exc).__name__}")
+
+
 async def run_suites(args: argparse.Namespace) -> dict[str, Any]:
     settings = get_settings()
     embedder: Embedder = (
@@ -361,6 +403,7 @@ def main() -> None:
     parser.add_argument("--out", default="eval-report.json")
     parser.add_argument("--no-gate", action="store_true", help="report only; always exit 0")
     parser.add_argument("--publish", action="store_true", help="save the gated results to evals/latest.json")
+    parser.add_argument("--track", action="store_true", help="log the run to MLFLOW_TRACKING_URI (--group track)")
     args = parser.parse_args()
     if args.publish and args.embedder == "hashing":
         parser.error("--publish needs the real embedder: the smoke run isn't held to the same floors")
@@ -378,6 +421,8 @@ def main() -> None:
     print(md)
     if args.publish:
         publish(report, thresholds)
+    if args.track:
+        track(report)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with Path(summary).open("a") as f:
             f.write(md + "\n")
