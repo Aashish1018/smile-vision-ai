@@ -12,7 +12,19 @@ import yaml
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from evals.run import DATA, HERE, LATEST, check_thresholds, eval_retrieval, eval_safety, gated, main, open_store
+from evals.run import (
+    DATA,
+    HERE,
+    LATEST,
+    check_thresholds,
+    eval_retrieval,
+    eval_safety,
+    gated,
+    main,
+    measured,
+    open_store,
+    track,
+)
 from smileos.core.config import SERVICE_ROOT, get_settings
 from smileos.rag.models import HashingEmbedder
 
@@ -78,3 +90,21 @@ def test_every_exact_term_stands_in_its_articles_and_in_no_others():
     for case in yaml.safe_load((DATA / "terms.yaml").read_text()):
         term = re.compile(rf"\b{re.escape(case['q'].lower())}(s|es)?\b")
         assert set(case["relevant"]) == {slug for slug, words in articles.items() if term.search(words)}, case["q"]
+
+
+def test_a_report_becomes_numbers_that_mlflow_takes():
+    report = {"retrieval": {"cases": 32, "store": "Pg", "hybrid": {"recall@5": 0.9}}, "answers": {"failures": ["x"]}}
+    assert measured(report) == {"retrieval/cases": 32.0, "retrieval/hybrid/recall_at_5": 0.9}
+
+
+def test_a_server_that_is_away_does_not_fail_the_checks(monkeypatch, capsys):
+    mlflow = pytest.importorskip("mlflow")
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "http://localhost:9")
+
+    def away(name):
+        raise ConnectionError("token-canary")
+
+    monkeypatch.setattr(mlflow, "set_experiment", away)
+    track({"safety": {"triage_accuracy": 1.0}})
+    said = capsys.readouterr().out
+    assert "Not tracked: ConnectionError" in said and "canary" not in said
