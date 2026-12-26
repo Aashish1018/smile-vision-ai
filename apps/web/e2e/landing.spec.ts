@@ -75,10 +75,11 @@ test("a clinic can put in its own numbers, and a dentist can stamp a plan", asyn
   await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Uses" }).click();
   const views = page.getByRole("group", { name: "Who's looking?" });
   await views.getByRole("button", { name: "Clinic" }).click();
-  // 60 people a month, 25% book now, 35% might: 6 more a month at ₹9,000 each.
-  await expect(page.getByText(/more a year, from 6 extra patients a month/)).toContainText("₹6,48,000");
-  await page.getByLabel("People who ask each month").fill("120");
-  await expect(page.getByText(/more a year, from 12 extra patients a month/)).toContainText("₹12,96,000");
+  // 120 visits a month, 30% of them small, 20 minutes each: 12 hours, at ₹3,000 an hour.
+  const total = page.locator(".l-total");
+  await expect(total).toContainText("₹4,32,000");
+  await page.getByLabel("Visits each month").fill("240");
+  await expect(total).toContainText("₹8,64,000");
 
   await views.getByRole("button", { name: "Patient" }).click();
   await page.getByRole("button", { name: "Approve" }).click();
