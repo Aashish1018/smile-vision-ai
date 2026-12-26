@@ -2,7 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type R
 import { ChevronDown } from "lucide-react";
 import { Gummy } from "@/components/Gummy";
 import { Prose } from "@/components/Prose";
-import type { Article } from "@/lib/api";
+import type { Article, Treatment } from "@/lib/api";
+import { formatMoney } from "@/lib/labels";
 import { reducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { SHOWS, type Show } from "@/stage/fixes";
@@ -144,23 +145,43 @@ function FixRow({ option: { treatment, fix }, shelf, on, open, onPress, onPoint 
           {price && (
             <span className="fix-price">
               {price.range}
-              <span className="fix-soft">{price.per}</span>
+              <span className="fix-soft">
+                {price.per}
+                {price.kind && <span className="block">{price.kind}</span>}
+              </span>
             </span>
           )}
           <ChevronDown className="fix-chevron" aria-hidden="true" />
         </button>
       </h3>
       <div id={id} hidden={!open}>
-        {open && <FixDetails option={{ treatment, fix }} article={shelf.articles.find((a) => a.slug === treatment.article)} />}
+        {open && <FixDetails option={{ treatment, fix }} article={shelf.articles.find((a) => a.slug === treatment.article)} currency={shelf.currency ?? undefined} />}
       </div>
     </li>
+  );
+}
+
+/** What there is to choose from, cheapest first. Nothing if there's only one kind. */
+export function Kinds({ treatment: { kinds = [] }, currency }: { treatment: Treatment; currency: string }) {
+  if (kinds.length < 2) return null;
+  return (
+    <ul className="kinds" aria-label="What you can spend">
+      {[...kinds].sort((a, b) => a.low - b.low).map((k) => (
+        <li key={k.name}>
+          <span>{k.name}</span>
+          <b>
+            {formatMoney(k.low, currency)} to {formatMoney(k.high, currency)}
+          </b>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 /** Worth reading before anything else, in this order. The rest of the article is one press further. */
 const FIRST = ["Timeline and results", "Risks and side effects", "Warning signs to get checked", "How screening works"];
 
-function FixDetails({ option: { treatment, fix }, article }: { option: Option; article?: Article }) {
+function FixDetails({ option: { treatment, fix }, article, currency }: { option: Option; article?: Article; currency?: string }) {
   const show = SHOWS[fix.code] as Show | undefined;
   const find = (heading: string) => article?.sections.find((s) => s.heading === heading);
   // The article behind a check-up is about everyday care, so only its own section belongs here.
@@ -169,6 +190,7 @@ function FixDetails({ option: { treatment, fix }, article }: { option: Option; a
   const rest = about?.heading === "What it is" ? article!.sections.filter((s) => s !== about && !first.includes(s)) : [];
   return (
     <div className="fix-more">
+      {currency && <Kinds treatment={treatment} currency={currency} />}
       {about && <Prose text={about.text} className="prose" />}
       {show && <Steps show={show} fix={fix.key} />}
       {treatment.first.length > 0 && (

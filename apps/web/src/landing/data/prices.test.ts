@@ -4,15 +4,15 @@ import { describe, expect, it } from "vitest";
 import { MUMBAI, rupees } from "./prices";
 
 interface Catalog {
-  clinics: { name: string; currency: string; prices: Record<string, [number, number]> }[];
+  clinics: { name: string; currency: string; prices: Record<string, [name: string, low: number, high: number][]> }[];
 }
 const catalog = load(readFileSync("../../services/api/knowledge/catalog.yaml", "utf8")) as Catalog;
 
 describe("prices on the landing page", () => {
-  it("are the lowest and highest in the API's Mumbai price sheets", () => {
+  it("are the least expensive kind on the API's first price sheet", () => {
     for (const [code, shown] of Object.entries(MUMBAI)) {
-      const sheets = catalog.clinics.map((c) => c.prices[code]);
-      expect(shown, code).toEqual([Math.min(...sheets.map((s) => s[0])), Math.max(...sheets.map((s) => s[1]))]);
+      const [, ...cheapest] = [...catalog.clinics[0].prices[code]].sort((a, b) => a[1] - b[1])[0];
+      expect(shown, code).toEqual(cheapest);
     }
     expect(new Set(catalog.clinics.map((c) => c.currency))).toEqual(new Set(["INR"]));
   });

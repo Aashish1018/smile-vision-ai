@@ -2054,6 +2054,18 @@
       "type": "string",
       "title": "Unit"
      },
+     "kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kind",
+      "description": "Which kind these prices are for, if there are several."
+     },
      "low": {
       "type": "integer",
       "title": "Low"
@@ -2844,6 +2856,30 @@
     ],
     "title": "PlanStep"
    },
+   "PriceKind": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "low": {
+      "type": "integer",
+      "title": "Low"
+     },
+     "high": {
+      "type": "integer",
+      "title": "High"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "low",
+     "high"
+    ],
+    "title": "PriceKind",
+    "description": "One way to spend money on a treatment, such as a zirconia crown."
+   },
    "Quote": {
     "properties": {
      "text": {
@@ -3360,7 +3396,7 @@
        }
       ],
       "title": "Low",
-      "description": "Lowest price per unit at the clinic asked for, in its currency."
+      "description": "Lowest price per unit of the usual kind at the clinic asked for, in its currency."
      },
      "high": {
       "anyOf": [
@@ -3372,6 +3408,15 @@
        }
       ],
       "title": "High"
+     },
+     "kinds": {
+      "items": {
+       "$ref": "#/components/schemas/PriceKind"
+      },
+      "type": "array",
+      "title": "Kinds",
+      "description": "Every kind that the clinic has a price for, the usual first.",
+      "default": []
      }
     },
     "type": "object",

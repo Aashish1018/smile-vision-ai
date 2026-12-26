@@ -48,7 +48,7 @@ export function MouthMenu() {
           ))}
           <div className="l-menu-side">
             <Link to="/app/scan" className="l-btn l-btn-cream" onClick={close}>
-              Scan my smile
+              Try it out
             </Link>
             <button
               type="button"

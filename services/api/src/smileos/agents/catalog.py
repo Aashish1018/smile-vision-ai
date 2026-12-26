@@ -49,11 +49,19 @@ class Treatment(BaseModel):
         return f"{self.kb}#{self.passage}"
 
 
+class PriceKind(BaseModel):
+    """One way to spend money on a treatment, such as a zirconia crown."""
+
+    name: str
+    low: int
+    high: int
+
+
 class Clinic(BaseModel):
     slug: str
     name: str
     currency: str
-    prices: dict[str, tuple[int, int]]
+    prices: dict[str, list[PriceKind]]  # the first kind is the usual one
 
 
 class CostLine(BaseModel):
@@ -61,6 +69,7 @@ class CostLine(BaseModel):
     name: str
     quantity: int
     unit: str
+    kind: str | None = Field(default=None, description="Which kind these prices are for, if there are several.")
     low: int
     high: int
 
@@ -103,8 +112,19 @@ class Catalog(BaseModel):
             if t is None or code not in clinic.prices:
                 unpriced.append(UnpricedItem(code=code, name=t.name if t else code, quantity=qty))
                 continue
-            low, high = clinic.prices[code]
-            lines.append(CostLine(code=code, name=t.name, quantity=qty, unit=t.unit, low=low * qty, high=high * qty))
+            kinds = clinic.prices[code]
+            usual = kinds[0]
+            lines.append(
+                CostLine(
+                    code=code,
+                    name=t.name,
+                    quantity=qty,
+                    unit=t.unit,
+                    kind=usual.name if len(kinds) > 1 else None,
+                    low=usual.low * qty,
+                    high=usual.high * qty,
+                )
+            )
         return CostEstimate(
             clinic=clinic.name,
             currency=clinic.currency,
@@ -117,6 +137,11 @@ class Catalog(BaseModel):
 
 def load_catalog(path: Path) -> Catalog:
     raw = yaml.safe_load(path.read_text())
+    for clinic in raw["clinics"]:
+        clinic["prices"] = {
+            code: [PriceKind(name=name, low=low, high=high) for name, low, high in kinds]
+            for code, kinds in clinic["prices"].items()
+        }
     return Catalog(
         treatments={code: Treatment(code=code, **spec) for code, spec in raw["treatments"].items()},
         clinics={c["slug"]: Clinic(**c) for c in raw["clinics"]},

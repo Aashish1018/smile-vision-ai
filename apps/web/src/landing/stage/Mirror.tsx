@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CircleGeometry, CylinderGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, TorusGeometry, Vector3 } from "three";
+import { CircleGeometry, CylinderGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, type PerspectiveCamera, TorusGeometry, Vector3 } from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { shown } from "../director";
 import { reducedMotion } from "@/lib/motion";
@@ -11,6 +11,10 @@ import { jaw } from "./shared";
 const UP = new Vector3(0, 1, 0);
 /** The dentist's hand, outside and below the chin. */
 const HAND = new Vector3(1.4, -3.4, 13);
+/** Where the hand is on wide screens: off to the side, so that the handle doesn't run behind the words. */
+const SIDE = new Vector3(11, -13, 13);
+/** On wide screens the mirror has the empty space left of the words: where on screen, and how wide, from the middle to an edge. */
+const LEFT = { x: 0.745, y: -0.12, wide: 0.165 };
 /** In between the front teeth, on its way in. */
 const DOOR = new Vector3(0.5, -1, 6.5);
 /** It's held up to the back of these, one after the other: the patient's upper left side, from the canine to the molars. */
@@ -52,7 +56,7 @@ export function Mirror() {
 
   const calm = useMemo(reducedMotion, []);
   const at = useMemo(() => ({ look: new Vector3(), eye: new Vector3(), teeth: new Vector3(), last: new Vector3(), rim: new Vector3() }), []);
-  useFrame(({ clock, camera }) => {
+  useFrame(({ clock, camera, viewport }) => {
     const inside = MathUtils.smoothstep(shown.inside, 0.72, 1);
     all.visible = inside > 0.01;
     if (!all.visible || !jaw.model) return;
@@ -60,8 +64,14 @@ export function Mirror() {
     const [px, py, bob] = calm ? [0, 0, 0] : [live.px, live.py, Math.sin(clock.elapsedTime * 1.1) * 0.03];
     // Behind that tooth and a little below it.
     const size = jaw.model.upper.scale.x;
-    jaw.model.spot(FIRST, 0.6, -7, at.teeth).lerp(jaw.model.spot(LAST, 0.6, -7, at.last), along * 0.55);
-    head.position.set(at.teeth.x - 5 * size - px * 0.12, at.teeth.y - 8.5 * size + py * 0.1 + bob, at.teeth.z - 8 * size);
+    const wide = viewport.aspect > 0.9; // as in `fly`
+    const behind = wide ? -2 : -7;
+    jaw.model.spot(FIRST, 0.6, behind, at.teeth).lerp(jaw.model.spot(LAST, 0.6, behind, at.last), along * 0.55);
+    if (wide) {
+      const up = Math.tan(MathUtils.degToRad((camera as PerspectiveCamera).fov / 2));
+      const away = 0.44 / (LEFT.wide * up * viewport.aspect);
+      head.position.set(camera.position.x + LEFT.x * up * viewport.aspect * away - px * 0.08, camera.position.y + LEFT.y * up * away + py * 0.06 + bob, camera.position.z + away);
+    } else head.position.set(at.teeth.x - 5 * size - px * 0.12, at.teeth.y - 8.5 * size + py * 0.1 + bob, at.teeth.z - 8 * size);
     head.position.lerp(DOOR, 1 - inside);
 
     // Turned so that you see those teeth in it: half way between your eye and them.
@@ -70,7 +80,7 @@ export function Mirror() {
     head.lookAt(at.look.copy(at.eye).add(at.teeth).normalize().add(head.position));
 
     rod.position.copy(head.position);
-    at.rim.copy(HAND).sub(head.position);
+    at.rim.copy(wide ? SIDE : HAND).sub(head.position);
     rod.scale.set(1, at.rim.length(), 1);
     rod.quaternion.setFromUnitVectors(UP, at.rim.normalize());
     rod.position.addScaledVector(at.rim, 0.4);

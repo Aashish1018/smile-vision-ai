@@ -303,6 +303,12 @@ def test_a_missing_price_is_reported_not_dropped(catalog):
     assert [(u.code, u.quantity) for u in est.unpriced] == [("VENEER", 8), ("NOT_A_CODE", 1)]
 
 
+def test_a_price_range_is_narrow_enough_to_help(catalog):
+    for clinic in catalog.clinics.values():
+        for code, kinds in clinic.prices.items():
+            assert all(k.low < k.high <= k.low * 1.2 for k in kinds), (clinic.slug, code)
+
+
 def test_every_demo_clinic_prices_the_whole_catalog(catalog):
     for clinic in catalog.clinics.values():
         assert clinic.prices.keys() == catalog.treatments.keys(), clinic.slug

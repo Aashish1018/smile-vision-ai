@@ -11,11 +11,11 @@ import { useTick } from "../ui/hooks";
 const OTHERS = ["AI for clinics", "Smile simulators", "Quote checkers"];
 
 const QUESTIONS: { ask: string; us: string; them: [string, string, string] }[] = [
-  { ask: "Is it made for me?", us: "Yes. You scan, you choose, and your dentist checks it.", them: ["No, for clinics", "No, for clinics", "Yes"] },
   { ask: "Will I see the price?", us: "Yes. From the clinic's own price list.", them: ["No", "No", "Yes, without naming the source"] },
   { ask: "Does it tell me how sure it is?", us: "Yes. Next to everything it finds.", them: ["Not mentioned", "Not mentioned", "It reads no photos"] },
   { ask: "Will a dentist look at my plan?", us: "Yes. Nothing is final until one approves it.", them: ["Yes, they use it", "Yes, they use it", "Not mentioned"] },
   { ask: "What if it spots something serious?", us: "No treatments, no prices. It tells you to see a dentist first.", them: ["Not mentioned", "Not mentioned", "Not mentioned"] },
+  { ask: "Who is it for?", us: "You. And your dentist.", them: ["The clinic", "The clinic", "You"] },
 ];
 const TILT = [-1.6, 1.3, -0.9, 1.7, -0.5];
 const COUNT = QUESTIONS.length;
@@ -64,7 +64,7 @@ export function Compare() {
         </div>
         <ol className="l-deck" ref={deck}>
           {QUESTIONS.map((q, i) => (
-            <li key={q.ask}>
+            <li key={q.ask} data-last={i === COUNT - 1 || undefined}>
               <h3>
                 <small>
                   {i + 1} of {COUNT}

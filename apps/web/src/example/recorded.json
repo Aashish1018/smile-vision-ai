@@ -26,7 +26,19 @@
     "afterwards": null,
     "article": "prevention-and-aftercare",
     "low": 500,
-    "high": 1000
+    "high": 600,
+    "kinds": [
+     {
+      "name": "Check-up",
+      "low": 500,
+      "high": 600
+     },
+     {
+      "name": "With X-rays",
+      "low": 850,
+      "high": 1000
+     }
+    ]
    },
    {
     "code": "SPECIALIST_REFERRAL",
@@ -47,7 +59,14 @@
     "afterwards": null,
     "article": "mouth-cancer-warning-signs",
     "low": 1000,
-    "high": 2000
+    "high": 1200,
+    "kinds": [
+     {
+      "name": "Visit",
+      "low": 1000,
+      "high": 1200
+     }
+    ]
    },
    {
     "code": "CLEAN",
@@ -78,7 +97,19 @@
     "afterwards": null,
     "article": "professional-cleaning",
     "low": 1800,
-    "high": 3300
+    "high": 2100,
+    "kinds": [
+     {
+      "name": "Scale and polish",
+      "low": 1800,
+      "high": 2100
+     },
+     {
+      "name": "With stain removal",
+      "low": 2800,
+      "high": 3300
+     }
+    ]
    },
    {
     "code": "SRP",
@@ -112,7 +143,19 @@
     },
     "article": "gum-disease",
     "low": 3200,
-    "high": 6000
+    "high": 3800,
+    "kinds": [
+     {
+      "name": "Usual",
+      "low": 3200,
+      "high": 3800
+     },
+     {
+      "name": "Deep pockets",
+      "low": 5200,
+      "high": 6000
+     }
+    ]
    },
    {
     "code": "FILLING",
@@ -138,7 +181,19 @@
     "afterwards": null,
     "article": "fillings-and-tooth-decay",
     "low": 1100,
-    "high": 2700
+    "high": 1300,
+    "kinds": [
+     {
+      "name": "Small",
+      "low": 1100,
+      "high": 1300
+     },
+     {
+      "name": "Large",
+      "low": 2300,
+      "high": 2700
+     }
+    ]
    },
    {
     "code": "RCT",
@@ -165,7 +220,19 @@
     },
     "article": "root-canal-treatment",
     "low": 5500,
-    "high": 12500
+    "high": 6500,
+    "kinds": [
+     {
+      "name": "Front tooth",
+      "low": 5500,
+      "high": 6500
+     },
+     {
+      "name": "Molar",
+      "low": 10500,
+      "high": 12500
+     }
+    ]
    },
    {
     "code": "WHITEN_HOME",
@@ -203,7 +270,19 @@
     "afterwards": null,
     "article": "teeth-whitening",
     "low": 8000,
-    "high": 12000
+    "high": 9500,
+    "kinds": [
+     {
+      "name": "Trays and gel",
+      "low": 8000,
+      "high": 9500
+     },
+     {
+      "name": "With gel for a top-up",
+      "low": 10500,
+      "high": 12000
+     }
+    ]
    },
    {
     "code": "WHITEN_OFFICE",
@@ -241,7 +320,19 @@
     "afterwards": null,
     "article": "teeth-whitening",
     "low": 12000,
-    "high": 20000
+    "high": 14000,
+    "kinds": [
+     {
+      "name": "One session",
+      "low": 12000,
+      "high": 14000
+     },
+     {
+      "name": "Two sessions",
+      "low": 17500,
+      "high": 20000
+     }
+    ]
    },
    {
     "code": "BONDING",
@@ -278,7 +369,19 @@
     "afterwards": null,
     "article": "dental-bonding",
     "low": 5000,
-    "high": 8000
+    "high": 5800,
+    "kinds": [
+     {
+      "name": "Small repair",
+      "low": 5000,
+      "high": 5800
+     },
+     {
+      "name": "Large repair",
+      "low": 7000,
+      "high": 8000
+     }
+    ]
    },
    {
     "code": "ALIGNERS",
@@ -318,8 +421,25 @@
      "article": "clear-aligners"
     },
     "article": "clear-aligners",
-    "low": 60000,
-    "high": 145000
+    "low": 85000,
+    "high": 98000,
+    "kinds": [
+     {
+      "name": "Both rows",
+      "low": 85000,
+      "high": 98000
+     },
+     {
+      "name": "A few teeth",
+      "low": 60000,
+      "high": 70000
+     },
+     {
+      "name": "Big moves",
+      "low": 125000,
+      "high": 145000
+     }
+    ]
    },
    {
     "code": "BRACES",
@@ -362,7 +482,24 @@
     },
     "article": "braces",
     "low": 30000,
-    "high": 96000
+    "high": 35000,
+    "kinds": [
+     {
+      "name": "Metal",
+      "low": 30000,
+      "high": 35000
+     },
+     {
+      "name": "Ceramic",
+      "low": 48000,
+      "high": 56000
+     },
+     {
+      "name": "Behind the teeth",
+      "low": 82000,
+      "high": 96000
+     }
+    ]
    },
    {
     "code": "VENEER",
@@ -416,7 +553,19 @@
     "afterwards": null,
     "article": "porcelain-veneers",
     "low": 11600,
-    "high": 22000
+    "high": 13500,
+    "kinds": [
+     {
+      "name": "Porcelain",
+      "low": 11600,
+      "high": 13500
+     },
+     {
+      "name": "Layered by hand",
+      "low": 19000,
+      "high": 22000
+     }
+    ]
    },
    {
     "code": "CROWN",
@@ -446,8 +595,25 @@
     "for_good": null,
     "afterwards": null,
     "article": "dental-crowns",
-    "low": 3300,
-    "high": 13000
+    "low": 6000,
+    "high": 7000,
+    "kinds": [
+     {
+      "name": "Porcelain on metal",
+      "low": 6000,
+      "high": 7000
+     },
+     {
+      "name": "Metal",
+      "low": 3300,
+      "high": 3900
+     },
+     {
+      "name": "Zirconia",
+      "low": 11000,
+      "high": 13000
+     }
+    ]
    },
    {
     "code": "BRIDGE",
@@ -473,7 +639,19 @@
     "afterwards": null,
     "article": "dental-implants",
     "low": 6600,
-    "high": 17800
+    "high": 7800,
+    "kinds": [
+     {
+      "name": "Porcelain on metal",
+      "low": 6600,
+      "high": 7800
+     },
+     {
+      "name": "Zirconia",
+      "low": 15000,
+      "high": 17800
+     }
+    ]
    },
    {
     "code": "IMPLANT",
@@ -503,7 +681,19 @@
     "afterwards": null,
     "article": "dental-implants",
     "low": 33000,
-    "high": 64000
+    "high": 38000,
+    "kinds": [
+     {
+      "name": "Standard",
+      "low": 33000,
+      "high": 38000
+     },
+     {
+      "name": "Premium",
+      "low": 55000,
+      "high": 64000
+     }
+    ]
    }
   ],
   "demo-bandra": [
@@ -520,7 +710,19 @@
     "afterwards": null,
     "article": "prevention-and-aftercare",
     "low": 1000,
-    "high": 1500
+    "high": 1200,
+    "kinds": [
+     {
+      "name": "Check-up",
+      "low": 1000,
+      "high": 1200
+     },
+     {
+      "name": "With X-rays",
+      "low": 1300,
+      "high": 1500
+     }
+    ]
    },
    {
     "code": "SPECIALIST_REFERRAL",
@@ -541,7 +743,14 @@
     "afterwards": null,
     "article": "mouth-cancer-warning-signs",
     "low": 1000,
-    "high": 2500
+    "high": 1200,
+    "kinds": [
+     {
+      "name": "Visit",
+      "low": 1000,
+      "high": 1200
+     }
+    ]
    },
    {
     "code": "CLEAN",
@@ -572,7 +781,19 @@
     "afterwards": null,
     "article": "professional-cleaning",
     "low": 2500,
-    "high": 4000
+    "high": 2900,
+    "kinds": [
+     {
+      "name": "Scale and polish",
+      "low": 2500,
+      "high": 2900
+     },
+     {
+      "name": "With stain removal",
+      "low": 3500,
+      "high": 4000
+     }
+    ]
    },
    {
     "code": "SRP",
@@ -606,7 +827,19 @@
     },
     "article": "gum-disease",
     "low": 4000,
-    "high": 8000
+    "high": 4700,
+    "kinds": [
+     {
+      "name": "Usual",
+      "low": 4000,
+      "high": 4700
+     },
+     {
+      "name": "Deep pockets",
+      "low": 7000,
+      "high": 8000
+     }
+    ]
    },
    {
     "code": "FILLING",
@@ -632,7 +865,19 @@
     "afterwards": null,
     "article": "fillings-and-tooth-decay",
     "low": 2500,
-    "high": 4500
+    "high": 2900,
+    "kinds": [
+     {
+      "name": "Small",
+      "low": 2500,
+      "high": 2900
+     },
+     {
+      "name": "Large",
+      "low": 3900,
+      "high": 4500
+     }
+    ]
    },
    {
     "code": "RCT",
@@ -659,7 +904,19 @@
     },
     "article": "root-canal-treatment",
     "low": 7000,
-    "high": 15000
+    "high": 8200,
+    "kinds": [
+     {
+      "name": "Front tooth",
+      "low": 7000,
+      "high": 8200
+     },
+     {
+      "name": "Molar",
+      "low": 13000,
+      "high": 15000
+     }
+    ]
    },
    {
     "code": "WHITEN_HOME",
@@ -697,7 +954,19 @@
     "afterwards": null,
     "article": "teeth-whitening",
     "low": 12000,
-    "high": 18000
+    "high": 14000,
+    "kinds": [
+     {
+      "name": "Trays and gel",
+      "low": 12000,
+      "high": 14000
+     },
+     {
+      "name": "With gel for a top-up",
+      "low": 16000,
+      "high": 18000
+     }
+    ]
    },
    {
     "code": "WHITEN_OFFICE",
@@ -735,7 +1004,19 @@
     "afterwards": null,
     "article": "teeth-whitening",
     "low": 12000,
-    "high": 25000
+    "high": 14000,
+    "kinds": [
+     {
+      "name": "One session",
+      "low": 12000,
+      "high": 14000
+     },
+     {
+      "name": "Two sessions",
+      "low": 22000,
+      "high": 25000
+     }
+    ]
    },
    {
     "code": "BONDING",
@@ -772,7 +1053,19 @@
     "afterwards": null,
     "article": "dental-bonding",
     "low": 10000,
-    "high": 15000
+    "high": 11500,
+    "kinds": [
+     {
+      "name": "Small repair",
+      "low": 10000,
+      "high": 11500
+     },
+     {
+      "name": "Large repair",
+      "low": 13000,
+      "high": 15000
+     }
+    ]
    },
    {
     "code": "ALIGNERS",
@@ -812,8 +1105,25 @@
      "article": "clear-aligners"
     },
     "article": "clear-aligners",
-    "low": 75000,
-    "high": 250000
+    "low": 130000,
+    "high": 150000,
+    "kinds": [
+     {
+      "name": "Both rows",
+      "low": 130000,
+      "high": 150000
+     },
+     {
+      "name": "A few teeth",
+      "low": 75000,
+      "high": 88000
+     },
+     {
+      "name": "Big moves",
+      "low": 215000,
+      "high": 250000
+     }
+    ]
    },
    {
     "code": "BRACES",
@@ -856,7 +1166,19 @@
     },
     "article": "braces",
     "low": 75000,
-    "high": 120000
+    "high": 85000,
+    "kinds": [
+     {
+      "name": "Metal",
+      "low": 75000,
+      "high": 85000
+     },
+     {
+      "name": "Ceramic",
+      "low": 105000,
+      "high": 120000
+     }
+    ]
    },
    {
     "code": "VENEER",
@@ -910,7 +1232,19 @@
     "afterwards": null,
     "article": "porcelain-veneers",
     "low": 15000,
-    "high": 30000
+    "high": 17500,
+    "kinds": [
+     {
+      "name": "Porcelain",
+      "low": 15000,
+      "high": 17500
+     },
+     {
+      "name": "Layered by hand",
+      "low": 26000,
+      "high": 30000
+     }
+    ]
    },
    {
     "code": "CROWN",
@@ -941,7 +1275,19 @@
     "afterwards": null,
     "article": "dental-crowns",
     "low": 15000,
-    "high": 30000
+    "high": 17500,
+    "kinds": [
+     {
+      "name": "Porcelain on metal",
+      "low": 15000,
+      "high": 17500
+     },
+     {
+      "name": "Zirconia",
+      "low": 26000,
+      "high": 30000
+     }
+    ]
    },
    {
     "code": "BRIDGE",
@@ -967,7 +1313,19 @@
     "afterwards": null,
     "article": "dental-implants",
     "low": 15000,
-    "high": 30000
+    "high": 17500,
+    "kinds": [
+     {
+      "name": "Porcelain on metal",
+      "low": 15000,
+      "high": 17500
+     },
+     {
+      "name": "Zirconia",
+      "low": 26000,
+      "high": 30000
+     }
+    ]
    },
    {
     "code": "IMPLANT",
@@ -997,7 +1355,19 @@
     "afterwards": null,
     "article": "dental-implants",
     "low": 45000,
-    "high": 90000
+    "high": 52000,
+    "kinds": [
+     {
+      "name": "Standard",
+      "low": 45000,
+      "high": 52000
+     },
+     {
+      "name": "Premium",
+      "low": 78000,
+      "high": 90000
+     }
+    ]
    }
   ]
  },

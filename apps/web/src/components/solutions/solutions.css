@@ -83,6 +83,22 @@
 .fix-more summary {
   cursor: pointer;
 }
+.kinds {
+  display: grid;
+  max-width: 34rem;
+}
+.kinds li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.kinds b {
+  font-weight: 640;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .prose {
   max-width: 62ch;
   line-height: 1.5;

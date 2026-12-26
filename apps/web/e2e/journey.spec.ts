@@ -7,7 +7,7 @@ const CLINIC = "Andheri demo clinic";
 
 test("landing page → screening → AI plan → dentist approval, with no account anywhere", async ({ page, browser }) => {
   await page.goto("/");
-  await page.getByRole("banner").getByRole("link", { name: "Scan my smile" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Try it out" }).click();
   await expect(page).toHaveURL(/\/app\/scan$/);
 
   await page.getByTestId("file-input").setInputFiles(SMILE);

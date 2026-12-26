@@ -117,7 +117,7 @@ export function Looks({ change, own, treatments, articles, clinics, clinic, wait
         <Gummy lines={["All of it"]} className="part-title" />
         <p className="part-lead">
           {total && clinic
-            ? `${formatMoney(total[0], clinic.currency)} to ${formatMoney(total[1], clinic.currency)} for all three at ${clinic.name}. Or one of them, or none: nothing here is urgent, and waiting is fine too`
+            ? `${formatMoney(total[0], clinic.currency)} to ${formatMoney(total[1], clinic.currency)} for all three at ${clinic.name}, each done the least expensive way. Or one of them, or none: nothing here is urgent, and waiting is fine too`
             : "Or one of them, or none: nothing here is urgent, and waiting is fine too"}
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
@@ -151,16 +151,19 @@ function Way({ treatment, currency, waiting }: { treatment: Treatment; currency?
   return (
     <li>
       <strong>{SHORT[treatment.code] ?? treatment.name}</strong>
-      <span>{inWords(treatment.duration)}</span>
+      <span>
+        {inWords(treatment.duration)}
+        {price && price.kind && `, ${price.kind.toLowerCase()}`}
+      </span>
       <b aria-busy={waiting}>{waiting ? "…" : price ? price.range : "Price not listed"}</b>
     </li>
   );
 }
 
-/** The least and the most for one way of each kind. Nothing if a clinic doesn't name all of its prices. */
+/** What one of each comes to, with the least expensive way each time. Nothing if a clinic doesn't name all of its prices. */
 function sum(kinds: Treatment[][]): [number, number] | null {
-  const lows = kinds.map((ways) => Math.min(...ways.map((t) => t.low ?? NaN)));
-  const highs = kinds.map((ways) => Math.max(...ways.map((t) => t.high ?? NaN)));
+  const cheapest = kinds.map((ways) => [...ways].sort((a, b) => (a.low ?? NaN) - (b.low ?? NaN))[0]);
+  const [lows, highs] = [cheapest.map((t) => t?.low ?? NaN), cheapest.map((t) => t?.high ?? NaN)];
   const add = (v: number[]) => v.reduce((a, b) => a + b, 0);
   return Number.isFinite(add(lows)) && Number.isFinite(add(highs)) ? [add(lows), add(highs)] : null;
 }

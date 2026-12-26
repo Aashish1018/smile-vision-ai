@@ -37,7 +37,7 @@ export function End() {
           <p className="l-lead">One photo. That's all it takes.</p>
           <div className="l-actions">
             <Link to="/app/scan" className="l-btn">
-              Scan my smile
+              Try it out
             </Link>
             <Link to="/clinic" className="l-btn l-btn-soft">
               I run a clinic

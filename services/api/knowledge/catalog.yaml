@@ -114,45 +114,47 @@ treatments:
     duration: as soon as possible
     requires_exam: true
 
-# Demo clinics in Mumbai: placeholders, not real businesses. Ranges are indicative, for demonstration only, and vary
-# widely by provider. Where Mumbai clinics publish a starting price, the low end follows it (sources and dates:
-# docs/landing-page.md). The landing page shows the lowest price per treatment; apps/web checks that they match.
+# Demo clinics in Mumbai: placeholders, not real businesses. A treatment comes in kinds, such as a metal or a zirconia
+# crown, and each kind has a range so narrow that it helps: the high end is at most a fifth above the low one. The first
+# kind is the usual one, which plans and totals count with. Prices are indicative, for demonstration only. Where Mumbai
+# clinics publish prices, the ends of the sheet follow them, and the steps in between are estimates (sources and dates:
+# docs/landing-page.md). The landing page shows the first clinic's lowest prices; apps/web checks that they match.
 clinics:
   - slug: demo-andheri
     name: Andheri demo clinic
     currency: INR
     prices:
-      EXAM: [500, 1000]
-      CLEAN: [1800, 3300]
-      SRP: [3200, 6000]
-      WHITEN_OFFICE: [12000, 20000]
-      WHITEN_HOME: [8000, 12000]
-      BONDING: [5000, 8000]
-      VENEER: [11600, 22000]
-      CROWN: [3300, 13000]
-      ALIGNERS: [60000, 145000]
-      BRACES: [30000, 96000]
-      FILLING: [1100, 2700]
-      RCT: [5500, 12500]
-      IMPLANT: [33000, 64000]
-      BRIDGE: [6600, 17800]
-      SPECIALIST_REFERRAL: [1000, 2000]
+      EXAM: [[Check-up, 500, 600], [With X-rays, 850, 1000]]
+      CLEAN: [[Scale and polish, 1800, 2100], [With stain removal, 2800, 3300]]
+      SRP: [[Usual, 3200, 3800], [Deep pockets, 5200, 6000]]
+      WHITEN_OFFICE: [[One session, 12000, 14000], [Two sessions, 17500, 20000]]
+      WHITEN_HOME: [[Trays and gel, 8000, 9500], [With gel for a top-up, 10500, 12000]]
+      BONDING: [[Small repair, 5000, 5800], [Large repair, 7000, 8000]]
+      VENEER: [[Porcelain, 11600, 13500], [Layered by hand, 19000, 22000]]
+      CROWN: [[Porcelain on metal, 6000, 7000], [Metal, 3300, 3900], [Zirconia, 11000, 13000]]
+      ALIGNERS: [[Both rows, 85000, 98000], [A few teeth, 60000, 70000], [Big moves, 125000, 145000]]
+      BRACES: [[Metal, 30000, 35000], [Ceramic, 48000, 56000], [Behind the teeth, 82000, 96000]]
+      FILLING: [[Small, 1100, 1300], [Large, 2300, 2700]]
+      RCT: [[Front tooth, 5500, 6500], [Molar, 10500, 12500]]
+      IMPLANT: [[Standard, 33000, 38000], [Premium, 55000, 64000]]
+      BRIDGE: [[Porcelain on metal, 6600, 7800], [Zirconia, 15000, 17800]]
+      SPECIALIST_REFERRAL: [[Visit, 1000, 1200]]
   - slug: demo-bandra
     name: Bandra demo clinic
     currency: INR
     prices:
-      EXAM: [1000, 1500]
-      CLEAN: [2500, 4000]
-      SRP: [4000, 8000]
-      WHITEN_OFFICE: [12000, 25000]
-      WHITEN_HOME: [12000, 18000]
-      BONDING: [10000, 15000]
-      VENEER: [15000, 30000]
-      CROWN: [15000, 30000]
-      ALIGNERS: [75000, 250000]
-      BRACES: [75000, 120000]
-      FILLING: [2500, 4500]
-      RCT: [7000, 15000]
-      IMPLANT: [45000, 90000]
-      BRIDGE: [15000, 30000]
-      SPECIALIST_REFERRAL: [1000, 2500]
+      EXAM: [[Check-up, 1000, 1200], [With X-rays, 1300, 1500]]
+      CLEAN: [[Scale and polish, 2500, 2900], [With stain removal, 3500, 4000]]
+      SRP: [[Usual, 4000, 4700], [Deep pockets, 7000, 8000]]
+      WHITEN_OFFICE: [[One session, 12000, 14000], [Two sessions, 22000, 25000]]
+      WHITEN_HOME: [[Trays and gel, 12000, 14000], [With gel for a top-up, 16000, 18000]]
+      BONDING: [[Small repair, 10000, 11500], [Large repair, 13000, 15000]]
+      VENEER: [[Porcelain, 15000, 17500], [Layered by hand, 26000, 30000]]
+      CROWN: [[Porcelain on metal, 15000, 17500], [Zirconia, 26000, 30000]]
+      ALIGNERS: [[Both rows, 130000, 150000], [A few teeth, 75000, 88000], [Big moves, 215000, 250000]]
+      BRACES: [[Metal, 75000, 85000], [Ceramic, 105000, 120000]]
+      FILLING: [[Small, 2500, 2900], [Large, 3900, 4500]]
+      RCT: [[Front tooth, 7000, 8200], [Molar, 13000, 15000]]
+      IMPLANT: [[Standard, 45000, 52000], [Premium, 78000, 90000]]
+      BRIDGE: [[Porcelain on metal, 15000, 17500], [Zirconia, 26000, 30000]]
+      SPECIALIST_REFERRAL: [[Visit, 1000, 1200]]
