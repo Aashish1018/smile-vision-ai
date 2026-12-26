@@ -50,6 +50,7 @@ _AFTER_THE_STOP = re.compile(r"([.!?])\s*((?:\[\d+\]\s*)+)")
 _ASK = re.compile(r"\b(ask|consult|talk to|speak (to|with)|check with|contact)\b.*\bdentist", re.I)
 _REFUSAL = re.compile(
     r"\b(sources?|passages?|materials?|information)\b[^.!?]{0,40}\b(do(es)?( not|n['’]t)|cannot|can['’]t|not)\b"
+    r"|\b(do(es)?( not|n['’]t)) mention\b"
     r"|\b(cannot|can['’]t|unable to|not able to)\b[^.!?]{0,40}\b(answer|sources?)\b",
     re.I,
 )
