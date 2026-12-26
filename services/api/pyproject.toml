@@ -50,6 +50,21 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.3",
 ]
+judge = [ # grades answers in evals/, never in the API's image
+    "torch>=2.16.0",
+    "transformers>=5",
+]
+
+[tool.uv]
+constraint-dependencies = ["huggingface-hub<2"] # a newer one for the judge would change what the app searches with
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.ruff]
 line-length = 120
