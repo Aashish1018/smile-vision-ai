@@ -135,6 +135,11 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "VISITORS=shared shows everybody's photos to everybody, so it can't be used in production"
                 )
+            if self.supabase_url and self.visitors != "off":
+                raise ValueError(
+                    "SUPABASE_URL gives clinics real accounts, which see every scan sent to them. Visitors haven't "
+                    "agreed to that (docs/adr/0011), so set VISITORS=off or leave SUPABASE_URL out"
+                )
             if "llm_providers" not in self.model_fields_set:
                 self.llm_providers = []  # there's no Ollama next to it unless somebody says so
             if self.jwt_secret.get_secret_value().startswith("dev-only"):

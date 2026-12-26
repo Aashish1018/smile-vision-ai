@@ -29,5 +29,5 @@ start in production, and the website had none.
 ## Consequences
 - Somebody who clears their browser's storage has lost their scans. They're still deleted after 30 days.
 - A clinician with a real account would see all the scans sent to their clinic, those of visitors too. So real accounts need
-  the consent of [step 19](../ROADMAP.md) first.
+  the consent of [step 19](../ROADMAP.md) first. Until then the server won't start in production with both.
 - Limits and relay lines are counted in memory, so there's one instance. More need Redis.
