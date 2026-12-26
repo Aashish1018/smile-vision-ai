@@ -2826,6 +2826,26 @@
     ],
     "title": "PlanStep"
    },
+   "Quote": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "A sentence of an article, in Markdown."
+     },
+     "article": {
+      "type": "string",
+      "title": "Article",
+      "description": "Slug of the article that says it."
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "article"
+    ],
+    "title": "Quote"
+   },
    "ReviewIn": {
     "properties": {
      "action": {
@@ -3277,6 +3297,36 @@
       "title": "Phase",
       "description": "Where it belongs in a plan: 0 is checks, then in clinical order."
      },
+     "first": {
+      "items": {
+       "$ref": "#/components/schemas/Quote"
+      },
+      "type": "array",
+      "title": "First",
+      "description": "What our library says has to come before it."
+     },
+     "for_good": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Quote"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Set if our library says that nobody can undo it. Empty doesn't mean that somebody can."
+     },
+     "afterwards": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Quote"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "What somebody is in for once it's done."
+     },
      "article": {
       "type": "string",
       "title": "Article",
@@ -3315,6 +3365,9 @@
      "addresses",
      "requires_exam",
      "phase",
+     "first",
+     "for_good",
+     "afterwards",
      "article"
     ],
     "title": "TreatmentOut"

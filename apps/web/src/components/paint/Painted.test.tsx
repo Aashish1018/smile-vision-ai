@@ -20,7 +20,7 @@ vi.mock("./kept", () => ({
 const photo = document.createElement("canvas");
 const clinic = { slug: "a", name: "Clinic A", currency: "INR" } as Clinic;
 const treatment = (code: string, name: string, low: number, high: number, unit: string): Treatment => ({
-  code, name, low, high, unit, duration: "2-3 visits", addresses: {}, article: code, requires_exam: false, phase: 1,
+  code, name, low, high, unit, duration: "2-3 visits", addresses: {}, article: code, requires_exam: false, first: [], for_good: null, afterwards: null, phase: 1,
 });
 const TREATMENTS = [treatment("VENEER", "Porcelain veneers", 8000, 15000, "tooth"), treatment("CLEAN", "Cleaning", 1000, 2000, "visit")];
 

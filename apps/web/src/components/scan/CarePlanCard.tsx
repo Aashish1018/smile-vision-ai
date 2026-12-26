@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Cites, Evidence } from "@/components/scan/Evidence";
-import { api, type Plan, type PlanStep } from "@/lib/api";
+import { Prose } from "@/components/Prose";
+import { api, type Plan, type PlanStep, type Treatment } from "@/lib/api";
 import { formatMoney, PLAN_STATUS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +12,8 @@ const TONE = {
   bad: "bg-destructive text-destructive-foreground",
 };
 
-function Step({ step, name }: { step: PlanStep; name: string }) {
+function Step({ step, name, treatment }: { step: PlanStep; name: string; treatment?: Treatment }) {
+  const known = [treatment?.for_good, treatment?.afterwards].filter((q) => q != null);
   return (
     <div>
       <p className="text-lg font-bold leading-tight tracking-[-0.025em]">
@@ -21,6 +23,9 @@ function Step({ step, name }: { step: PlanStep; name: string }) {
       <p className="mt-1 max-w-[56ch] text-muted-foreground">
         {step.rationale} <Cites numbers={step.citations} />
       </p>
+      {known.map((q) => (
+        <Prose key={q.text} text={q.text} className="mt-1 max-w-[56ch]" />
+      ))}
     </div>
   );
 }
@@ -30,7 +35,10 @@ export function CarePlanCard({ plan }: { plan: Plan }) {
   const status = PLAN_STATUS[plan.status];
   const alternatives = plan.draft?.alternatives ?? [];
   const { data: treatments } = useQuery({ queryKey: ["treatments"], queryFn: () => api.treatments(), staleTime: Infinity });
-  const nameOf = (code: string) => treatments?.find((t) => t.code === code)?.name ?? code;
+  const about = (step: PlanStep) => {
+    const treatment = treatments?.find((t) => t.code === step.code);
+    return { step, treatment, name: treatment?.name ?? step.code };
+  };
   // The AI was handed more than it used. A patient only needs what the plan relies on.
   const cited = new Set([...(plan.draft?.steps ?? []), ...alternatives].flatMap((s) => s.citations));
   const sources = plan.evidence.filter((e) => cited.has(e.n));
@@ -58,7 +66,7 @@ export function CarePlanCard({ plan }: { plan: Plan }) {
         <ol className="plan-steps">
           {plan.draft.steps.map((s) => (
             <li key={s.code}>
-              <Step step={s} name={nameOf(s.code)} />
+              <Step {...about(s)} />
             </li>
           ))}
         </ol>
@@ -102,7 +110,7 @@ export function CarePlanCard({ plan }: { plan: Plan }) {
         <div className="space-y-4">
           <h3 className="font-bold tracking-[-0.02em]">Alternatives to discuss</h3>
           {alternatives.map((s) => (
-            <Step key={s.code} step={s} name={nameOf(s.code)} />
+            <Step key={s.code} {...about(s)} />
           ))}
         </div>
       )}

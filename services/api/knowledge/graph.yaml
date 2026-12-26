@@ -1,0 +1,86 @@
+# What we know about how treatments hang together. `agents/knowledge_graph.py` reads it.
+#
+# Every link quotes the sentence in our library that says so, and a test looks the quote up. Change an article and its links
+# have to follow. A link without a quote says why we think so instead. Those need a clinician's yes, and a test keeps their
+# number from growing.
+
+# These come before those. A plan is put in this order: a treatment's place is how many others have to come before it.
+before:
+  - first: [EXAM]
+    then: [FILLING, RCT]
+    source: fillings-and-tooth-decay#what-it-is
+    quote: Decay is confirmed by a dentist with an examination and often X-rays.
+  - first: [EXAM]
+    then: [SRP]
+    source: gum-disease#what-it-is
+    quote: Only a dentist can stage gum disease, using probing and X-rays.
+  - first: [EXAM]
+    then: [WHITEN_OFFICE, WHITEN_HOME, BONDING, VENEER]
+    source: tooth-discoloration-causes#what-that-means-for-treatment
+    quote: Dark spots should be examined for decay before any cosmetic treatment.
+  - first: [SRP]
+    then: [ALIGNERS, BRACES, WHITEN_OFFICE, WHITEN_HOME, VENEER]
+    source: gum-disease#who-it-suits
+    quote: Gum health should be stabilised **before** orthodontics, whitening or veneers.
+  - first: [SRP]
+    then: [IMPLANT]
+    source: dental-implants#who-it-suits
+    quote: Implants suit adults with healthy gums and enough jawbone, ideally non-smokers with well-controlled general health (for example diabetes).
+  - first: [FILLING, RCT]
+    then: [ALIGNERS, BRACES]
+    source: clear-aligners#who-it-suits
+    quote: Gum disease and decay must be treated before any tooth movement.
+  - first: [FILLING, RCT]
+    then: [WHITEN_OFFICE, WHITEN_HOME, BONDING, VENEER]
+    source: fillings-and-tooth-decay#risks-and-side-effects
+    quote: Untreated decay can cause pain, abscesses and tooth loss, which is why it should be treated **before** cosmetic work like whitening or veneers.
+  - first: [RCT]
+    then: [CROWN]
+    source: root-canal-treatment#how-it-works
+    quote: Back teeth usually need a crown afterwards to protect them from fracture.
+  - first: [CLEAN]
+    then: [WHITEN_OFFICE, WHITEN_HOME]
+    source: professional-cleaning#who-it-suits
+    quote: It is often the first step before whitening, because removing surface stain and tartar can noticeably brighten teeth by itself and gives a true baseline shade.
+  - first: [ALIGNERS, BRACES]
+    then: [VENEER]
+    source: porcelain-veneers#who-it-suits
+    quote: Veneers do not fix bite problems or significant crowding; aligners or braces may be recommended first.
+  - first: [WHITEN_OFFICE, WHITEN_HOME]
+    then: [BONDING]
+    source: dental-bonding#timeline-and-results
+    quote: Whitening should be done *before* bonding, because composite does not change colour afterwards.
+  - first: [WHITEN_OFFICE, WHITEN_HOME]
+    then: [VENEER, CROWN, BRIDGE, IMPLANT]
+    source: teeth-whitening#risks-and-side-effects
+    quote: Existing restorations will not lighten and may need replacing to match.
+  - first: [EXAM, SPECIALIST_REFERRAL]
+    then: [CLEAN]
+    ours: Somebody looks at a mouth before anybody works in it.
+  - first: [CLEAN, SRP]
+    then: [FILLING, RCT]
+    ours: Work on a tooth goes better in a clean mouth whose gums don't bleed.
+  - first: [ALIGNERS, BRACES]
+    then: [WHITEN_OFFICE, WHITEN_HOME]
+    ours: Brackets and attachments cover a part of the tooth, which then wouldn't get lighter.
+
+# Nobody can take these back, says our library. That it says nothing about another one doesn't mean that it can be undone.
+for_good:
+  - treatments: [VENEER]
+    source: porcelain-veneers#timeline-and-results
+    quote: "Because enamel is removed, the treatment is not reversible: a veneer will always need replacing with another restoration."
+
+# What somebody is in for afterwards.
+afterwards:
+  - treatments: [ALIGNERS]
+    source: clear-aligners#timeline-and-results
+    quote: "**Retainers are required afterwards**, usually worn every night long-term, otherwise teeth tend to drift back."
+  - treatments: [BRACES]
+    source: braces#timeline-and-results
+    quote: Retainers are needed afterwards to hold the result.
+  - treatments: [RCT]
+    source: root-canal-treatment#how-it-works
+    quote: Back teeth usually need a crown afterwards to protect them from fracture.
+  - treatments: [SRP]
+    source: gum-disease#how-it-works
+    quote: Ongoing periodontal maintenance every 3–4 months.

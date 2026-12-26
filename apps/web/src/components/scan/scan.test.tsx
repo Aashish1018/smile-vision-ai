@@ -98,7 +98,7 @@ describe("CarePlanCard", () => {
       Response.json([
         { code: "EXAM", name: "Comprehensive dental examination", unit: "visit", duration: "1 visit" },
         { code: "BONDING", name: "Composite bonding", unit: "tooth", duration: "1 visit" },
-        { code: "VENEER", name: "Porcelain veneer", unit: "tooth", duration: "2-3 visits" },
+        { code: "VENEER", name: "Porcelain veneer", unit: "tooth", duration: "2-3 visits", for_good: { text: "It is not reversible.", article: "porcelain-veneers" } },
       ]),
     );
     render(
@@ -107,6 +107,7 @@ describe("CarePlanCard", () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText("Porcelain veneer")).toBeInTheDocument(); // alternatives aren't priced but are named
+    expect(screen.getByText("It is not reversible.")).toBeInTheDocument();
     expect(screen.getByText("Awaiting dentist review")).toBeInTheDocument();
     expect(screen.getByText("Composite bonding", { selector: "p" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "[2]" })[0]).toHaveAttribute("href", "#evidence-2");

@@ -15,7 +15,7 @@ vi.mock("@/components/paint/Painted", () => ({ Painted: ({ treatments = [] }: { 
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
 const treatment = (code: string, name: string, low: number | null, high: number | null, duration: string) => ({
-  code, name, low, high, duration, addresses: [], article: code, unit: "visit", requires_exam: false,
+  code, name, low, high, duration, addresses: [], article: code, unit: "visit", requires_exam: false, first: [], for_good: null, afterwards: null,
 });
 const TREATMENTS = [
   treatment("CLEAN", "Professional cleaning (scaling)", 1000, 2000, "1 visit"),

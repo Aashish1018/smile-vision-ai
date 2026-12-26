@@ -45,7 +45,7 @@ async def treatments(c: ContainerDep, response: Response, clinic: str | None = N
         raise NotFound()
     response.headers["Cache-Control"] = "public, max-age=3600"
     at = c.catalog.clinics[clinic] if clinic else None
-    return [TreatmentOut.of(t, at) for t in gentlest_first(c.catalog)]
+    return [TreatmentOut.of(t, c.catalog, at) for t in gentlest_first(c.catalog)]
 
 
 @router.get("/api/public/share/{token}", response_model=SharedScanOut, tags=["public"])

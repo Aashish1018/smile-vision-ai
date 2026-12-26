@@ -43,7 +43,7 @@ describe("picking treatments", () => {
   const all = [crooked, yellow, plaque];
 
   it("offers the ones that would change how it looks, the biggest lift first and then the gentlest", () => {
-    const menu = recorded.treatments["demo-andheri"] as Treatment[];
+    const menu = recorded.treatments["demo-andheri"] as unknown as Treatment[];
     expect(lifts(all, menu).map((t) => t.code)).toEqual(["ALIGNERS", "BRACES", "CLEAN", "WHITEN_HOME"]);
   });
 

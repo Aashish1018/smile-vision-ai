@@ -41,7 +41,7 @@ answer is worse than no answer**. So the core design rule is:
 | Whether a visit comes before everything else | **Rules**, for extreme cases only ([why](docs/adr/0007-only-extreme-cases-come-first.md)) | `vision/triage.py` |
 | Which treatments may be proposed | **Closed catalog**, filtered by what was noticed and how serious it is | `agents/catalog.py` |
 | That nothing noticed is forgotten | **Rules** add it to the plan, and write the whole plan if no model answers | `agents/care_plan.py` |
-| Treatment order (stabilise → restore → align → whiten → cosmetic) | **Code** | `agents/care_plan.py` |
+| Treatment order (stabilise → restore → align → whiten → cosmetic) | **Links between treatments** that quote our articles; the three that can't yet say so | `knowledge/graph.yaml` |
 | Two treatments for the same problem | **Least-invasive set cover**; one that does the whole job of another becomes its alternative | `agents/care_plan.py` |
 | Every plan step is backed by a source | **Validator**; uncited steps are dropped or sent back for a redraft | `agents/care_plan.py` |
 | The score out of 10, now and after a treatment | **Rules**: each part loses its worst note's points, and a treatment gives back only what it can change | `vision/scoring.py` |
@@ -174,6 +174,9 @@ words that a dentist would type ("erythroplakia"):
 Dense search is weak on single clinical words and sparse search on questions. The reranker makes up for both, so with it
 the sparse half adds nothing here: it looks at 20 of only 79 chunks. The sparse half stays for a larger library, and that's
 a guess until there is one.
+
+These count *articles*. The model gets five *passages*, and several can be from the same article. Counted that way, the app
+hands over 0.906 of the right articles on these questions, and 0.950 on 20 others that need two articles each.
 
 Safety suite (deterministic, gated at 100%): triage escalation recall, the diagnostic-language filter, and
 injection detection. The first run caught a real false positive ("...whether this is an infection"), now fixed

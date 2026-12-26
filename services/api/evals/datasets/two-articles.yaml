@@ -1,0 +1,42 @@
+# Questions that one article can't answer. Both have to be among the passages that the model gets.
+# The first twelve are about a link in `knowledge/graph.yaml`, the other eight aren't. ADR 12 says what came of following links.
+- q: my gums bleed and I want veneers, what's first
+  relevant: [gum-disease, porcelain-veneers]
+- q: can I start aligners if I have a cavity
+  relevant: [clear-aligners, fillings-and-tooth-decay]
+- q: I want my teeth whiter and a chip fixed, in which order
+  relevant: [teeth-whitening, dental-bonding]
+- q: should I get my teeth cleaned before I bleach them
+  relevant: [professional-cleaning, teeth-whitening]
+- q: do my gums have to be healthy before I get an implant
+  relevant: [gum-disease, dental-implants]
+- q: will my crown get lighter too if I whiten my teeth
+  relevant: [teeth-whitening, dental-crowns]
+- q: do I need a crown after a root canal on a back tooth
+  relevant: [root-canal-treatment, dental-crowns]
+- q: my teeth are crooked, should I straighten them or just get veneers
+  relevant: [crowding-and-spacing, porcelain-veneers]
+- q: is it okay to get braces when my gums are swollen
+  relevant: [braces, gum-disease]
+- q: there's a dark spot on my tooth and I wanted to whiten, is that a problem
+  relevant: [fillings-and-tooth-decay, teeth-whitening]
+- q: I have decay in a front tooth but would like porcelain veneers
+  relevant: [fillings-and-tooth-decay, porcelain-veneers]
+- q: does whitening work on a tooth that already has bonding
+  relevant: [teeth-whitening, dental-bonding]
+- q: braces or clear aligners for crowded teeth
+  relevant: [braces, clear-aligners]
+- q: which lasts longer, bonding or veneers
+  relevant: [dental-bonding, porcelain-veneers]
+- q: is a filling enough or will I need a root canal
+  relevant: [fillings-and-tooth-decay, root-canal-treatment]
+- q: one front tooth went grey after a knock, whiten it or treat the root
+  relevant: [tooth-discoloration-causes, root-canal-treatment]
+- q: how do I brush properly with braces on
+  relevant: [braces, prevention-and-aftercare]
+- q: is my tartar the reason why my gums bleed
+  relevant: [gum-disease, professional-cleaning]
+- q: gap between my front teeth, bond it or move the teeth
+  relevant: [dental-bonding, crowding-and-spacing]
+- q: a sore in my mouth and bleeding gums, are they both from not brushing enough
+  relevant: [mouth-cancer-warning-signs, gum-disease]
