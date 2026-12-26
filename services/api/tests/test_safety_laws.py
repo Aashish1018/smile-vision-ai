@@ -128,6 +128,15 @@ async def test_every_text_field_of_a_scan_is_reworded(findings_factory):
     type(findings).model_validate(result.findings.model_dump())  # still within the schema's limits
 
 
+@pytest.mark.parametrize("claim", ["You have gum disease", "Your gums are infected", "You've got early tooth decay"])
+async def test_nobody_is_told_in_plain_words_what_they_have(findings_factory, claim):
+    """Looks for the words themselves. Asking the filter what it missed can't find anything that it doesn't know."""
+    findings = findings_factory(("gum_inflammation", "moderate", 0.8))
+    findings.summary = findings.observations[0].evidence = f"{claim}."
+    result = await screen_photo(_jpeg(synthetic_smile()), llm=FakeChatModel({"Findings": findings}), max_side=640)
+    assert claim not in result.findings.model_dump_json()
+
+
 async def test_plan_rationales_are_reworded(retriever, catalog, findings_factory):
     draft = _plan(
         _step("WHITEN_HOME", rationale=CLAIM),
