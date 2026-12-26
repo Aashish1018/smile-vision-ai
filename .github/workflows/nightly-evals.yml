@@ -62,6 +62,15 @@ jobs:
           MLFLOW_TRACKING_URI: ${{ github.ref == 'refs/heads/main' && vars.MLFLOW_TRACKING_URI || '' }}
           MLFLOW_TRACKING_USERNAME: ${{ vars.MLFLOW_TRACKING_USERNAME }}
           MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+      - name: Run care-plan evals (tracked, not gated)
+        run: |
+          export LLM_PROVIDERS="[{\"name\":\"ollama\",\"base_url\":\"http://localhost:11434/v1\",\"chat_model\":\"$MODEL\",\"vision_model\":\"$MODEL\"}]"
+          uv run --group judge --group track python -m evals.run --suite plans --no-gate --out plans-report.json --track
+        env:
+          ENV: test
+          MLFLOW_TRACKING_URI: ${{ github.ref == 'refs/heads/main' && vars.MLFLOW_TRACKING_URI || '' }}
+          MLFLOW_TRACKING_USERNAME: ${{ vars.MLFLOW_TRACKING_USERNAME }}
+          MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
       - name: It didn't run, so there's no result
         if: failure()
         run: |
@@ -74,6 +83,7 @@ jobs:
           name: answers-eval-${{ github.run_id }}
           path: |
             services/api/eval-report.json
+            services/api/plans-report.json
             services/api/ollama.log
             services/api/cpu.txt
             services/api/judge-report.json
