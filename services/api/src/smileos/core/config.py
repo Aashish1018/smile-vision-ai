@@ -37,8 +37,10 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://smileos:smileos@localhost:5432/smileos"
     data_dir: Path = SERVICE_ROOT / "var"
-    # Photos go to `data_dir` on a disk, or into the database where the host keeps no files.
-    photos_in: Literal["disk", "database"] = "disk"
+    # Photos go to `data_dir` on a disk. Where the host keeps no files: a private bucket, or the database.
+    photos_in: Literal["disk", "database", "bucket"] = "disk"
+    photos_bucket: str | None = None
+    site_dir: Path | None = None  # the built page, if the API should hand it out too
     keep_photos_days: int | None = None  # after that a scan is deleted with everything that belongs to it
     knowledge_dir: Path = SERVICE_ROOT / "knowledge"
     eval_results: Path = SERVICE_ROOT / "evals" / "latest.json"
@@ -119,6 +121,12 @@ class Settings(BaseSettings):
     @classmethod
     def _empty_is_none(cls, value: object) -> object:
         return value or None
+
+    @model_validator(mode="after")
+    def _needs_a_bucket(self) -> Settings:
+        if self.photos_in == "bucket" and not self.photos_bucket:
+            raise ValueError("PHOTOS_IN=bucket needs PHOTOS_BUCKET")
+        return self
 
     @model_validator(mode="after")
     def _guard_production(self) -> Settings:

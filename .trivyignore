@@ -1,0 +1,9 @@
+# What the scan calls a mistake and we do on purpose. Everything else fails CI.
+
+# The alarms' topic isn't encrypted. CloudWatch can't write to one that uses AWS's own key, so alarms would get lost without a word,
+# and a key of our own costs a dollar a month. Only "there were three errors" goes through it.
+AWS-0095
+
+# Photos are encrypted with S3's own key and not with one that we manage. One of ours would only help against somebody inside
+# AWS who may read S3 but not our keys, for a dollar a month.
+AWS-0132

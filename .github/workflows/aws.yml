@@ -1,0 +1,104 @@
+name: AWS, on and off
+
+# Runs the app on AWS for a demo, and puts it to sleep again. It goes to sleep every night by itself, so a forgotten demo
+# costs a day and not a month. There's no AWS key in GitHub: AWS trusts this repository's main branch (infra/account).
+# Nothing happens here until deploy/aws.sh has run and its two variables are set. See docs/deploy.md.
+on:
+  workflow_dispatch:
+    inputs:
+      switch:
+        description: "On builds the newest version, runs it and tests it. Off removes what costs money."
+        type: choice
+        options: ["on", "off", plan]
+        default: "on"
+  schedule:
+    - cron: "30 18 * * *" # midnight in India
+
+concurrency: aws
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  SWITCH: ${{ inputs.switch || 'off' }}
+
+jobs:
+  aws:
+    if: vars.AWS_ROLE != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm # builds for the processor that it runs on
+    timeout-minutes: 45
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      TF_IN_AUTOMATION: "1"
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+      TF_VAR_awake: ${{ (inputs.switch || 'off') != 'off' }}
+      TF_VAR_image_tag: ${{ github.sha }}
+      TF_VAR_release: ${{ github.run_number }}
+      TF_VAR_ai_provider: ${{ vars.AI_PROVIDER || 'google' }}
+      TF_VAR_ai_calls_a_day: ${{ vars.AI_CALLS_A_DAY || '40' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Find Terraform's notes
+        working-directory: infra/app
+        run: |
+          account=$(aws sts get-caller-identity --query Account --output text)
+          terraform init -input=false -backend-config="bucket=smileos-state-$account" -backend-config="region=$AWS_REGION"
+      - name: A place for the image
+        if: env.SWITCH == 'on'
+        id: place
+        working-directory: infra/app
+        env:
+          TF_VAR_awake: "false"
+        run: |
+          terraform apply -input=false -auto-approve -target=aws_ecr_repository.app -target=aws_ecr_lifecycle_policy.app
+          echo "image=$(terraform output -raw repository):$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+        if: env.SWITCH == 'on'
+      - uses: crazy-max/ghaction-github-runtime@v4 # lets the build find its cache
+        if: env.SWITCH == 'on'
+      - name: Build the page and the API into one image
+        if: env.SWITCH == 'on'
+        env:
+          IMAGE: ${{ steps.place.outputs.image }}
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${IMAGE%%/*}"
+          # A tag can't be written twice. Switching on the same commit again takes the image that's there.
+          docker manifest inspect "$IMAGE" > /dev/null 2>&1 || docker buildx bake -f deploy/bake.hcl --push
+      - name: ${{ inputs.switch == 'plan' && 'What would change' || 'Switch it' }}
+        id: run
+        working-directory: infra/app
+        env:
+          TF_VAR_database_url: ${{ secrets.DATABASE_URL }}
+          TF_VAR_ai_key: ${{ secrets.AI_KEY }}
+          TF_VAR_has_ai_key: ${{ secrets.AI_KEY != '' }}
+        run: |
+          if [ "$SWITCH" = plan ]; then terraform plan -input=false; exit; fi
+          if [ "$SWITCH" = on ] && [ -z "$TF_VAR_database_url" ]; then echo "::error::The secret DATABASE_URL isn't set"; exit 1; fi
+          terraform apply -input=false -auto-approve
+          url=$(terraform output -raw url 2>/dev/null || true)
+          [ -z "$url" ] || url="https://${url#https://}"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Is it really there?
+        if: env.SWITCH == 'on'
+        env:
+          URL: ${{ steps.run.outputs.url }}
+        run: |
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 10 "$URL/readyz"
+          curl --fail --silent --show-error "$URL/" | grep -q '<div id="root"'
+          echo "## Awake: $URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "About \$0.07 an hour. It goes to sleep at midnight in India, or when you run this with **off**." >> "$GITHUB_STEP_SUMMARY"
+      - name: Is it really gone?
+        if: env.SWITCH == 'off'
+        run: |
+          left=$(aws ecs list-services --cluster smileos --query 'length(serviceArns)' --output text)
+          [ "$left" = 0 ] || { echo "::error::$left services are still there, and cost money"; exit 1; }
+          echo "## Asleep. Nothing runs" >> "$GITHUB_STEP_SUMMARY"

@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from smileos.api.deps import AI_HEADERS
 from smileos.api.routes import chat, clinic, misc, models, painting, relay, scans
+from smileos.api.site import serve_site
 from smileos.container import Container, ingest_knowledge
 from smileos.core.config import Settings, get_settings
 from smileos.core.errors import install_error_handlers
@@ -68,6 +69,8 @@ def create_app(settings: Settings | None = None, container_factory=None) -> Fast
     install_error_handlers(app)
     for r in (misc.router, models.router, relay.router, scans.router, painting.router, clinic.router, chat.router):
         app.include_router(r)
+    if settings.site_dir:
+        serve_site(app, settings.site_dir)
     return app
 
 

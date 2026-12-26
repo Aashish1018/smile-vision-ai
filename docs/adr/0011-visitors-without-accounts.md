@@ -23,7 +23,8 @@ start in production, and the website had none.
 - **Real accounts** for everyone. It's what a real clinic needs, and tokens from an outside sign-in provider are accepted
   already (`SUPABASE_URL`). For looking around it's a wall.
 - **An S3 bucket** for the photos. One more account to make and one more key to keep. They're a few hundred KB each and go
-  after a month, so Postgres is fine. The next step if that changes is a third `ObjectStore`.
+  after a month, so Postgres is fine. The next step if that changes is a third `ObjectStore`. ([ADR 15](0015-aws-that-sleeps.md)
+  took that step: on AWS the account and its role are there anyway, and a server that's off can't delete anything.)
 
 ## Consequences
 - Somebody who clears their browser's storage has lost their scans. They're still deleted after 30 days.

@@ -30,7 +30,7 @@ from smileos.rag.documents import Document, chunk_document, load_documents
 from smileos.rag.models import Embedder, FastEmbedEmbedder, FastEmbedReranker, Reranker
 from smileos.rag.retriever import HybridRetriever
 from smileos.rag.store import ChunkStore, PgChunkStore
-from smileos.storage.objects import LocalObjectStore, ObjectStore, PgObjectStore
+from smileos.storage.objects import ObjectStore, object_store
 
 
 @dataclass
@@ -107,9 +107,7 @@ class Container:
                     retriever=retriever,
                     catalog=catalog,
                     articles=load_documents(settings.knowledge_dir / "articles"),
-                    objects=PgObjectStore(sm)
-                    if settings.photos_in == "database"
-                    else LocalObjectStore(settings.data_dir / "objects"),
+                    objects=object_store(settings, sm),
                     verifier=TokenVerifier(settings),
                     care_plan_graph=graph,
                     painter=painter or GeminiPainter(http),
