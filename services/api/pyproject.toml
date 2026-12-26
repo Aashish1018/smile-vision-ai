@@ -52,8 +52,11 @@ dev = [
 ]
 judge = [ # grades answers in evals/, never in the API's image
     "torch>=2.16.0",
-    "transformers>=5.27.1",
+    "transformers>=5",
 ]
+
+[tool.uv]
+constraint-dependencies = ["huggingface-hub<2"] # a newer one for the judge would change what the app searches with
 
 [tool.uv.sources]
 torch = { index = "pytorch-cpu" }
